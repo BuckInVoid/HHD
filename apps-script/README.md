@@ -1,0 +1,97 @@
+# Doc → dashboard (Google Apps Script)
+
+Dit script leest twee tabellen uit de Google Doc **"Overzicht evenementen"** en geeft ze als data aan het dashboard (`index.html`). De doc is de enige bron: wat in de tabellen staat, verschijnt binnen ongeveer 15 seconden op het dashboard (na verversen van de pagina).
+
+Daarnaast houdt het script in de doc zelf een **overzicht** bij (kerncijfers, wie is aan de beurt, ranglijst, edities per jaar, weetjes).
+
+## Tab Gegevens en tab Overzicht
+
+- **Tab "Gegevens"**: hier bewerkt de groep de twee brontabellen *Alle evenementen* en *Geplande edities*. Dit is de enige plek om iets te veranderen.
+- **Tab "Overzicht"**: wordt door het script gevuld. **Niet handmatig aanpassen**: alles in deze tab wordt bij de volgende wijziging in Gegevens overschreven. Het script leest deze tab nooit als bron.
+- De tab moet precies **Overzicht** heten. Het script maakt zelf geen tabs aan; ontbreekt de tab, dan staat er een foutmelding bij **Uitvoeringen** in de editor.
+- Elke 10 minuten kijkt het script of de brontabellen veranderd zijn. Alleen dan wordt het overzicht opnieuw geschreven. Een wijziging staat er dus binnen ongeveer 10 minuten.
+
+## Wat is openbaar en wat niet?
+
+- **De doc blijft privé.** Het delen van de doc verandert niet.
+- Het script draait onder jouw account en geeft **alleen** de inhoud van de tabellen *Alle evenementen* en *Geplande edities* terug. Andere tekst, de tab *Overzicht* en de tab *Grafieken* worden niet meegestuurd.
+- **Wie de web-app-URL heeft, kan die twee tabellen lezen.** Het dashboard gebruikt die URL, dus iedereen die het dashboard kan openen, kan ze ook zien. Zet in die twee tabellen dus niets wat niet openbaar mag.
+
+## Eenmalig installeren (ongeveer 10 minuten)
+
+Doe dit met het Google-account dat **eigenaar** is van de doc (of in elk geval leesrechten heeft).
+
+1. Ga naar <https://script.google.com> en klik op **Nieuw project**.
+2. Geef het project een naam (linksboven op "Naamloos project" klikken), bijvoorbeeld `HHD dashboard-data`.
+3. Klik links op **Code.gs**, verwijder alles wat er staat en plak de volledige inhoud van [`Code.gs`](Code.gs) uit deze map. Klik op het diskette-icoon (Opslaan).
+4. Klik links op het tandwiel **Projectinstellingen** en zet een vinkje bij **"Manifestbestand 'appsscript.json' weergeven in editor"**.
+5. Ga terug naar **Editor** (het `<>`-icoon). Klik op **appsscript.json**, vervang de inhoud door die van [`appsscript.json`](appsscript.json) en sla op.
+6. Klik rechtsboven op **Implementeren → Nieuwe implementatie**.
+   - Klik bij "Type selecteren" op het tandwiel en kies **Web-app**.
+   - Beschrijving: bijvoorbeeld `v1`.
+   - **Uitvoeren als:** *Ik (jouw e-mailadres)*.
+   - **Wie heeft toegang:** *Iedereen*.
+   - Klik op **Implementeren**.
+7. Google vraagt om **toegang te autoriseren**. Kies je account. Krijg je de melding "Google heeft deze app niet geverifieerd", klik dan op **Geavanceerd → Ga naar HHD dashboard-data (onveilig)**. Dat is normaal voor eigen scripts. Klik daarna op **Toestaan**.
+   - Het script vraagt toegang tot **Google Docs**. Google noemt dat "documenten bekijken, bewerken, maken en verwijderen". Het script werkt alleen met deze ene doc en schrijft uitsluitend in de tab *Overzicht*.
+8. Kopieer de **Web-app-URL** (die eindigt op `/exec`).
+9. **Eenmalig het automatische overzicht aanzetten.** Kies bovenaan in de editor bij de functiekeuze **installTrigger** en klik op **Uitvoeren**. Google kan opnieuw om autorisatie vragen (zeker als je het script al eerder had geïnstalleerd zonder het overzicht), nu ook voor het beheren van triggers, zodat het script kan draaien als je er niet bij bent. Sta dit toe. Het overzicht wordt direct één keer gevuld; daarna elke 10 minuten bijgewerkt als er iets veranderd is. Controleer onder **Triggers** (klokje links) dat er één trigger voor `updateOverview` staat.
+
+   **Let op:** het script wist de tab "Overzicht" volledig en schrijft hem opnieuw. Zorg dat de brontabellen eerst in tab "Gegevens" staan voordat je installTrigger uitvoert. Gaat er toch iets mis: Bestand > Versiegeschiedenis. Faalt een run (bijvoorbeeld een hernoemde kolom of ontbrekende tab), dan stuurt Google je een foutmail.
+
+## Testen
+
+Plak de URL in je browser. Je ziet dan tekst die begint met:
+
+```
+{"ok":true,"version":1,"generated":"...","docModified":null,"events":[{"n":1,"date":"2018-11-10",...
+```
+
+- Bij `"ok":false` staat in `"error"` wat er mis is (bijvoorbeeld dat een koprij is gewijzigd).
+- Onder `"warnings"` staan rijen die niet gelezen konden worden, bijvoorbeeld een onbekende datum. Die rijen worden overgeslagen, de rest werkt gewoon. "Rij 3" betekent: de derde rij onder de koprij.
+
+## URL in het dashboard zetten
+
+Geef de `/exec`-URL door aan degene die het dashboard beheert. Die zet de URL in `index.html` bij `DATA_URL`. Dat hoeft maar één keer.
+
+## Na een wijziging in de code: nieuwe versie, dezelfde URL
+
+Voor het aanpassen van de **doc** hoef je niets te doen. Dit is alleen nodig als je **Code.gs** zelf wijzigt:
+
+1. **Implementeren → Implementaties beheren**.
+2. Klik bij je web-app op het potlood (**Bewerken**).
+3. Kies bij **Versie** de optie **Nieuwe versie** en klik op **Implementeren**.
+
+Zo blijft de URL gelijk. (De tijdtrigger voor het overzicht gebruikt altijd de laatst opgeslagen code; daarvoor is geen nieuwe versie nodig. Is `TRIGGER_MINUTES` gewijzigd, voer dan **installTrigger** opnieuw uit.) Kies **niet** opnieuw "Nieuwe implementatie", want dan krijg je een nieuwe URL en moet `index.html` ook worden aangepast.
+
+## Regels voor de groep (bij het bewerken van de doc)
+
+- **Alleen in tab Gegevens bewerken.** Tab *Overzicht* wordt automatisch overschreven.
+- **Koprijen en kolomnamen niet wijzigen.** Het script herkent de tabellen aan hun koprij:
+  - *Alle evenementen*: `#` | `Datum` | `Organisatoren` | `Overdag` | `'s Avonds` | `Type`
+  - *Geplande edities*: `#` | `Wanneer` | `Organisatoren` | `Thema` | `Status`
+  Kolommen van plek wisselen mag wel. Hernoemen niet.
+- **Nieuwe editie = een nieuwe rij** in de tabel, met een eigen nummer in de kolom `#`.
+- **Editie gehouden?** Verwijder de rij uit *Geplande edities* en voeg hem toe aan *Alle evenementen*, met een echte datum.
+- **Datum** schrijf je zo: `10 nov 2018`, `10 november 2018` of `21-4-2019`.
+- **Organisatoren** scheid je met komma's: `Youp, Renee`. "en", "&" en "+" werken ook.
+- Een lege cel of een streepje (`–`) betekent "niets ingevuld".
+- Laat *Status* leeg, dan geldt **Gepland**.
+
+## Voor beheerders
+
+- `DOC_ID` staat bovenaan `Code.gs`. Je kunt het ook overschrijven via **Projectinstellingen → Scripteigenschappen** met de sleutel `DOC_ID`.
+- `CACHE_SECONDS` (standaard 15) bepaalt hoe lang een antwoord wordt hergebruikt. Dat spaart quotum.
+- **Rechten (scopes):** voor de doc alleen `https://www.googleapis.com/auth/documents` (plus `script.scriptapp` voor de trigger, zie hieronder). De variant `documents.readonly` zou mooier zijn, maar `DocumentApp.openById` accepteert volgens de documentatie van Google alleen de volledige `documents`-scope. Wil je het toch proberen: zet `documents.readonly` in `appsscript.json`. Geeft de URL dan een autorisatiefout, zet de scope terug.
+- **`docModified` is altijd `null`.** De wijzigingsdatum van de doc ophalen vraagt een extra Drive-recht (`drive.readonly`). Dat staat bewust uit. Wil je het wel: zet `USE_DRIVE_MODIFIED = true` en voeg `https://www.googleapis.com/auth/drive.readonly` toe aan `oauthScopes`. Daarna opnieuw autoriseren en een nieuwe versie implementeren.
+- **Rechten (scopes) voor het overzicht:** daarnaast `https://www.googleapis.com/auth/script.scriptapp`, nodig om de tijdtrigger aan te maken.
+- **Interval aanpassen:** zet `TRIGGER_MINUTES` bovenaan `Code.gs` op 1, 5, 10, 15 of 30 (andere waarden staat Google niet toe) en voer **installTrigger** opnieuw uit. Elk uur: vervang in `installTrigger` `.everyMinutes(TRIGGER_MINUTES)` door `.everyHours(1)` en voer het opnieuw uit. `installTrigger` verwijdert eerst de oude trigger, er komt er dus nooit meer dan één.
+- **Overzicht direct verversen:** voer **installTrigger** opnieuw uit (forceert een nieuwe versie), of **updateOverview** (doet alleen iets als de gegevens veranderd zijn).
+- **Kosten/quotum:** gratis. Een consumentenaccount (gmail) heeft 90 minuten trigger-runtijd per dag. Een run duurt naar verwachting enkele seconden (meestal alleen lezen en vergelijken), dus elke 10 minuten (144 runs per dag) blijft naar verwachting ruim binnen dat quotum. *Aanname, niet gemeten:* kijk na een paar dagen bij **Uitvoeringen** hoe lang een run echt duurt. Elk uur is ook prima en kost nog minder.
+- Lokaal testen: `node apps-script/test.js`.
+
+## Goed om te weten
+
+- Het doc-ID staat in `Code.gs` en dus in de publieke repo. Dat is geen lek zolang de doc privé blijft. Zet de doc nooit op "Iedereen met de link". Wil je het ID ook uit de repo houden, zet het dan als Script Property `DOC_ID` en maak de constante leeg.
+- Gebruik je een Google Workspace-account (werk of school), dan kan de beheerder toegang "Iedereen" blokkeren. De URL geeft dan een inlogpagina en het dashboard toont de laatst bekende stand. Deploy in dat geval met een persoonlijk Google-account dat bewerkrechten op de doc heeft.
+- Het dashboard haalt de gegevens elke minuut opnieuw op en zodra je terugkeert naar het tabblad. Een wijziging in de doc staat er dus binnen ongeveer een minuut.

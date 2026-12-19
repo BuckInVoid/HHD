@@ -25,7 +25,6 @@ h2{font-size:18px;font-weight:700;margin-bottom:12px}
 .two>*{min-width:0}
 .muted{color:var(--muted)}
 .num{font-variant-numeric:tabular-nums}
-.gone{text-decoration:line-through;color:var(--muted)}
 button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -40,7 +39,8 @@ header p{margin:8px 0 0;max-width:60ch}
 </style>
 <header>
   <h1>HHD</h1>
-  <p class="muted">Alle edities sinds november 2018: wie organiseerde en wat we deden. Stand na editie <span id="h-n"></span>, bijgewerkt op 19 december 2026.</p>
+  <p class="muted">Alle edities sinds <span id="h-since"></span>: wie organiseerde en wat we deden. Stand na editie <span id="h-n"></span>.</p>
+  <p class="muted" id="h-status" role="status" style="font-size:13px;margin-top:4px"></p>
 </header>
 
 <style>
@@ -53,7 +53,7 @@ header p{margin:8px 0 0;max-width:60ch}
   <div class="tile"><b class="num" id="t-ed"></b><span>edities</span></div>
   <div class="tile"><b class="num" id="t-org"></b><span>organisatoren</span></div>
   <div class="tile"><b class="num" id="t-jr"></b><span>jaar traditie</span></div>
-  <div class="tile"><b class="num" id="t-gap"></b><span id="t-gap-l">dagen langste pauze</span></div>
+  <div class="tile" id="t-gap-tile"><b class="num" id="t-gap"></b><span id="t-gap-l">dagen langste pauze</span></div>
 </section>
 
 <style>
@@ -62,7 +62,7 @@ header p{margin:8px 0 0;max-width:60ch}
 .plan b{display:block;font:700 18px/1.2 var(--display)}
 .plan span{display:block;font-size:14px}
 </style>
-<section class="card">
+<section class="card" id="plan-card">
   <h2>Gepland</h2>
   <p class="muted" style="margin:-6px 0 12px;font-size:13px">Deze edities komen eraan. Ze tellen nog niet mee in de cijfers hieronder.</p>
   <div class="plan" id="plan"></div>
@@ -137,7 +137,7 @@ header p{margin:8px 0 0;max-width:60ch}
   <section class="card">
     <h2>Dag van de week</h2>
     <div class="rows" id="weekdays"></div>
-    <p class="muted" style="margin:12px 0 0;font-size:13px">De woensdag was oud en nieuw 2025.</p>
+    <p class="muted" id="wd-note" style="margin:12px 0 0;font-size:13px"></p>
   </section>
 </div>
 
@@ -165,7 +165,7 @@ header p{margin:8px 0 0;max-width:60ch}
 <div class="two">
   <section class="card">
     <h2>Wie organiseerde hoe vaak</h2>
-    <p class="muted" style="margin:-6px 0 10px;font-size:13px">Tik op een naam om de lijst bovenaan te filteren. Doorgestreepte namen horen niet meer bij de groep.</p>
+    <p class="muted" style="margin:-6px 0 10px;font-size:13px">Tik op een naam om de lijst bovenaan te filteren.</p>
     <div class="rows" id="orgs" style="gap:2px"></div>
   </section>
   <div style="display:flex;flex-direction:column;gap:16px">
@@ -179,39 +179,47 @@ header p{margin:8px 0 0;max-width:60ch}
 
 </main>
 <script>
-// Alle cijfers op deze pagina worden uit deze lijst berekend. Nieuwe editie? Voeg een regel toe.
-const EVENTS=[
+// Live bron: plak hier de URL van de Google Apps Script web-app (eindigt op /exec) die het overzichtsdocument uitleest.
+// Leeg laten = de pagina toont alleen de laatst bekende stand hieronder (FALLBACK).
+const DATA_URL="";
+const FETCH_TIMEOUT=8000;
+const REFRESH_MS=60000; // elke minuut opnieuw ophalen
+
+// Laatst bekende stand. Wordt getoond als DATA_URL leeg is of de live gegevens niet bereikbaar of ongeldig zijn.
+// Het overzichtsdocument is de bron; werk deze lijst alleen bij als je de fallback wilt verversen.
+const FALLBACK_STAND="19 dec 2026";
+const FALLBACK={
+events:[
 [1,"2018-11-10",["Youp","Renee"],"Airsoften","Eten bij Nijssen","Sportief"],
 [2,"2019-02-16",["Dick","Rach"],"Wipe-out","Eten bij Rekko","Sportief"],
 [3,"2019-04-21",["Anne","Deann"],"Klimpark","Barbecue bij de ouders van Bradley","Sportief"],
-[4,"2019-07-27",["Bradley","Sten"],"Nummer opnemen, pijl en boog taggen","","Creatief"],
+[4,"2019-07-27",["Bradley","Sten"],"nummer opnemen, pijl en boog taggen","","Creatief"],
 [5,"2019-12-22",["Novita","Bas","Luc"],"Stopmotion, bubbelvoetbal","","Creatief"],
-[6,"2020-03-14",["Thom","Jno"],"Foto maken, bowlen","Zuipen bij Dick","Mix"],
-[7,"2021-11-06",["Bradley","Novita"],"Vlaai, verven, zwerkbal","Expositie bij Dick","Mix"],
+[6,"2020-03-14",["Thom","Jno"],"Foto maken, bowlen","zuipen bij Dick","Mix"],
+[7,"2021-11-06",["Bradley","Novita"],"Vlaai, verven, zwerkbal","expositie bij Dick","Mix"],
 [8,"2022-02-12",["Youp","Anne"],"Thom History, stadstocht","Zuipen bij Renee","Uitje"],
-[9,"2022-07-09",["Sten","Robin"],"Kubben + bootje","","Uitje"],
+[9,"2022-07-09",["Sten","Robin"],"kubben + bootje","","Uitje"],
 [10,"2022-11-19",["Bas","Rach"],"Naaktschilderen, schapen","","Creatief"],
-[11,"2023-05-21",["Thom","Dick"],"Gokken MVV, lunchen Slavante en Pop on Top","","Uitje"],
+[11,"2023-05-21",["Thom","Dick"],"Gokken MVV, lunchen slavante en Pop on Top","","Uitje"],
 [12,"2023-10-21",["Deann","Luc"],"Weekend België, dropping, yoga, curling","Karaoke","Uitje"],
-[13,"2023-12-31",["Anne","Renee"],"Murder dinner new year","Murder dinner en vuurwerk","Feest"],
-[14,"2024-03-30",["Jno","Bruno","Bibi"],"Golfen, fotowedstrijd en brandslang","","Mix"],
-[15,"2024-07-27",["Youp","Novita"],"Mountainbiken, Eben-Emael en avondtocht","","Sportief"],
+[13,"2023-12-31",["Anne","Renee"],"murder dinner new year","Murder dinner en vuurwerk","Feest"],
+[14,"2024-03-30",["Jno","Bruno","Bibi"],"Golfen, fotowedstrijd en Brandslang","","Mix"],
+[15,"2024-07-27",["Youp","Novita"],"Mountainbiken, Eben emael en avondtocht.","","Sportief"],
 [16,"2025-01-11",["Deann","Renee"],"CV-optocht België","","Feest"],
-[17,"2025-05-10",["Fleur","Thom"],"Verjaardag Luc, biercantus","Muziekgieterij soul","Feest"],
+[17,"2025-05-10",["Fleur","Thom"],"Verjaardag Luc, Biercantus","muziekgieterij soul","Feest"],
 [18,"2025-09-20",["Anne","Luc"],"Krav Maga, paaldansen, jeu de boules","","Sportief"],
 [19,"2025-12-31",["Sten","Anouk"],"","NY Casino-editie bij Dick","Feest"],
 [20,"2026-04-04",["Bas","Bibi"],"Survival","Pubcrawl in Heer","Sportief"],
 [21,"2026-10-03",["Jno","Yazzy"],"Druiven plukken","Frikandellen","Uitje"]
-].map(([n,d,orgs,dag,avond,type])=>({n,d:new Date(d+"T12:00:00Z"),orgs,dag,avond,type}));
-const GONE=new Set(["Robin","Fleur"]);
-// Geplande edities: nog niet meegeteld. Verplaats naar EVENTS zodra de editie geweest is.
-const PLANNED=[
-{n:22,when:"Jaarwisseling 2026/2027",orgs:["Dick","Bruno"],thema:"Nieuwjaarseditie"},
-{n:23,when:"April 2027",orgs:["Rach","Bradley"],thema:"Thema nog niet bekend"}];
+].map(([n,date,orgs,dag,avond,type])=>({n,date,orgs,dag,avond,type})),
+planned:[
+{n:22,when:"Jaarwisseling 2026/2027",orgs:["Dick","Bruno"],thema:"Nieuwjaarseditie",status:"Gepland"},
+{n:23,when:"April 2027",orgs:["Rach","Bradley"],thema:"Nog niet bekend",status:"Gepland"}]};
 
 const TYPES=[["Sportief","--sport"],["Uitje","--uitje"],["Feest","--feest"],["Creatief","--creatief"],["Mix","--mix"]];
 const TC=Object.fromEntries(TYPES.map(([t,v])=>[t,`var(${v})`]));
 const MND=["jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"];
+const MAAND=["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"];
 const DAG=["zondag","maandag","dinsdag","woensdag","donderdag","vrijdag","zaterdag"];
 const $=id=>document.getElementById(id);
 const el=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(props)){if(k==="class")e.className=v;else if(k==="style")e.style.cssText=v;else if(k in e&&k!=="list")e[k]=v;else e.setAttribute(k,v)}e.append(...kids);return e};
@@ -219,91 +227,157 @@ const svg=(tag,attrs={},text)=>{const e=document.createElementNS("http://www.w3.
 const fmt=d=>`${d.getUTCDate()} ${MND[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 const days=(a,b)=>Math.round((b-a)/864e5);
 const count=(arr,f)=>arr.reduce((m,x)=>{const k=f(x);m.set(k,(m.get(k)||0)+1);return m},new Map());
-const name=o=>el("span",{class:GONE.has(o)?"gone":""},o);
+const lijst=a=>a.length>1?a.slice(0,-1).join(", ")+" en "+a[a.length-1]:String(a[0]??"");
+const str=v=>typeof v==="string"?v.trim():"";
 
-// Afgeleide cijfers
-const N=EVENTS.length,last=EVENTS[N-1];
-const byOrg=new Map();EVENTS.forEach(e=>e.orgs.forEach(o=>{if(!byOrg.has(o))byOrg.set(o,[]);byOrg.get(o).push(e)}));
-const gaps=EVENTS.slice(1).map((e,i)=>({d:days(EVENTS[i].d,e.d),a:EVENTS[i],b:e}));
-const maxGap=gaps.reduce((a,b)=>b.d>a.d?b:a),minGap=gaps.reduce((a,b)=>b.d<a.d?b:a);
-const avgGap=Math.round(gaps.reduce((s,g)=>s+g.d,0)/gaps.length);
+// Data uit het document is onbetrouwbare tekst: hier gecontroleerd en opgeschoond, daarna alleen via textContent getoond.
+function cleanEvents(raw){const out=[],seen=new Set();
+if(!Array.isArray(raw))return out;
+raw.forEach((r,i)=>{const bad=why=>console.warn(`HHD: editie-rij ${i} overgeslagen (${why})`,r);
+if(!r||typeof r!=="object")return bad("geen object");
+if(typeof r.n!=="number"||!Number.isInteger(r.n)||r.n<1)return bad("ongeldig nummer");
+if(seen.has(r.n))return bad("dubbel nummer");
+if(typeof r.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(r.date))return bad("ongeldige datum");
+const d=new Date(r.date+"T12:00:00Z");if(isNaN(d)||d.toISOString().slice(0,10)!==r.date)return bad("ongeldige datum");
+if(!Array.isArray(r.orgs))return bad("organisatoren ontbreken");
+const raw=str(r.type),known=TYPES.find(([t])=>t.toLowerCase()===raw.toLowerCase()),type=known?known[0]:(raw||"Mix");
+seen.add(r.n);out.push({n:r.n,d,orgs:r.orgs.map(str).filter(Boolean),dag:str(r.dag),avond:str(r.avond),type,tk:known?known[0]:"Mix"})});
+return out.sort((a,b)=>a.n-b.n)}
+function cleanPlanned(raw){if(!Array.isArray(raw))return [];
+return raw.filter(r=>r&&typeof r==="object"&&typeof r.n==="number"&&Number.isFinite(r.n)&&Array.isArray(r.orgs))
+.map(r=>({n:r.n,when:str(r.when),orgs:r.orgs.map(str).filter(Boolean),thema:str(r.thema),status:str(r.status)})).sort((a,b)=>a.n-b.n)}
 
-// Kop en tegels
-$("h-n").textContent=N;
-$("t-ed").textContent=N;$("t-org").textContent=byOrg.size;
-$("t-jr").textContent=Math.round(days(EVENTS[0].d,last.d)/365.25);
-$("t-gap").textContent=maxGap.d;
-$("t-gap-l").textContent=`dagen langste pauze: ${fmt(maxGap.a.d)} tot ${fmt(maxGap.b.d)}`;
+// Actuele gegevens; render() vult ze en tekent alles opnieuw.
+let EV=[],byOrg=new Map(),maxGap=null;
+const state={type:null,org:null};
 
-PLANNED.forEach(p=>$("plan").append(el("div",{},el("span",{class:"muted"},`Editie ${p.n} · ${p.when}`),el("b",{},p.orgs.join(" + ")),el("span",{},p.thema))));
-// Tijdlijn: getekend op de echte breedte, dus zonder opzij scrollen
-function drawTimeline(){const s=$("timeline"),W=Math.max(280,s.clientWidth||s.parentNode.clientWidth||600),small=W<560,r=small?6:9,pad=small?10:30;
-s.setAttribute("viewBox",`0 0 ${W} 120`);s.replaceChildren();
-const y0=EVENTS[0].d.getUTCFullYear(),y1=last.d.getUTCFullYear()+1,t0=Date.UTC(y0,0,1),t1=Date.UTC(y1,0,1),x=d=>pad+(d-t0)/(t1-t0)*(W-2*pad);
+function drawTimeline(){const s=$("timeline");s.replaceChildren();if(!EV.length)return;
+const W=Math.max(280,s.clientWidth||s.parentNode.clientWidth||600),small=W<560,r=small?6:9,pad=small?10:30,last=EV[EV.length-1];
+s.setAttribute("viewBox",`0 0 ${W} 120`);
+const y0=Math.min(...EV.map(e=>e.d.getUTCFullYear())),y1=Math.max(...EV.map(e=>e.d.getUTCFullYear()))+1,t0=Date.UTC(y0,0,1),t1=Date.UTC(y1,0,1),x=d=>pad+(d-t0)/(t1-t0)*(W-2*pad);
 s.append(svg("line",{x1:pad,x2:W-pad,y1:70,y2:70,stroke:"var(--line)","stroke-width":2}));
 for(let y=y0;y<=y1;y++){const px=x(Date.UTC(y,0,1));s.append(svg("line",{x1:px,x2:px,y1:62,y2:78,stroke:"var(--line)","stroke-width":2}));if(y<y1)s.append(svg("text",{x:px+(x(Date.UTC(y+1,0,1))-px)/2,y:104,"text-anchor":"middle"},small?"'"+String(y).slice(2):y))}
-const xa=x(maxGap.a.d),xb=x(maxGap.b.d);
+if(maxGap&&maxGap.d>0){const xa=x(maxGap.a.d),xb=x(maxGap.b.d);
 s.append(svg("path",{d:`M${xa+r+3} 40 H${xb-r-3}`,stroke:"var(--muted)","stroke-width":1.5,"stroke-dasharray":"4 4",fill:"none"}));
-s.append(svg("text",{x:(xa+xb)/2,y:30,"text-anchor":"middle"},small?`${maxGap.d} dagen`:`${maxGap.d} dagen pauze`));
-EVENTS.forEach(e=>{const c=svg("circle",{cx:x(e.d),cy:70,r,fill:TC[e.type],stroke:"var(--card)","stroke-width":2});c.append(svg("title",{},`Editie ${e.n} · ${fmt(e.d)} · ${e.orgs.join(", ")}`));s.append(c)})}
-drawTimeline();addEventListener("resize",drawTimeline);
-(()=>{TYPES.forEach(([t])=>$("legend").append(el("span",{},el("i",{class:"dot",style:`background:${TC[t]}`}),t)))})();
+s.append(svg("text",{x:(xa+xb)/2,y:30,"text-anchor":"middle"},small?`${maxGap.d} dagen`:`${maxGap.d} dagen pauze`))}
+EV.forEach(e=>{const c=svg("circle",{cx:x(e.d),cy:70,r,fill:TC[e.tk],stroke:"var(--card)","stroke-width":2});c.append(svg("title",{},`Editie ${e.n} · ${fmt(e.d)} · ${e.orgs.join(", ")}`));s.append(c)})}
 
-// Soort activiteit: ring en balken
-(()=>{const c=count(EVENTS,e=>e.type),d=$("donut");let off=25;
-TYPES.forEach(([t])=>{const v=(c.get(t)||0)/N*100;d.append(svg("circle",{cx:21,cy:21,r:15.915,fill:"none",stroke:TC[t],"stroke-width":6,"stroke-dasharray":`${v} ${100-v}`,"stroke-dashoffset":off}));off-=v;
-$("types").append(el("div",{class:"row"},el("span",{},el("i",{class:"dot",style:`background:${TC[t]}`}),t),el("div",{class:"bar"},el("i",{style:`width:${v/ (Math.max(...c.values())/N*100)*100}%;background:${TC[t]}`})),el("span",{class:"num"},String(c.get(t)||0))))});
-d.append(svg("text",{x:21,y:24.5,"text-anchor":"middle",style:"font-size:9px"},N))})();
-
-// Dag van de week
-(()=>{const c=[...count(EVENTS,e=>e.d.getUTCDay())].sort((a,b)=>b[1]-a[1]),m=c[0][1];
-c.forEach(([k,v])=>$("weekdays").append(el("div",{class:"row"},el("span",{},DAG[k]),el("div",{class:"bar"},el("i",{style:`width:${v/m*100}%`})),el("span",{class:"num"},String(v)))))})();
-
-// Kolommen per jaar en per maand
-const cols=(id,labels,vals)=>{const m=Math.max(...vals);labels.forEach((l,i)=>$(id).append(el("div",{class:"col"},el("b",{class:"num"},String(vals[i])),el("i",{class:vals[i]?"":"zero",style:`height:${vals[i]?vals[i]/m*100:0}%`}),el("span",{},l))))};
-(()=>{const cy=count(EVENTS,e=>e.d.getUTCFullYear()),ys=[];for(let y=EVENTS[0].d.getUTCFullYear();y<=last.d.getUTCFullYear();y++)ys.push(y);
-cols("years",ys.map(y=>"'"+String(y).slice(2)),ys.map(y=>cy.get(y)||0));
-const cm=count(EVENTS,e=>e.d.getUTCMonth());cols("months",MND.map(m=>m[0]),MND.map((_,i)=>cm.get(i)||0))})();
-
-// Filters en lijst
-const state={type:null,org:null};
-function renderList(){const rows=EVENTS.filter(e=>(!state.type||e.type===state.type)&&(!state.org||e.orgs.includes(state.org)));
-$("list").tBodies[0].replaceChildren(...rows.map(e=>{const o=el("td",{class:"who"});e.orgs.forEach((x,i)=>{if(i)o.append(", ");o.append(name(x))});
+function renderList(){const N=EV.length,rows=EV.filter(e=>(!state.type||e.tk===state.type)&&(!state.org||e.orgs.includes(state.org)));
+$("list").tBodies[0].replaceChildren(...rows.map(e=>{const o=el("td",{class:"who"},e.orgs.join(", "));
 const cell=t=>t?el("td",{},t):el("td",{class:"none"},"\u2013");
 const short=`${e.d.getUTCDate()}-${e.d.getUTCMonth()+1}-${String(e.d.getUTCFullYear()).slice(2)}`;
-return el("tr",{},el("td",{class:"num"},String(e.n)),el("td",{class:"date"},el("span",{class:"dl"},fmt(e.d)),el("span",{class:"ds"},short)),o,cell(e.dag),cell(e.avond),el("td",{},el("span",{class:"chip",title:e.type,style:`color:color-mix(in srgb,${TC[e.type]} 78%,var(--ink))`},e.type)))}));
+return el("tr",{},el("td",{class:"num"},String(e.n)),el("td",{class:"date"},el("span",{class:"dl"},fmt(e.d)),el("span",{class:"ds"},short)),o,cell(e.dag),cell(e.avond),el("td",{},el("span",{class:"chip",title:e.type,style:`color:color-mix(in srgb,${TC[e.tk]} 78%,var(--ink))`},e.type)))}));
 $("count").textContent=`${rows.length} van ${N} edities`+(state.org?` · organisator: ${state.org}`:"")+(state.type?` · soort: ${state.type}`:"");
 document.querySelectorAll("[data-type]").forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.type||null)===state.type)));
 document.querySelectorAll("[data-org]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.org===state.org)));
 $("clear-org").hidden=!state.org;return rows}
+
+// Eenmalig: soortfilters, legenda, resize en export (gebruiken altijd de actuele gegevens).
 (()=>{const f=$("filters");[["Alles",""],...TYPES.map(([t])=>[t,t])].forEach(([l,t])=>f.append(el("button",{class:"fbtn",type:"button","data-type":t,onclick(){state.type=t||null;renderList()}},l)));
-f.append(el("button",{class:"fbtn",type:"button",id:"clear-org",onclick(){state.org=null;renderList()}},"Organisatorfilter wissen"))})();
+f.append(el("button",{class:"fbtn",type:"button",id:"clear-org",onclick(){state.org=null;renderList()}},"Organisatorfilter wissen"));
+TYPES.forEach(([t])=>$("legend").append(el("span",{},el("i",{class:"dot",style:`background:${TC[t]}`}),t)))})();
+addEventListener("resize",drawTimeline);
+addEventListener("claude:export",e=>e.detail.setRows("#list",EV.map(x=>({"#":String(x.n),Datum:fmt(x.d),Organisatoren:x.orgs.join(", "),Overdag:x.dag,"'s Avonds":x.avond,Soort:x.type}))));
+
+function render(events,planned){
+EV=events;const N=EV.length,first=EV[0],last=EV[N-1];
+byOrg=new Map();EV.forEach(e=>e.orgs.forEach(o=>{if(!byOrg.has(o))byOrg.set(o,[]);byOrg.get(o).push(e)}));
+const byDate=[...EV].sort((a,b)=>a.d-b.d||a.n-b.n);const gaps=byDate.slice(1).map((e,i)=>({d:days(byDate[i].d,e.d),a:byDate[i],b:e}));
+maxGap=gaps.length?gaps.reduce((a,b)=>b.d>a.d?b:a):null;
+const minGap=gaps.length?gaps.reduce((a,b)=>b.d<a.d?b:a):null;
+const avgGap=gaps.length?Math.round(gaps.reduce((s,g)=>s+g.d,0)/gaps.length):0;
+if(state.org&&!byOrg.has(state.org))state.org=null;
+
+// Kop en tegels
+const d0=EV.reduce((a,e)=>e.d<a?e.d:a,first.d),d1=EV.reduce((a,e)=>e.d>a?e.d:a,first.d);
+$("h-since").textContent=`${MAAND[d0.getUTCMonth()]} ${d0.getUTCFullYear()}`;
+$("h-n").textContent=last.n;
+$("t-ed").textContent=N;$("t-org").textContent=byOrg.size;
+$("t-jr").textContent=Math.round(days(d0,d1)/365.25);
+$("t-gap-tile").hidden=!maxGap;
+if(maxGap){$("t-gap").textContent=maxGap.d;$("t-gap-l").textContent=`dagen langste pauze: ${fmt(maxGap.a.d)} tot ${fmt(maxGap.b.d)}`}
+
+// Gepland
+$("plan-card").hidden=!planned.length;
+$("plan").replaceChildren(...planned.map(p=>el("div",{},el("span",{class:"muted"},`Editie ${p.n}`+(p.when?` · ${p.when}`:"")),el("b",{},p.orgs.join(" + ")||"Organisatoren nog niet bekend"),
+...(p.thema?[el("span",{},p.thema)]:[]),...(p.status&&p.status.toLowerCase()!=="gepland"?[el("span",{class:"muted",style:"font-size:13px;margin-top:4px"},p.status)]:[]))));
+
+drawTimeline();
+
+// Soort activiteit: ring en balken
+{const c=count(EV,e=>e.tk),d=$("donut"),mx=Math.max(...c.values());let off=25;d.replaceChildren();$("types").replaceChildren();
+TYPES.forEach(([t])=>{const v=(c.get(t)||0)/N*100;d.append(svg("circle",{cx:21,cy:21,r:15.915,fill:"none",stroke:TC[t],"stroke-width":6,"stroke-dasharray":`${v} ${100-v}`,"stroke-dashoffset":off}));off-=v;
+$("types").append(el("div",{class:"row"},el("span",{},el("i",{class:"dot",style:`background:${TC[t]}`}),t),el("div",{class:"bar"},el("i",{style:`width:${(c.get(t)||0)/mx*100}%;background:${TC[t]}`})),el("span",{class:"num"},String(c.get(t)||0))))});
+d.append(svg("text",{x:21,y:24.5,"text-anchor":"middle",style:"font-size:9px"},N))}
+
+// Dag van de week; bij een doordeweekse dag die alleen oud en nieuw was een toelichting
+{const c=[...count(EV,e=>e.d.getUTCDay())].sort((a,b)=>b[1]-a[1]),m=c[0][1];
+$("weekdays").replaceChildren(...c.map(([k,v])=>el("div",{class:"row"},el("span",{},DAG[k]),el("div",{class:"bar"},el("i",{style:`width:${v/m*100}%`})),el("span",{class:"num"},String(v)))));
+const notes=c.filter(([k,v])=>k>0&&k<6&&v===1).map(([k])=>EV.find(e=>e.d.getUTCDay()===k)).filter(e=>e.d.getUTCMonth()===11&&e.d.getUTCDate()===31).map(e=>`De ${DAG[e.d.getUTCDay()]} was oud en nieuw ${e.d.getUTCFullYear()}.`);
+$("wd-note").textContent=notes.join(" ");$("wd-note").hidden=!notes.length}
+
+// Kolommen per jaar en per maand
+const cols=(id,labels,vals)=>{const m=Math.max(1,...vals);$(id).replaceChildren(...labels.map((l,i)=>el("div",{class:"col"},el("b",{class:"num"},String(vals[i])),el("i",{class:vals[i]?"":"zero",style:`height:${vals[i]?vals[i]/m*100:0}%`}),el("span",{},l))))};
+{const cy=count(EV,e=>e.d.getUTCFullYear()),ys=[];for(let y=d0.getUTCFullYear();y<=d1.getUTCFullYear();y++)ys.push(y);
+cols("years",ys.map(y=>"'"+String(y).slice(2)),ys.map(y=>cy.get(y)||0));
+const cm=count(EV,e=>e.d.getUTCMonth());cols("months",MND.map(m=>m[0]),MND.map((_,i)=>cm.get(i)||0))}
 
 // Ranglijst organisatoren (klikbaar)
-(()=>{const list=[...byOrg].sort((a,b)=>b[1].length-a[1].length||a[1][0].n-b[1][0].n),m=list[0][1].length;
-list.forEach(([o,ev])=>$("orgs").append(el("button",{class:"orgbtn",type:"button","data-org":o,title:`Edities ${ev.map(e=>e.n).join(", ")}`,onclick(){state.org=state.org===o?null:o;renderList();$("list").scrollIntoView({behavior:"smooth",block:"start"})}},name(o),el("div",{class:"bar"},el("i",{style:`width:${ev.length/m*100}%`+(GONE.has(o)?";background:var(--muted)":"")})),el("span",{class:"num"},String(ev.length)))))})();
+const ranked=[...byOrg].sort((a,b)=>b[1].length-a[1].length||a[1][0].n-b[1][0].n);
+{const m=ranked.length?ranked[0][1].length:1;
+$("orgs").replaceChildren(...ranked.map(([o,ev])=>el("button",{class:"orgbtn",type:"button","data-org":o,title:`Edities ${ev.map(e=>e.n).join(", ")}`,onclick(){state.org=state.org===o?null:o;renderList();$("list").scrollIntoView({behavior:"smooth",block:"start"})}},el("span",{},o),el("div",{class:"bar"},el("i",{style:`width:${ev.length/m*100}%`})),el("span",{class:"num"},String(ev.length)))))}
 
-// Weetjes
-(()=>{const top=[...byOrg].sort((a,b)=>b[1].length-a[1].length)[0];
-const dick=EVENTS.filter(e=>/bij dick/i.test(e.dag+" "+e.avond)).map(e=>e.n);
-const trio=EVENTS.filter(e=>e.orgs.length===3).map(e=>e.n);
-const nye=EVENTS.filter(e=>e.d.getUTCMonth()===11&&e.d.getUTCDate()===31).map(e=>e.n);
-const pairs=new Map();EVENTS.forEach(e=>{const o=[...e.orgs].sort();for(let i=0;i<o.length;i++)for(let j=i+1;j<o.length;j++){const k=o[i]+"+"+o[j];pairs.set(k,(pairs.get(k)||0)+1)}});
-const dup=[...pairs.values()].some(v=>v>1);
+// Weetjes: alleen wat de gegevens kunnen dragen
+{const facts=[],top=ranked[0];
+if(top)facts.push(`${top[0]} organiseerde het vaakst: ${top[1].length} keer.`);
 const slots=[...byOrg.values()].reduce((s,v)=>s+v.length,0);
-const lijst=a=>a.length>1?a.slice(0,-1).join(", ")+" en "+a[a.length-1]:String(a[0]);
-[`${top[0]} organiseerde het vaakst: ${top[1].length} keer.`,
-`${slots} organisatiebeurten in totaal, gemiddeld ${(slots/byOrg.size).toFixed(1).replace(".",",")} per persoon.`,
-`Snelste opvolging: ${minGap.d} dagen, tussen editie ${minGap.a.n} en ${minGap.b.n}.`,
-`Gemiddeld zit er ${avgGap} dagen tussen twee edities.`,
-`Vaakst gastheer: Dick, in editie ${lijst(dick)}.`,
-`Oud en nieuw was ${nye.length} keer een editie: ${lijst(nye)}.`,
-`Edities met drie organisatoren: ${lijst(trio)}.`,
-dup?"Sommige duo's organiseerden vaker samen.":"Geen enkel duo organiseerde twee keer samen."
-].forEach(t=>$("facts").append(el("li",{},t)))})();
+if(byOrg.size)facts.push(`${slots} organisatiebeurt${slots===1?"":"en"} in totaal, gemiddeld ${(slots/byOrg.size).toFixed(1).replace(".",",")} per persoon.`);
+if(minGap){facts.push(`Snelste opvolging: ${minGap.d} dagen, tussen editie ${minGap.a.n} en ${minGap.b.n}.`);facts.push(`Gemiddeld zit er ${avgGap} dagen tussen twee edities.`)}
+const hosts=new Map();EV.forEach(e=>{const names=new Set([...(e.dag+" "+e.avond).matchAll(/(?:^|[^\p{L}])[Bb]ij\s+(\p{Lu}[\p{L}'’-]*)/gu)].map(m=>m[1]));names.forEach(h=>{if(!hosts.has(h))hosts.set(h,[]);hosts.get(h).push(e.n)})});
+const host=[...hosts].sort((a,b)=>b[1].length-a[1].length)[0];
+if(host&&host[1].length>=2&&[...hosts.values()].filter(v=>v.length===host[1].length).length===1)facts.push(`Vaakst gastheer: ${host[0]}, in editie ${lijst(host[1])}.`);
+const nye=EV.filter(e=>e.d.getUTCMonth()===11&&e.d.getUTCDate()===31).map(e=>e.n);
+if(nye.length)facts.push(nye.length>1?`Oud en nieuw was ${nye.length} keer een editie: ${lijst(nye)}.`:`Oud en nieuw was één keer een editie: ${nye[0]}.`);
+const trio=EV.filter(e=>e.orgs.length===3).map(e=>e.n);
+if(trio.length)facts.push(trio.length>1?`Edities met drie organisatoren: ${lijst(trio)}.`:`Editie met drie organisatoren: ${trio[0]}.`);
+const pairs=new Map();EV.forEach(e=>{const o=[...e.orgs].sort();for(let i=0;i<o.length;i++)for(let j=i+1;j<o.length;j++){const k=o[i]+"+"+o[j];pairs.set(k,(pairs.get(k)||0)+1)}});
+if(N>1)facts.push([...pairs.values()].some(v=>v>1)?"Sommige duo's organiseerden vaker samen.":"Geen enkel duo organiseerde twee keer samen.");
+$("facts").replaceChildren(...facts.map(t=>el("li",{},t)))}
 
-renderList();
-addEventListener("claude:export",e=>e.detail.setRows("#list",EVENTS.map(x=>({"#":String(x.n),Datum:fmt(x.d),Organisatoren:x.orgs.join(", "),Overdag:x.dag,"'s Avonds":x.avond,Soort:x.type}))));
+renderList()}
+
+// Status in de kop
+const setStatus=t=>{$("h-status").textContent=t};
+const fallbackStatus=extra=>`Laatst bekende stand (${FALLBACK_STAND}).`+(extra?" "+extra:"");
+
+async function loadLive(){const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),FETCH_TIMEOUT);
+try{// Eenvoudige GET zonder eigen headers: geen CORS-preflight, die Apps Script niet ondersteunt.
+const r=await fetch(DATA_URL,{cache:"no-store",signal:ctl.signal});
+if(!r.ok)throw new Error("HTTP "+r.status);
+const j=await r.json();
+if(!j||j.ok!==true||j.version!==1)throw new Error("bron meldt fout: "+(j&&typeof j.error==="string"?j.error:"onbekend"));
+if(Array.isArray(j.warnings)&&j.warnings.length)console.warn("HHD: meldingen van het overzichtsdocument",j.warnings);
+const events=cleanEvents(j.events);if(!events.length)throw new Error("geen geldige edities");
+const done=new Set(events.map(e=>e.n));
+return {events,planned:cleanPlanned(j.planned).filter(p=>!done.has(p.n)),docModified:j.docModified}}
+finally{clearTimeout(timer)}}
+
+// Eerst direct de laatst bekende stand, daarna live gegevens zodra die binnen zijn.
+render(cleanEvents(FALLBACK.events),cleanPlanned(FALLBACK.planned));
+if(!DATA_URL)setStatus(fallbackStatus());
+else{setStatus(fallbackStatus("Live gegevens worden opgehaald…"));
+// Ververst elke minuut en bij terugkeren naar het tabblad; tekent alleen opnieuw als de gegevens veranderd zijn.
+let lastKey=null,liveOnce=false,busy=false;
+const refresh=()=>{if(busy||document.hidden)return;busy=true;
+loadLive().then(live=>{const key=JSON.stringify([live.events.map(e=>[e.n,+e.d,e.orgs,e.dag,e.avond,e.type]),live.planned]);
+if(key!==lastKey){render(live.events,live.planned);lastKey=key}liveOnce=true;
+const hm=new Date().toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"});
+const dm=typeof live.docModified==="string"?new Date(live.docModified):null;
+setStatus(`Live uit het overzichtsdocument, bijgewerkt om ${hm}.`+(dm&&!isNaN(dm)?` Document laatst gewijzigd op ${dm.toLocaleDateString("nl-NL",{day:"numeric",month:"short",year:"numeric"})}.`:""))})
+.catch(err=>{console.warn("HHD: live gegevens niet beschikbaar.",err);
+if(!liveOnce){render(cleanEvents(FALLBACK.events),cleanPlanned(FALLBACK.planned));setStatus(fallbackStatus("Live gegevens niet bereikbaar."))}})
+.finally(()=>{busy=false})};
+refresh();setInterval(refresh,REFRESH_MS);document.addEventListener("visibilitychange",refresh)}
 </script>
 </body>
 </html>
