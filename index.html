@@ -183,6 +183,7 @@ header p{margin:8px 0 0;max-width:60ch}
 // Leeg laten = de pagina toont alleen de laatst bekende stand hieronder (FALLBACK).
 const DATA_URL="";
 const FETCH_TIMEOUT=8000;
+const REFRESH_MS=60000; // elke minuut opnieuw ophalen
 
 // Laatst bekende stand. Wordt getoond als DATA_URL leeg is of de live gegevens niet bereikbaar of ongeldig zijn.
 // Het overzichtsdocument is de bron; werk deze lijst alleen bij als je de fallback wilt verversen.
@@ -192,20 +193,20 @@ events:[
 [1,"2018-11-10",["Youp","Renee"],"Airsoften","Eten bij Nijssen","Sportief"],
 [2,"2019-02-16",["Dick","Rach"],"Wipe-out","Eten bij Rekko","Sportief"],
 [3,"2019-04-21",["Anne","Deann"],"Klimpark","Barbecue bij de ouders van Bradley","Sportief"],
-[4,"2019-07-27",["Bradley","Sten"],"Nummer opnemen, pijl en boog taggen","","Creatief"],
+[4,"2019-07-27",["Bradley","Sten"],"nummer opnemen, pijl en boog taggen","","Creatief"],
 [5,"2019-12-22",["Novita","Bas","Luc"],"Stopmotion, bubbelvoetbal","","Creatief"],
-[6,"2020-03-14",["Thom","Jno"],"Foto maken, bowlen","Zuipen bij Dick","Mix"],
-[7,"2021-11-06",["Bradley","Novita"],"Vlaai, verven, zwerkbal","Expositie bij Dick","Mix"],
+[6,"2020-03-14",["Thom","Jno"],"Foto maken, bowlen","zuipen bij Dick","Mix"],
+[7,"2021-11-06",["Bradley","Novita"],"Vlaai, verven, zwerkbal","expositie bij Dick","Mix"],
 [8,"2022-02-12",["Youp","Anne"],"Thom History, stadstocht","Zuipen bij Renee","Uitje"],
-[9,"2022-07-09",["Sten","Robin"],"Kubben + bootje","","Uitje"],
+[9,"2022-07-09",["Sten","Robin"],"kubben + bootje","","Uitje"],
 [10,"2022-11-19",["Bas","Rach"],"Naaktschilderen, schapen","","Creatief"],
-[11,"2023-05-21",["Thom","Dick"],"Gokken MVV, lunchen Slavante en Pop on Top","","Uitje"],
+[11,"2023-05-21",["Thom","Dick"],"Gokken MVV, lunchen slavante en Pop on Top","","Uitje"],
 [12,"2023-10-21",["Deann","Luc"],"Weekend België, dropping, yoga, curling","Karaoke","Uitje"],
-[13,"2023-12-31",["Anne","Renee"],"Murder dinner new year","Murder dinner en vuurwerk","Feest"],
-[14,"2024-03-30",["Jno","Bruno","Bibi"],"Golfen, fotowedstrijd en brandslang","","Mix"],
-[15,"2024-07-27",["Youp","Novita"],"Mountainbiken, Eben-Emael en avondtocht","","Sportief"],
+[13,"2023-12-31",["Anne","Renee"],"murder dinner new year","Murder dinner en vuurwerk","Feest"],
+[14,"2024-03-30",["Jno","Bruno","Bibi"],"Golfen, fotowedstrijd en Brandslang","","Mix"],
+[15,"2024-07-27",["Youp","Novita"],"Mountainbiken, Eben emael en avondtocht.","","Sportief"],
 [16,"2025-01-11",["Deann","Renee"],"CV-optocht België","","Feest"],
-[17,"2025-05-10",["Fleur","Thom"],"Verjaardag Luc, biercantus","Muziekgieterij soul","Feest"],
+[17,"2025-05-10",["Fleur","Thom"],"Verjaardag Luc, Biercantus","muziekgieterij soul","Feest"],
 [18,"2025-09-20",["Anne","Luc"],"Krav Maga, paaldansen, jeu de boules","","Sportief"],
 [19,"2025-12-31",["Sten","Anouk"],"","NY Casino-editie bij Dick","Feest"],
 [20,"2026-04-04",["Bas","Bibi"],"Survival","Pubcrawl in Heer","Sportief"],
@@ -213,7 +214,7 @@ events:[
 ].map(([n,date,orgs,dag,avond,type])=>({n,date,orgs,dag,avond,type})),
 planned:[
 {n:22,when:"Jaarwisseling 2026/2027",orgs:["Dick","Bruno"],thema:"Nieuwjaarseditie",status:"Gepland"},
-{n:23,when:"April 2027",orgs:["Rach","Bradley"],thema:"Thema nog niet bekend",status:"Gepland"}]};
+{n:23,when:"April 2027",orgs:["Rach","Bradley"],thema:"Nog niet bekend",status:"Gepland"}]};
 
 const TYPES=[["Sportief","--sport"],["Uitje","--uitje"],["Feest","--feest"],["Creatief","--creatief"],["Mix","--mix"]];
 const TC=Object.fromEntries(TYPES.map(([t,v])=>[t,`var(${v})`]));
@@ -239,8 +240,8 @@ if(seen.has(r.n))return bad("dubbel nummer");
 if(typeof r.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(r.date))return bad("ongeldige datum");
 const d=new Date(r.date+"T12:00:00Z");if(isNaN(d)||d.toISOString().slice(0,10)!==r.date)return bad("ongeldige datum");
 if(!Array.isArray(r.orgs))return bad("organisatoren ontbreken");
-const type=str(r.type)||"Mix";
-seen.add(r.n);out.push({n:r.n,d,orgs:r.orgs.map(str).filter(Boolean),dag:str(r.dag),avond:str(r.avond),type,tk:TC[type]?type:"Mix"})});
+const raw=str(r.type),known=TYPES.find(([t])=>t.toLowerCase()===raw.toLowerCase()),type=known?known[0]:(raw||"Mix");
+seen.add(r.n);out.push({n:r.n,d,orgs:r.orgs.map(str).filter(Boolean),dag:str(r.dag),avond:str(r.avond),type,tk:known?known[0]:"Mix"})});
 return out.sort((a,b)=>a.n-b.n)}
 function cleanPlanned(raw){if(!Array.isArray(raw))return [];
 return raw.filter(r=>r&&typeof r==="object"&&typeof r.n==="number"&&Number.isFinite(r.n)&&Array.isArray(r.orgs))
@@ -281,7 +282,7 @@ addEventListener("claude:export",e=>e.detail.setRows("#list",EV.map(x=>({"#":Str
 function render(events,planned){
 EV=events;const N=EV.length,first=EV[0],last=EV[N-1];
 byOrg=new Map();EV.forEach(e=>e.orgs.forEach(o=>{if(!byOrg.has(o))byOrg.set(o,[]);byOrg.get(o).push(e)}));
-const gaps=EV.slice(1).map((e,i)=>({d:days(EV[i].d,e.d),a:EV[i],b:e}));
+const byDate=[...EV].sort((a,b)=>a.d-b.d||a.n-b.n);const gaps=byDate.slice(1).map((e,i)=>({d:days(byDate[i].d,e.d),a:byDate[i],b:e}));
 maxGap=gaps.length?gaps.reduce((a,b)=>b.d>a.d?b:a):null;
 const minGap=gaps.length?gaps.reduce((a,b)=>b.d<a.d?b:a):null;
 const avgGap=gaps.length?Math.round(gaps.reduce((s,g)=>s+g.d,0)/gaps.length):0;
@@ -330,7 +331,7 @@ $("orgs").replaceChildren(...ranked.map(([o,ev])=>el("button",{class:"orgbtn",ty
 {const facts=[],top=ranked[0];
 if(top)facts.push(`${top[0]} organiseerde het vaakst: ${top[1].length} keer.`);
 const slots=[...byOrg.values()].reduce((s,v)=>s+v.length,0);
-if(byOrg.size)facts.push(`${slots} organisatiebeurten in totaal, gemiddeld ${(slots/byOrg.size).toFixed(1).replace(".",",")} per persoon.`);
+if(byOrg.size)facts.push(`${slots} organisatiebeurt${slots===1?"":"en"} in totaal, gemiddeld ${(slots/byOrg.size).toFixed(1).replace(".",",")} per persoon.`);
 if(minGap){facts.push(`Snelste opvolging: ${minGap.d} dagen, tussen editie ${minGap.a.n} en ${minGap.b.n}.`);facts.push(`Gemiddeld zit er ${avgGap} dagen tussen twee edities.`)}
 const hosts=new Map();EV.forEach(e=>{const names=new Set([...(e.dag+" "+e.avond).matchAll(/(?:^|[^\p{L}])[Bb]ij\s+(\p{Lu}[\p{L}'’-]*)/gu)].map(m=>m[1]));names.forEach(h=>{if(!hosts.has(h))hosts.set(h,[]);hosts.get(h).push(e.n)})});
 const host=[...hosts].sort((a,b)=>b[1].length-a[1].length)[0];
@@ -354,21 +355,29 @@ try{// Eenvoudige GET zonder eigen headers: geen CORS-preflight, die Apps Script
 const r=await fetch(DATA_URL,{cache:"no-store",signal:ctl.signal});
 if(!r.ok)throw new Error("HTTP "+r.status);
 const j=await r.json();
-if(!j||j.ok!==true)throw new Error("bron meldt fout: "+(j&&typeof j.error==="string"?j.error:"onbekend"));
+if(!j||j.ok!==true||j.version!==1)throw new Error("bron meldt fout: "+(j&&typeof j.error==="string"?j.error:"onbekend"));
 if(Array.isArray(j.warnings)&&j.warnings.length)console.warn("HHD: meldingen van het overzichtsdocument",j.warnings);
 const events=cleanEvents(j.events);if(!events.length)throw new Error("geen geldige edities");
-return {events,planned:cleanPlanned(j.planned),docModified:j.docModified}}
+const done=new Set(events.map(e=>e.n));
+return {events,planned:cleanPlanned(j.planned).filter(p=>!done.has(p.n)),docModified:j.docModified}}
 finally{clearTimeout(timer)}}
 
 // Eerst direct de laatst bekende stand, daarna live gegevens zodra die binnen zijn.
 render(cleanEvents(FALLBACK.events),cleanPlanned(FALLBACK.planned));
 if(!DATA_URL)setStatus(fallbackStatus());
 else{setStatus(fallbackStatus("Live gegevens worden opgehaald…"));
-loadLive().then(live=>{render(live.events,live.planned);
-const now=new Date(),hm=now.toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"});
+// Ververst elke minuut en bij terugkeren naar het tabblad; tekent alleen opnieuw als de gegevens veranderd zijn.
+let lastKey=null,liveOnce=false,busy=false;
+const refresh=()=>{if(busy||document.hidden)return;busy=true;
+loadLive().then(live=>{const key=JSON.stringify([live.events.map(e=>[e.n,+e.d,e.orgs,e.dag,e.avond,e.type]),live.planned]);
+if(key!==lastKey){render(live.events,live.planned);lastKey=key}liveOnce=true;
+const hm=new Date().toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"});
 const dm=typeof live.docModified==="string"?new Date(live.docModified):null;
-setStatus(`Live uit het overzichtsdocument, opgehaald om ${hm}.`+(dm&&!isNaN(dm)?` Document laatst gewijzigd op ${dm.toLocaleDateString("nl-NL",{day:"numeric",month:"short",year:"numeric"})}.`:""))})
-.catch(err=>{console.warn("HHD: live gegevens niet beschikbaar, laatst bekende stand getoond.",err);render(cleanEvents(FALLBACK.events),cleanPlanned(FALLBACK.planned));setStatus(fallbackStatus("Live gegevens niet bereikbaar."))})}
+setStatus(`Live uit het overzichtsdocument, bijgewerkt om ${hm}.`+(dm&&!isNaN(dm)?` Document laatst gewijzigd op ${dm.toLocaleDateString("nl-NL",{day:"numeric",month:"short",year:"numeric"})}.`:""))})
+.catch(err=>{console.warn("HHD: live gegevens niet beschikbaar.",err);
+if(!liveOnce){render(cleanEvents(FALLBACK.events),cleanPlanned(FALLBACK.planned));setStatus(fallbackStatus("Live gegevens niet bereikbaar."))}})
+.finally(()=>{busy=false})};
+refresh();setInterval(refresh,REFRESH_MS);document.addEventListener("visibilitychange",refresh)}
 </script>
 </body>
 </html>

@@ -72,3 +72,9 @@ Zo blijft de URL gelijk. Kies **niet** opnieuw "Nieuwe implementatie", want dan 
 - **Rechten (scopes):** alleen `https://www.googleapis.com/auth/documents`. De variant `documents.readonly` zou mooier zijn, maar `DocumentApp.openById` accepteert volgens de documentatie van Google alleen de volledige `documents`-scope. Wil je het toch proberen: zet `documents.readonly` in `appsscript.json`. Geeft de URL dan een autorisatiefout, zet de scope terug.
 - **`docModified` is altijd `null`.** De wijzigingsdatum van de doc ophalen vraagt een extra Drive-recht (`drive.readonly`). Dat staat bewust uit. Wil je het wel: zet `USE_DRIVE_MODIFIED = true` en voeg `https://www.googleapis.com/auth/drive.readonly` toe aan `oauthScopes`. Daarna opnieuw autoriseren en een nieuwe versie implementeren.
 - Lokaal testen van de parsers: `node apps-script/test.js`.
+
+## Goed om te weten
+
+- Het doc-ID staat in `Code.gs` en dus in de publieke repo. Dat is geen lek zolang de doc privé blijft. Zet de doc nooit op "Iedereen met de link". Wil je het ID ook uit de repo houden, zet het dan als Script Property `DOC_ID` en maak de constante leeg.
+- Gebruik je een Google Workspace-account (werk of school), dan kan de beheerder toegang "Iedereen" blokkeren. De URL geeft dan een inlogpagina en het dashboard toont de laatst bekende stand. Deploy in dat geval met een persoonlijk Google-account dat bewerkrechten op de doc heeft.
+- Het dashboard haalt de gegevens elke minuut opnieuw op en zodra je terugkeert naar het tabblad. Een wijziging in de doc staat er dus binnen ongeveer een minuut.

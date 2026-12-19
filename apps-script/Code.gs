@@ -16,7 +16,7 @@
 /** Standaard doc-id. Overschrijfbaar via Script Properties met sleutel DOC_ID. */
 var DOC_ID = '1LFWarRifjg8zQ3d9AHoHcw9mGuT-SrhRXeVSyZ5_j94';
 
-/** Hoe lang (seconden) een antwoord gecachet wordt. 0 = geen cache. Max 15. */
+/** Hoe lang (seconden) een antwoord gecachet wordt. 0 = geen cache. Bewust kort gehouden zodat wijzigingen snel zichtbaar zijn. */
 var CACHE_SECONDS = 15;
 
 /** Versie van het JSON-contract. */
