@@ -655,7 +655,7 @@ function updateOverview() {
     var data = extractFromGrids(collectTableGrids_(doc));
     if (!data.ok) throw new Error(data.error);
 
-    var hashInput = JSON.stringify({ c: CONTRACT_VERSION, o: OVERVIEW_VERSION, t: OVERVIEW_TAB_TITLE, e: data.events, p: data.planned });
+    var hashInput = JSON.stringify({ d: docId, c: CONTRACT_VERSION, o: OVERVIEW_VERSION, t: OVERVIEW_TAB_TITLE, e: data.events, p: data.planned });
     var hash = bytesToHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, hashInput, Utilities.Charset.UTF_8));
     if (props.getProperty('OVERVIEW_HASH') === hash) return 'ongewijzigd';
 
@@ -665,6 +665,9 @@ function updateOverview() {
     }
     var blocks = buildOverviewBlocks(computeOverview(data.events, data.planned), stampNow_());
     writeBlocks_(tab.asDocumentTab().getBody(), blocks);
+    // Wijzigingen nu wegschrijven: een schrijffout komt dan vóór het opslaan
+    // van de hash naar boven (en binnen het lock), niet pas na afloop van het script.
+    if (typeof doc.saveAndClose === 'function') doc.saveAndClose();
     props.setProperty('OVERVIEW_HASH', hash);
     return 'bijgewerkt';
   } finally {
@@ -682,6 +685,9 @@ function stampNow_() {
 
 /** Schrijft blokken naar een (tab-)body. Alles wat er stond verdwijnt. */
 function writeBlocks_(body, blocks) {
+  // Lege slotparagraaf vóór clear(): clear() kan falen als de body op een
+  // lijstitem of tabel eindigt (en na de eerste run eindigt hij op een lijst).
+  body.appendParagraph('');
   body.clear();
   // clear() laat één lege paragraaf staan; die verwijderen we na het schrijven
   // (de laatste paragraaf van een body kan niet weg, de eerste wel).
