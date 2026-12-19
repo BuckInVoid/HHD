@@ -2,10 +2,19 @@
 
 Dit script leest twee tabellen uit de Google Doc **"Overzicht evenementen"** en geeft ze als data aan het dashboard (`index.html`). De doc is de enige bron: wat in de tabellen staat, verschijnt binnen ongeveer 15 seconden op het dashboard (na verversen van de pagina).
 
+Daarnaast houdt het script in de doc zelf een **overzicht** bij (kerncijfers, wie is aan de beurt, ranglijst, edities per jaar, weetjes).
+
+## Tab Gegevens en tab Overzicht
+
+- **Tab "Gegevens"**: hier bewerkt de groep de twee brontabellen *Alle evenementen* en *Geplande edities*. Dit is de enige plek om iets te veranderen.
+- **Tab "Overzicht"**: wordt door het script gevuld. **Niet handmatig aanpassen**: alles in deze tab wordt bij de volgende wijziging in Gegevens overschreven. Het script leest deze tab nooit als bron.
+- De tab moet precies **Overzicht** heten. Het script maakt zelf geen tabs aan; ontbreekt de tab, dan staat er een foutmelding bij **Uitvoeringen** in de editor.
+- Elke 10 minuten kijkt het script of de brontabellen veranderd zijn. Alleen dan wordt het overzicht opnieuw geschreven. Een wijziging staat er dus binnen ongeveer 10 minuten.
+
 ## Wat is openbaar en wat niet?
 
 - **De doc blijft privé.** Het delen van de doc verandert niet.
-- Het script draait onder jouw account en geeft **alleen** de inhoud van de tabellen *Alle evenementen* en *Geplande edities* terug. Andere tekst, kerncijfers, ranglijsten en de tab *Grafieken* worden niet meegestuurd.
+- Het script draait onder jouw account en geeft **alleen** de inhoud van de tabellen *Alle evenementen* en *Geplande edities* terug. Andere tekst, de tab *Overzicht* en de tab *Grafieken* worden niet meegestuurd.
 - **Wie de web-app-URL heeft, kan die twee tabellen lezen.** Het dashboard gebruikt die URL, dus iedereen die het dashboard kan openen, kan ze ook zien. Zet in die twee tabellen dus niets wat niet openbaar mag.
 
 ## Eenmalig installeren (ongeveer 10 minuten)
@@ -24,8 +33,9 @@ Doe dit met het Google-account dat **eigenaar** is van de doc (of in elk geval l
    - **Wie heeft toegang:** *Iedereen*.
    - Klik op **Implementeren**.
 7. Google vraagt om **toegang te autoriseren**. Kies je account. Krijg je de melding "Google heeft deze app niet geverifieerd", klik dan op **Geavanceerd → Ga naar HHD dashboard-data (onveilig)**. Dat is normaal voor eigen scripts. Klik daarna op **Toestaan**.
-   - Het script vraagt alleen toegang tot **Google Docs**. Google noemt dat "documenten bekijken, bewerken, maken en verwijderen", maar het script leest alleen deze ene doc en schrijft niets.
+   - Het script vraagt toegang tot **Google Docs**. Google noemt dat "documenten bekijken, bewerken, maken en verwijderen". Het script werkt alleen met deze ene doc en schrijft uitsluitend in de tab *Overzicht*.
 8. Kopieer de **Web-app-URL** (die eindigt op `/exec`).
+9. **Eenmalig het automatische overzicht aanzetten.** Kies bovenaan in de editor bij de functiekeuze **installTrigger** en klik op **Uitvoeren**. Google vraagt opnieuw om autorisatie, nu ook voor "uitvoeren als u niet aanwezig bent" (nodig voor de tijdtrigger). Sta dit toe. Het overzicht wordt direct één keer gevuld; daarna elke 10 minuten bijgewerkt als er iets veranderd is. Controleer onder **Triggers** (klokje links) dat er één trigger voor `updateOverview` staat.
 
 ## Testen
 
@@ -50,10 +60,11 @@ Voor het aanpassen van de **doc** hoef je niets te doen. Dit is alleen nodig als
 2. Klik bij je web-app op het potlood (**Bewerken**).
 3. Kies bij **Versie** de optie **Nieuwe versie** en klik op **Implementeren**.
 
-Zo blijft de URL gelijk. Kies **niet** opnieuw "Nieuwe implementatie", want dan krijg je een nieuwe URL en moet `index.html` ook worden aangepast.
+Zo blijft de URL gelijk. (De tijdtrigger voor het overzicht gebruikt altijd de laatst opgeslagen code; daarvoor is geen nieuwe versie nodig. Is `TRIGGER_MINUTES` gewijzigd, voer dan **installTrigger** opnieuw uit.) Kies **niet** opnieuw "Nieuwe implementatie", want dan krijg je een nieuwe URL en moet `index.html` ook worden aangepast.
 
 ## Regels voor de groep (bij het bewerken van de doc)
 
+- **Alleen in tab Gegevens bewerken.** Tab *Overzicht* wordt automatisch overschreven.
 - **Koprijen en kolomnamen niet wijzigen.** Het script herkent de tabellen aan hun koprij:
   - *Alle evenementen*: `#` | `Datum` | `Organisatoren` | `Overdag` | `'s Avonds` | `Type`
   - *Geplande edities*: `#` | `Wanneer` | `Organisatoren` | `Thema` | `Status`
@@ -71,7 +82,11 @@ Zo blijft de URL gelijk. Kies **niet** opnieuw "Nieuwe implementatie", want dan 
 - `CACHE_SECONDS` (standaard 15) bepaalt hoe lang een antwoord wordt hergebruikt. Dat spaart quotum.
 - **Rechten (scopes):** alleen `https://www.googleapis.com/auth/documents`. De variant `documents.readonly` zou mooier zijn, maar `DocumentApp.openById` accepteert volgens de documentatie van Google alleen de volledige `documents`-scope. Wil je het toch proberen: zet `documents.readonly` in `appsscript.json`. Geeft de URL dan een autorisatiefout, zet de scope terug.
 - **`docModified` is altijd `null`.** De wijzigingsdatum van de doc ophalen vraagt een extra Drive-recht (`drive.readonly`). Dat staat bewust uit. Wil je het wel: zet `USE_DRIVE_MODIFIED = true` en voeg `https://www.googleapis.com/auth/drive.readonly` toe aan `oauthScopes`. Daarna opnieuw autoriseren en een nieuwe versie implementeren.
-- Lokaal testen van de parsers: `node apps-script/test.js`.
+- **Rechten (scopes) voor het overzicht:** daarnaast `https://www.googleapis.com/auth/script.scriptapp`, nodig om de tijdtrigger aan te maken.
+- **Interval aanpassen:** zet `TRIGGER_MINUTES` bovenaan `Code.gs` op 1, 5, 10, 15 of 30 (andere waarden staat Google niet toe) en voer **installTrigger** opnieuw uit. Elk uur: vervang in `installTrigger` `.everyMinutes(TRIGGER_MINUTES)` door `.everyHours(1)` en voer het opnieuw uit. `installTrigger` verwijdert eerst de oude trigger, er komt er dus nooit meer dan één.
+- **Overzicht direct verversen:** voer **installTrigger** opnieuw uit (forceert een nieuwe versie), of **updateOverview** (doet alleen iets als de gegevens veranderd zijn).
+- **Kosten/quotum:** gratis. Een consumentenaccount (gmail) heeft 90 minuten trigger-runtijd per dag. Een run duurt naar verwachting enkele seconden (meestal alleen lezen en vergelijken), dus elke 10 minuten (144 runs per dag) blijft naar verwachting ruim binnen dat quotum. *Aanname, niet gemeten:* kijk na een paar dagen bij **Uitvoeringen** hoe lang een run echt duurt. Elk uur is ook prima en kost nog minder.
+- Lokaal testen: `node apps-script/test.js`.
 
 ## Goed om te weten
 

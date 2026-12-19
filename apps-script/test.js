@@ -16,14 +16,66 @@ function makeTable(grid) {
   };
 }
 function makeBody(grids) { return { getTables: () => grids.map(makeTable) }; }
-function makeTab(grids, children) {
+function makeTab(grids, children, title) {
   return {
+    getTitle: () => title || '',
     asDocumentTab: () => ({ getBody: () => makeBody(grids) }),
     getChildTabs: () => children || []
   };
 }
 
+// Schrijfbare body voor de overzichtstab: legt de geschreven inhoud vast.
+function makeWritableBody(initialGrids) {
+  const body = {
+    readCount: 0,
+    clears: 0,
+    children: [],
+    getTables() {
+      body.readCount++;
+      return (initialGrids || []).map(makeTable);
+    },
+    clear() { body.clears++; body.children = [{ kind: 'p', text: '', leftover: true }]; },
+    getNumChildren: () => body.children.length,
+    getChild: (i) => {
+      const ch = body.children[i];
+      return { removeFromParent: () => { body.children.splice(body.children.indexOf(ch), 1); } };
+    },
+    appendParagraph(text) {
+      const ch = { kind: 'p', text, heading: 'NORMAL', italic: null };
+      body.children.push(ch);
+      const p = {
+        setHeading(h) { ch.heading = h; return p; },
+        editAsText: () => ({ setItalic(v) { ch.italic = v; return this; }, setBold() { return this; } })
+      };
+      return p;
+    },
+    appendListItem(text) {
+      const ch = { kind: 'li', text };
+      body.children.push(ch);
+      const li = {
+        setGlyphType(g) { ch.glyph = g; return li; },
+        editAsText: () => ({ setItalic() { return this; }, setBold() { return this; } })
+      };
+      return li;
+    },
+    appendTable(rows) {
+      const ch = { kind: 'table', rows: rows.map((r) => r.slice()), bold: rows.map((r) => r.map(() => null)) };
+      body.children.push(ch);
+      return {
+        getRow: (r) => ({ getCell: (c) => ({ editAsText: () => ({ setBold(v) { ch.bold[r][c] = v; return this; } }) }) })
+      };
+    }
+  };
+  return body;
+}
+function makeWritableTab(title, body, children) {
+  return { getTitle: () => title, asDocumentTab: () => ({ getBody: () => body }), getChildTabs: () => children || [] };
+}
+
 let currentDoc = null;
+const propStore = {};
+const triggers = [];
+const lockState = { free: true, taken: 0, released: 0 };
 let opened = [];
 const cacheStore = {};
 const sandbox = {
@@ -34,9 +86,28 @@ const sandbox = {
     createTextOutput: (s) => ({ body: s, mime: null, setMimeType(m) { this.mime = m; return this; } })
   },
   CacheService: { getScriptCache: () => ({ get: (k) => cacheStore[k] || null, put: (k, v) => { cacheStore[k] = v; } }) },
-  PropertiesService: { getScriptProperties: () => ({ getProperty: () => null }) },
-  DriveApp: { getFileById: () => { throw new Error('mag niet aangeroepen worden'); } }
+  PropertiesService: { getScriptProperties: () => ({
+    getProperty: (k) => (k in propStore ? propStore[k] : null),
+    setProperty: (k, v) => { propStore[k] = String(v); },
+    deleteProperty: (k) => { delete propStore[k]; }
+  }) },
+  DriveApp: { getFileById: () => { throw new Error('mag niet aangeroepen worden'); } },
+  Utilities: {
+    DigestAlgorithm: { SHA_256: 'sha256' },
+    Charset: { UTF_8: 'utf8' },
+    computeDigest: (alg, str) => Array.from(require('crypto').createHash(alg).update(str, 'utf8').digest()).map((b) => (b > 127 ? b - 256 : b)),
+    formatDate: () => '19|12|2026|14:05'
+  },
+  Session: { getScriptTimeZone: () => 'Europe/Amsterdam' },
+  LockService: { getScriptLock: () => ({ tryLock: () => { lockState.taken++; return lockState.free; }, releaseLock: () => { lockState.released++; } }) },
+  ScriptApp: {
+    getProjectTriggers: () => triggers.slice(),
+    deleteTrigger: (t) => { triggers.splice(triggers.indexOf(t), 1); },
+    newTrigger: (fn) => ({ timeBased: () => ({ everyMinutes: (m) => ({ create: () => { const t = { getHandlerFunction: () => fn, minutes: m }; triggers.push(t); return t; } }) }) })
+  }
 };
+sandbox.DocumentApp.ParagraphHeading = { HEADING1: 'HEADING1', HEADING2: 'HEADING2', NORMAL: 'NORMAL' };
+sandbox.DocumentApp.GlyphType = { BULLET: 'BULLET' };
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(path.join(__dirname, 'Code.gs'), 'utf8'), sandbox, { filename: 'Code.gs' });
 const G = sandbox;
@@ -202,6 +273,252 @@ test('doGet: fallback naar getBody zonder Tabs-API, en foutpad', () => {
   j = JSON.parse(G.doGet({}).body);
   assert.deepStrictEqual(Object.keys(j), ['ok', 'error']);
   assert.strictEqual(j.ok, false);
+});
+
+// ---- Overzicht: echte voorbeelddata --------------------------------------
+const RAW = `1 2018-11-10 Youp,Renee
+2 2019-02-16 Dick,Rach
+3 2019-04-21 Anne,Deann
+4 2019-07-27 Bradley,Sten
+5 2019-12-22 Novita,Bas,Luc
+6 2020-03-14 Thom,Jno
+7 2021-11-06 Bradley,Novita
+8 2022-02-12 Youp,Anne
+9 2022-07-09 Sten,Robin
+10 2022-11-19 Bas,Rach
+11 2023-05-21 Thom,Dick
+12 2023-10-21 Deann,Luc
+13 2023-12-31 Anne,Renee
+14 2024-03-30 Jno,Bruno,Bibi
+15 2024-07-27 Youp,Novita
+16 2025-01-11 Deann,Renee
+17 2025-05-10 Fleur,Thom
+18 2025-09-20 Anne,Luc
+19 2025-12-31 Sten,Anouk
+20 2026-04-04 Bas,Bibi
+21 2026-10-03 Jno,Yazzy`;
+const REAL_EVENTS = RAW.split('\n').map((l) => {
+  const [n, date, orgs] = l.split(' ');
+  return { n: +n, date, orgs: orgs.split(','), dag: '', avond: '', type: '' };
+});
+const REAL_PLANNED = [
+  { n: 22, when: '', orgs: ['Dick', 'Bruno'], thema: '', status: 'Gepland' },
+  { n: 23, when: '', orgs: ['Rach', 'Bradley'], thema: '', status: 'Gepland' }
+];
+// Brontabellen in doc-vorm (zoals de groep ze in tab Gegevens invult)
+const MONTHS_NL = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+const REAL_EVENTS_GRID = [EVENTS[0]].concat(REAL_EVENTS.map((e) => {
+  const [y, m, d] = e.date.split('-');
+  return [String(e.n), (+d) + ' ' + MONTHS_NL[+m - 1] + ' ' + y, e.orgs.join(', '), '', '', ''];
+}));
+const REAL_PLANNED_GRID = [PLANNED[0], ['22', 'Voorjaar 2027', 'Dick, Bruno', '', ''], ['23', 'Zomer 2027', 'Rach, Bradley', '', '']];
+
+test('computeOverview: kerncijfers', () => {
+  const ov = plain(G.computeOverview(REAL_EVENTS, REAL_PLANNED));
+  assert.strictEqual(ov.editions, 21);
+  assert.strictEqual(ov.organizers, 19);
+  assert.strictEqual(ov.years, 8);
+  assert.strictEqual(ov.longestGap.days, 602);
+  assert.strictEqual(ov.longestGap.fromLabel, '14 mrt 2020');
+  assert.strictEqual(ov.longestGap.toLabel, '6 nov 2021');
+});
+test('computeOverview: langste pauze op datum, niet op nummer', () => {
+  const ev = [
+    { n: 1, date: '2020-01-01', orgs: ['A'] },
+    { n: 3, date: '2020-01-11', orgs: ['B'] },
+    { n: 2, date: '2020-03-01', orgs: ['C'] }
+  ];
+  const ov = plain(G.computeOverview(ev, []));
+  assert.strictEqual(ov.longestGap.days, 50);
+  assert.strictEqual(ov.longestGap.from, '2020-01-11');
+  assert.strictEqual(ov.longestGap.to, '2020-03-01');
+});
+test('computeOverview: wie is aan de beurt', () => {
+  const ov = plain(G.computeOverview(REAL_EVENTS, REAL_PLANNED));
+  assert.deepStrictEqual(ov.turn[0], { name: 'Bradley', lastN: 7, lastDate: '2021-11-06', lastLabel: 'nov 2021', ago: 14, planned: [23] });
+  assert.strictEqual(ov.turn.length, 19);
+  for (let i = 1; i < ov.turn.length; i++) {
+    const a = ov.turn[i - 1], b = ov.turn[i];
+    assert.ok(a.ago > b.ago || (a.ago === b.ago && a.name < b.name), a.name + ' / ' + b.name);
+  }
+  const yazzy = ov.turn[ov.turn.length - 1];
+  assert.strictEqual(yazzy.ago, 0);
+  // Jno en Yazzy allebei editie 21 → alfabetisch
+  assert.deepStrictEqual(ov.turn.slice(-2).map((t) => t.name), ['Jno', 'Yazzy']);
+  assert.deepStrictEqual(ov.turn.find((t) => t.name === 'Dick').planned, [22]);
+  assert.deepStrictEqual(ov.turn.find((t) => t.name === 'Anne').planned, []);
+});
+test('computeOverview: wie organiseerde hoe vaak', () => {
+  const ov = plain(G.computeOverview(REAL_EVENTS, REAL_PLANNED));
+  assert.strictEqual(ov.frequency.total, 44);
+  assert.strictEqual(ov.frequency.averageLabel, '2,3');
+  assert.deepStrictEqual(ov.frequency.rows[0], { name: 'Anne', count: 4, editions: [3, 8, 13, 18] });
+  const rows = ov.frequency.rows;
+  for (let i = 1; i < rows.length; i++) assert.ok(rows[i - 1].count >= rows[i].count);
+  // Gelijk aantal (3) → eerste editie oplopend: Youp/Renee (1) vóór Deann (3) vóór Bas/Luc/Novita (5)
+  const threes = rows.filter((r) => r.count === 3).map((r) => r.name);
+  assert.deepStrictEqual(threes.slice(0, 3), ['Youp', 'Renee', 'Deann']);
+});
+test('computeOverview: edities per jaar (ook 0-jaren)', () => {
+  const ov = plain(G.computeOverview(REAL_EVENTS, REAL_PLANNED));
+  assert.deepStrictEqual(ov.perYear.map((y) => y.year + ':' + y.count).join(' '),
+    '2018:1 2019:4 2020:1 2021:1 2022:3 2023:3 2024:2 2025:4 2026:2');
+  const gap = plain(G.computeOverview([{ n: 1, date: '2018-01-01', orgs: ['A'] }, { n: 2, date: '2021-01-01', orgs: ['B'] }], []));
+  assert.deepStrictEqual(gap.perYear, [{ year: 2018, count: 1 }, { year: 2019, count: 0 }, { year: 2020, count: 0 }, { year: 2021, count: 1 }]);
+});
+test('computeOverview: weetjes', () => {
+  const facts = plain(G.computeOverview(REAL_EVENTS, REAL_PLANNED)).facts;
+  const all = facts.join('\n');
+  assert.ok(all.includes('Snelste opvolging: 64 dagen tussen editie 2 en 3.'), all);
+  assert.ok(all.includes('Gemiddeld 144 dagen tussen twee edities.'), all);
+  assert.ok(all.includes('16 keer op zaterdag, 4 keer op zondag, 1 keer op woensdag'), all);
+  assert.ok(all.includes('Oud en nieuw gevierd bij edities 13 en 19.'), all);
+  assert.ok(all.includes('Edities 5 en 14 hadden drie organisatoren.'), all);
+  assert.ok(all.includes('Nieuwste organisatoren: Bruno (2024), Bibi (2024), Fleur (2025), Anouk (2025) en Yazzy (2026).'), all);
+  assert.ok(!/vertrok|gastheer/i.test(all));
+});
+test('computeOverview: enkelvoud', () => {
+  const ev = [
+    { n: 1, date: '2023-12-31', orgs: ['A', 'B', 'C'] },
+    { n: 2, date: '2024-01-01', orgs: ['A'] }
+  ];
+  const all = plain(G.computeOverview(ev, [])).facts.join('\n');
+  assert.ok(all.includes('Snelste opvolging: 1 dag tussen editie 1 en 2.'), all);
+  assert.ok(all.includes('Gemiddeld 1 dag tussen'), all);
+  assert.ok(all.includes('1 keer op maandag, 1 keer op zondag'), all); // gelijk → ma..zo
+  assert.ok(all.includes('Oud en nieuw gevierd bij editie 1.'), all);
+  assert.ok(all.includes('Editie 1 had drie organisatoren.'), all);
+});
+test('computeOverview + blocks: 0 en 1 editie crashen niet', () => {
+  const zero = plain(G.computeOverview([], []));
+  assert.strictEqual(zero.editions, 0);
+  assert.strictEqual(zero.longestGap, null);
+  assert.deepStrictEqual(zero.facts, []);
+  assert.strictEqual(zero.frequency.averageLabel, '0,0');
+  const b0 = plain(G.buildOverviewBlocks(G.computeOverview([], []), '1 jan 2027, 10:00'));
+  assert.deepStrictEqual(b0[3].rows, [['0', '0', '0', '–'], ['edities', 'organisatoren', 'jaar', 'dagen langste pauze']]);
+  assert.strictEqual(b0[b0.length - 1].type, 'p');
+
+  const one = plain(G.computeOverview([REAL_EVENTS[0]], REAL_PLANNED));
+  assert.strictEqual(one.editions, 1);
+  assert.strictEqual(one.years, 0);
+  assert.strictEqual(one.longestGap, null);
+  assert.deepStrictEqual(one.perYear, [{ year: 2018, count: 1 }]);
+  const b1 = plain(G.buildOverviewBlocks(G.computeOverview([REAL_EVENTS[0]], []), new Date(2027, 0, 2, 9, 5)));
+  assert.ok(b1[1].text.startsWith('Automatisch bijgewerkt op 2 jan 2027, 09:05 uit tab Gegevens.'));
+  assert.strictEqual(b1[3].rows[1][0], 'editie');
+  assert.strictEqual(G.computeOverview(null, null).editions, 0);
+});
+test('buildOverviewBlocks: structuur en inhoud', () => {
+  const b = plain(G.buildOverviewBlocks(G.computeOverview(REAL_EVENTS, REAL_PLANNED), '19 dec 2026, 14:05'));
+  assert.deepStrictEqual(b.filter((x) => x.type === 'h1' || x.type === 'h2').map((x) => x.text),
+    ['Overzicht', 'Kerncijfers', 'Wie is aan de beurt', 'Wie organiseerde hoe vaak', 'Edities per jaar', 'Weetjes']);
+  assert.strictEqual(b[1].type, 'italic');
+  assert.strictEqual(b[1].text, 'Automatisch bijgewerkt op 19 dec 2026, 14:05 uit tab Gegevens. Niet handmatig aanpassen: wijzigingen hier worden overschreven.');
+  const tables = b.filter((x) => x.type === 'table');
+  assert.strictEqual(tables.length, 4);
+  assert.ok(tables.every((t) => t.header === true));
+  assert.deepStrictEqual(tables[0].rows, [['21', '19', '8', '602'], ['edities', 'organisatoren', 'jaar', 'dagen langste pauze: 14 mrt 2020 tot 6 nov 2021']]);
+  assert.deepStrictEqual(tables[1].rows[0], ['Organisator', 'Laatste keer', 'Edities geleden', 'Gepland']);
+  assert.deepStrictEqual(tables[1].rows[1], ['Bradley', 'Editie 7 (nov 2021)', '14', '23']);
+  assert.strictEqual(tables[1].rows.length, 20);
+  assert.ok(b.some((x) => x.type === 'p' && x.text === '44 organisatiebeurten verdeeld over 19 organisatoren, gemiddeld 2,3 per persoon.'));
+  assert.deepStrictEqual(tables[2].rows[0], ['Organisator', 'Aantal keer', 'Edities']);
+  assert.deepStrictEqual(tables[2].rows[1], ['Anne', '4', '3, 8, 13, 18']);
+  assert.deepStrictEqual(tables[3].rows[0], ['Jaar', 'Edities', '']);
+  assert.deepStrictEqual(tables[3].rows[2], ['2019', '4', '\u2587\u2587\u2587\u2587']);
+  assert.ok(tables.every((t) => t.rows.every((r) => r.every((c) => typeof c === 'string'))));
+  const bullets = b.filter((x) => x.type === 'bullet');
+  assert.strictEqual(bullets.length, 6);
+});
+
+// ---- updateOverview / installTrigger met stubs ------------------------------
+function resetOverviewState() {
+  for (const k of Object.keys(propStore)) delete propStore[k];
+  for (const k of Object.keys(cacheStore)) delete cacheStore[k];
+  lockState.free = true; lockState.taken = 0; lockState.released = 0;
+}
+test('updateOverview: schrijft tab Overzicht, slaat die over als bron, tweede run ongewijzigd', () => {
+  resetOverviewState();
+  // De overzichtstab bevat al een tabel met events-kop maar foute data: mag nooit gelezen worden.
+  const bogus = [EVENTS[0], ['1', '1 jan 1999', 'Fout', '', '', '']];
+  const ovBody = makeWritableBody([bogus]);
+  currentDoc = {
+    getTabs: () => [makeTab([REAL_EVENTS_GRID, REAL_PLANNED_GRID], [], 'Gegevens'), makeWritableTab(' overzicht ', ovBody)],
+    getBody: () => { throw new Error('getBody niet verwacht'); }
+  };
+  assert.strictEqual(G.updateOverview(), 'bijgewerkt');
+  assert.strictEqual(ovBody.readCount, 0, 'overzichtstab gelezen als bron');
+  assert.strictEqual(ovBody.clears, 1);
+  assert.ok(!ovBody.children.some((c) => c.leftover), 'lege restparagraaf niet verwijderd');
+  assert.strictEqual(ovBody.children[0].text, 'Overzicht');
+  assert.strictEqual(ovBody.children[0].heading, 'HEADING1');
+  assert.strictEqual(ovBody.children[1].italic, true);
+  assert.ok(ovBody.children[1].text.includes('19 dec 2026, 14:05'));
+  const t0 = plain(ovBody.children.find((c) => c.kind === 'table'));
+  assert.deepStrictEqual(t0.rows[0], ['21', '19', '8', '602']);
+  assert.deepStrictEqual(t0.bold[0], [true, true, true, true]);
+  assert.deepStrictEqual(t0.bold[1], [false, false, false, false]);
+  assert.ok(ovBody.children.filter((c) => c.kind === 'li').every((c) => c.glyph === 'BULLET'));
+  assert.ok(/^[0-9a-f]{64}$/.test(propStore.OVERVIEW_HASH));
+  assert.strictEqual(lockState.released, 1);
+
+  // Tweede run met dezelfde data → niets schrijven.
+  assert.strictEqual(G.updateOverview(), 'ongewijzigd');
+  assert.strictEqual(ovBody.clears, 1);
+  assert.strictEqual(lockState.released, 2);
+
+  // doGet negeert de overzichtstab ook.
+  const j = JSON.parse(G.doGet({}).body);
+  assert.strictEqual(j.events.length, 21);
+  assert.strictEqual(ovBody.readCount, 0);
+});
+test('updateOverview: overzichtstab als subtab wordt ook gevonden', () => {
+  resetOverviewState();
+  const ovBody = makeWritableBody([]);
+  currentDoc = { getTabs: () => [makeTab([REAL_EVENTS_GRID], [makeWritableTab('Overzicht', ovBody)], 'Gegevens')] };
+  assert.strictEqual(G.updateOverview(), 'bijgewerkt');
+  assert.strictEqual(ovBody.clears, 1);
+  assert.strictEqual(ovBody.readCount, 0);
+});
+test('updateOverview: ontbrekende tab → fout, geen hash', () => {
+  resetOverviewState();
+  currentDoc = { getTabs: () => [makeTab([REAL_EVENTS_GRID, REAL_PLANNED_GRID], [], 'Gegevens')] };
+  assert.throws(() => G.updateOverview(), /Tab "Overzicht" niet gevonden/);
+  assert.strictEqual(propStore.OVERVIEW_HASH, undefined);
+  assert.strictEqual(lockState.released, 1);
+});
+test('updateOverview: brontabel weg → fout, geen hash; lock bezet → overgeslagen', () => {
+  resetOverviewState();
+  const ovBody = makeWritableBody([]);
+  currentDoc = { getTabs: () => [makeTab([REAL_PLANNED_GRID], [], 'Gegevens'), makeWritableTab('Overzicht', ovBody)] };
+  assert.throws(() => G.updateOverview(), /Alle evenementen/);
+  assert.strictEqual(propStore.OVERVIEW_HASH, undefined);
+  assert.strictEqual(ovBody.clears, 0);
+  lockState.free = false;
+  assert.strictEqual(G.updateOverview(), 'overgeslagen');
+  lockState.free = true;
+});
+test('installTrigger: vervangt trigger, forceert update', () => {
+  resetOverviewState();
+  const ovBody = makeWritableBody([]);
+  currentDoc = { getTabs: () => [makeTab([REAL_EVENTS_GRID, REAL_PLANNED_GRID], [], 'Gegevens'), makeWritableTab('Overzicht', ovBody)] };
+  const other = { getHandlerFunction: () => 'iets anders' };
+  triggers.push(other, { getHandlerFunction: () => 'updateOverview' });
+  assert.strictEqual(G.updateOverview(), 'bijgewerkt');
+  assert.strictEqual(G.installTrigger(), 'bijgewerkt'); // ondanks gelijke hash: geforceerd
+  assert.strictEqual(ovBody.clears, 2);
+  assert.strictEqual(triggers.length, 2);
+  assert.ok(triggers.includes(other));
+  const t = triggers.find((x) => x.getHandlerFunction() === 'updateOverview');
+  assert.strictEqual(t.minutes, 10);
+  G.installTrigger();
+  assert.strictEqual(triggers.filter((x) => x.getHandlerFunction() === 'updateOverview').length, 1);
+});
+test('appsscript.json: scopes', () => {
+  const m = JSON.parse(fs.readFileSync(path.join(__dirname, 'appsscript.json'), 'utf8'));
+  assert.ok(m.oauthScopes.includes('https://www.googleapis.com/auth/documents'));
+  assert.ok(m.oauthScopes.includes('https://www.googleapis.com/auth/script.scriptapp'));
 });
 
 console.log('\n' + passed + ' tests geslaagd' + (process.exitCode ? ', er zijn FOUTEN' : ''));
