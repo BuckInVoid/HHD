@@ -188,6 +188,24 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       await page.close();
     });
 
+    await test('mobiel: echte tabel met kop, één regel per kolom-start, iconen in tijdlijn', async () => {
+      const { page } = await open(browser, { width: 390 });
+      const r = await page.evaluate(() => {
+        const hdr = document.querySelector('#list .hdr'), ev = document.getElementById('ed-1');
+        const top = (sel) => ev.querySelector(sel).getBoundingClientRect().top;
+        return { hdr: getComputedStyle(hdr).display !== 'none', sameRow: Math.abs(top('.n') - top('.d')) < 4 && Math.abs(top('.n') - top('.who')) < 4 && Math.abs(top('.n') - top('.f')) < 4,
+          noYear: ev.querySelector('.d .y') && getComputedStyle(ev.querySelector('.d .y')).display === 'none',
+          tIcon: getComputedStyle(ev.querySelector('.t .tx')).position === 'absolute' && !!ev.querySelector('.t svg'),
+          tlIcons: document.querySelectorAll('#timeline g g path').length > 0 };
+      });
+      assert(r.hdr, 'geen tabelkop op mobiel');
+      assert(r.sameRow, 'nummer, datum, organisatoren en uitje staan niet op één regel');
+      assert(r.noYear, 'jaartal staat dubbel (tussenkop en datum)');
+      assert(r.tIcon, 'soort niet als icoon op mobiel');
+      assert(r.tlIcons, 'geen iconen in de tijdlijn');
+      await page.close();
+    });
+
     await test('filter op soort toont alleen die soort', async () => {
       const { page } = await open(browser);
       await page.click('[data-type="Feest"]');
