@@ -43,6 +43,21 @@ h2{font-size:18px;font-weight:700;margin-bottom:12px}
 .layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start}
 .colR .two{grid-template-columns:1fr}
 }
+/* Breed scherm: verticale tijdlijn als smalle kolom links, blijft in beeld bij scrollen; de horizontale tijdlijn verdwijnt dan */
+.rail{display:none}
+@media (min-width:1440px){
+.layout{grid-template-columns:150px minmax(0,1.5fr) minmax(0,1fr)}
+.rail{display:flex;flex-direction:column;position:sticky;top:16px;height:calc(100vh - 32px);max-height:1100px;padding:14px 10px 12px}
+.rail h2{font-size:15px;margin:0 0 6px 6px}
+#hcard{display:none}
+}
+#vtimeline{flex:1;min-height:0;width:100%;display:block;overflow:visible}
+#vtimeline text{font:500 11px var(--body);fill:var(--muted)}
+#vtimeline .yr{font-weight:600;fill:var(--ink)}
+#vtimeline .ed{cursor:pointer}
+#vtimeline .ed:hover circle,#vtimeline .ed:focus-visible circle{stroke:var(--ink)}
+#vtimeline .ed:focus{outline:none}
+.ev.flash{outline:2px solid var(--accent);outline-offset:-2px}
 .muted{color:var(--muted)}
 .num{font-variant-numeric:tabular-nums}
 button{font:inherit;color:inherit}
@@ -104,6 +119,10 @@ header p{margin:8px 0 0;max-width:60ch}
 
 
 <div class="layout">
+<aside class="card rail" aria-label="Tijdlijn">
+  <h2>Tijdlijn</h2>
+  <svg id="vtimeline" aria-label="Verticale tijdlijn van alle edities, oudste boven. Kies een editie om die in de lijst te tonen."></svg>
+</aside>
 <div class="colL">
 <style>
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
@@ -177,7 +196,7 @@ header p{margin:8px 0 0;max-width:60ch}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:baseline}
 </style>
-<section class="card">
+<section class="card" id="hcard">
   <h2>Tijdlijn</h2>
   <div><svg id="timeline" role="img" aria-label="Tijdlijn van alle edities per datum, gekleurd per soort activiteit"></svg></div>
   <div class="legend" id="legend"></div>
@@ -327,6 +346,32 @@ s.append(svg("path",{d:`M${xa+r+3} 40 H${xb-r-3}`,stroke:"var(--muted)","stroke-
 s.append(svg("text",{x:(xa+xb)/2,y:30,"text-anchor":"middle"},small?`${maxGap.d} dagen`:`${maxGap.d} dagen pauze`))}
 EV.forEach(e=>{const c=svg("circle",{cx:x(e.d),cy:70,r,fill:TC[e.tk],stroke:"var(--card)","stroke-width":2});c.append(svg("title",{},`Editie ${e.n} · ${fmt(e.d)} · ${e.orgs.join(", ")}`));s.append(c)})}
 
+// Verticale tijdlijn (alleen zichtbaar op brede schermen): jaren van boven naar onder, stip per editie met nummer,
+// geplande edities met bekende datum als open stip, een streepje voor vandaag. Klik op een stip = naar die rij in de tabel.
+function drawVTimeline(){const s=$("vtimeline");if(!s||!s.clientHeight){return}s.replaceChildren();if(!EV.length)return;
+const W=s.clientWidth||130,H=s.clientHeight,top=10,bot=14,lx=34,cx=52;
+const plan=PLANNED.map(p=>({p,w:parseWhen(p.when)})).filter(x=>x.w&&x.w.d);
+const now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+const dates=[...EV.map(e=>+e.d),...plan.map(x=>+x.w.d),today];
+const y0=new Date(Math.min(...dates)).getUTCFullYear(),y1=new Date(Math.max(...dates)).getUTCFullYear()+1,t0=Date.UTC(y0,0,1),t1=Date.UTC(y1,0,1);
+const y=t=>top+(t-t0)/(t1-t0)*(H-top-bot);
+s.setAttribute("viewBox",`0 0 ${W} ${H}`);
+s.append(svg("line",{x1:cx,x2:cx,y1:top,y2:H-bot,stroke:"var(--line)","stroke-width":2}));
+for(let yr=y0;yr<=y1;yr++){const py=y(Date.UTC(yr,0,1));s.append(svg("line",{x1:cx-6,x2:cx+6,y1:py,y2:py,stroke:"var(--line)","stroke-width":2}));
+if(yr<y1)s.append(svg("text",{x:lx-4,y:(py+y(Date.UTC(yr+1,0,1)))/2+4,"text-anchor":"end",class:"yr"},String(yr)))}
+if(maxGap&&maxGap.d>0){const ya=y(+maxGap.a.d),yb=y(+maxGap.b.d),gx=cx+26;
+s.append(svg("path",{d:`M${gx} ${ya+9} V${yb-9}`,stroke:"var(--muted)","stroke-width":1.5,"stroke-dasharray":"3 4",fill:"none"}));
+s.append(svg("text",{x:gx+4,y:(ya+yb)/2-2},`${maxGap.d}`));s.append(svg("text",{x:gx+4,y:(ya+yb)/2+11},"dagen"))}
+{const ty=y(today);s.append(svg("line",{x1:cx-12,x2:cx+12,y1:ty,y2:ty,stroke:"var(--accent)","stroke-width":2}));s.append(svg("text",{x:cx-16,y:ty+4,"text-anchor":"end",style:"fill:var(--accent);font-weight:600;font-size:10px"},"nu"))}
+plan.forEach(({p,w})=>{const g=svg("g",{});g.append(svg("circle",{cx,cy:y(+w.d),r:6,fill:"var(--card)",stroke:"var(--accent)","stroke-width":2,"stroke-dasharray":"3 2"}),svg("title",{},`Editie ${p.n} (gepland) · ${p.when} · ${p.orgs.join(" + ")}`),svg("text",{x:cx+12,y:y(+w.d)+4},String(p.n)));s.append(g)});
+let lastY=-99;EV.forEach(e=>{const py=y(+e.d),g=svg("g",{class:"ed",tabindex:"0",role:"button","aria-label":`Editie ${e.n}, ${fmt(e.d)}, ${e.orgs.join(" + ")}. Toon in de lijst.`});
+g.append(svg("circle",{cx,cy:py,r:6,fill:TC[e.tk],stroke:"var(--card)","stroke-width":2}),svg("title",{},`Editie ${e.n} · ${fmt(e.d)} · ${e.orgs.join(" + ")}`));
+if(py-lastY>=11){g.append(svg("text",{x:cx+12,y:py+4},String(e.n)));lastY=py}
+const go=()=>showRow(e.n);g.addEventListener("click",go);g.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();go()}});s.append(g)})}
+function showRow(n){if(state.type||state.org){state.type=null;state.org=null;renderList()}
+const r=$(`ed-${n}`);if(!r)return;r.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"center"});
+r.classList.remove("flash");void r.offsetWidth;r.classList.add("flash");setTimeout(()=>r.classList.remove("flash"),1600)}
+
 // Lijst van edities als compacte kaarten op een tijdlijn, oudste eerst, geplande edities onderaan.
 // Pauzes alleen zonder filter (anders kloppen ze niet).
 let PLANNED=[];
@@ -336,7 +381,7 @@ const field=(label,t,x)=>el("div",{class:"f"+(t?"":" empty")+(x?" "+x:"")},el("s
 rows.forEach((e,i)=>{const prev=rows[i-1];
 if(plain&&prev){const g=days(prev.d,e.d),isMax=maxGap&&maxGap.b===e;
 items.push(el("li",{class:"gap"+(isMax?" max":""),"aria-hidden":"true"},isMax?`\u2193 ${g} dagen pauze, de langste`:`\u2193 ${g} dagen later`))}
-items.push(el("li",{},el("article",{class:"ev"+(i%2?"":" alt"),style:`--c:${TC[e.tk]}`},
+items.push(el("li",{},el("article",{class:"ev"+(i%2?"":" alt"),id:`ed-${e.n}`,style:`--c:${TC[e.tk]}`},
 el("span",{class:"n"},el("span",{class:"w"},"Editie "),String(e.n)),el("time",{class:"d",dateTime:e.d.toISOString().slice(0,10)},fmt(e.d)),
 el("div",{class:"who"},el("span",{class:"l"},"Organisatoren: "),e.orgs.join(" + ")),field("Overdag",e.dag),field("\u2019s Avonds",e.avond),el("span",{class:"t",title:e.type},e.type))))});
 if(!state.type)PLANNED.filter(p=>!state.org||p.orgs.includes(state.org)).forEach(p=>items.push(el("li",{},el("article",{class:"ev next"},
@@ -379,7 +424,7 @@ setInterval(renderHero,6e5); // aftelling klopt ook als de pagina lang openstaat
 (()=>{const f=$("filters");[["Alles",""],...TYPES.map(([t])=>[t,t])].forEach(([l,t])=>f.append(el("button",{class:"fbtn",type:"button","data-type":t,onclick(){state.type=t||null;renderList()}},l)));
 f.append(el("button",{class:"fbtn",type:"button",id:"clear-org",onclick(){state.org=null;renderList()}},"Organisatorfilter wissen"));
 TYPES.forEach(([t])=>["legend","legend2"].forEach(id=>$(id).append(el("span",{},el("i",{class:"dot",style:`background:${TC[t]}`}),t))))})();
-addEventListener("resize",drawTimeline);
+addEventListener("resize",()=>{drawTimeline();drawVTimeline()});
 addEventListener("claude:export",e=>e.detail.setRows("#list",EV.map(x=>({"#":String(x.n),Datum:fmt(x.d),Organisatoren:x.orgs.join(", "),Overdag:x.dag,"'s Avonds":x.avond,Soort:x.type}))));
 
 function render(events,planned){
@@ -403,7 +448,7 @@ if(maxGap){$("t-gap").textContent=maxGap.d;$("t-gap-l").textContent=`dagen langs
 // Gepland: hero bovenaan en gestippelde kaarten onderaan de lijst
 PLANNED=planned;renderHero();
 
-drawTimeline();
+drawTimeline();drawVTimeline();
 
 // Soort activiteit: ring en balken
 {const c=count(EV,e=>e.tk),d=$("donut"),mx=Math.max(...c.values());let off=25;d.replaceChildren();$("types").replaceChildren();
