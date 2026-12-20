@@ -77,11 +77,16 @@ button{font:inherit;color:inherit}
 header h1{font-size:clamp(30px,6vw,46px);font-weight:700;line-height:1.05}
 header p{margin:8px 0 0;max-width:60ch}
 @media (min-width:900px){header p{max-width:none}}
+.hline{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;column-gap:24px}
+#h-status{font-size:13px;margin-top:4px}
+@media (min-width:900px){#h-status{margin-top:8px;text-align:right;margin-left:auto}}
 </style>
 <header>
   <h1>HHD</h1>
-  <p class="muted">Alle edities sinds <span id="h-since"></span>: wie organiseerde en wat we deden. Stand na editie <span id="h-n"></span>.</p>
-  <p class="muted" id="h-status" role="status" style="font-size:13px;margin-top:4px"></p>
+  <div class="hline">
+    <p class="muted">Alle edities sinds <span id="h-since"></span>: wie organiseerde en wat we deden. Stand na editie <span id="h-n"></span>.</p>
+    <p class="muted" id="h-status" role="status"></p>
+  </div>
 </header>
 
 <style>

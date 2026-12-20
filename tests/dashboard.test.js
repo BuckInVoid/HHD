@@ -168,6 +168,11 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       assert(lay.spare <= 60, `${Math.round(lay.spare)}px lege ruimte onderaan`);
       assert(lay.beside, 'tijdlijn loopt niet door naast de lijst');
       assert.strictEqual(lay.lines, 1, 'tekst onder de titel staat niet op één regel');
+      const st = await page.evaluate(() => { const p = document.querySelector('header .hline p').getBoundingClientRect(), s = document.getElementById('h-status').getBoundingClientRect(),
+        h = document.querySelector('header').getBoundingClientRect();
+        return { same: Math.abs(s.top - p.top) < 8 && s.height > 0, right: Math.abs(s.right - h.right) < 2 }; });
+      assert(st.same, 'status staat niet op dezelfde regel als de ondertitel');
+      assert(st.right, 'status staat niet rechts uitgelijnd');
       assert(r.dots > 0, 'geen stippen');
       await page.click('#vtimeline .ed:last-of-type circle', { force: true });
       await page.waitForSelector('.ev.flash', { timeout: 3000 });
