@@ -164,23 +164,25 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       }
     });
 
-    await test('visueel: jaartallen als tussenkop, bolletje per lid, icoon per soort, patroon in hero', async () => {
+    await test('visueel: jaartallen als tussenkop, kleurstip per lid, icoon per soort, patroon in hero', async () => {
       const { page, errors } = await open(browser, { width: 390 });
       assert.deepStrictEqual(errors, []);
       const r = await page.evaluate(() => {
         const yrs = [...document.querySelectorAll('#list .yr h3')].map(h => h.textContent);
         const ev1 = document.getElementById('ed-1');
-        const ini = [...ev1.querySelectorAll('.who .ini')];
-        const sameColor = (n) => [...document.querySelectorAll('.who .p')].filter(p => p.textContent.slice(1) === n).map(p => p.querySelector('.ini').style.background);
-        return { yrs, iniCount: ini.length, iniHidden: ini.every(i => i.getAttribute('aria-hidden') === 'true'),
-          youp: [...new Set(sameColor('Youp'))].length, icon: !!ev1.querySelector('.t svg.ti'), fIcons: document.querySelectorAll('.fbtn svg.ti').length,
+        const dots = [...document.querySelectorAll('.orgbtn .ini')];
+        return { yrs, listDots: ev1.querySelectorAll('.ini').length, who: ev1.querySelector('.who').textContent, dots: dots.length,
+          dotsHidden: dots.every(i => i.getAttribute('aria-hidden') === 'true' && i.textContent === ''), colors: new Set(dots.map(d => d.style.background)).size,
+          icon: !!ev1.querySelector('.t svg.ti'), fIcons: document.querySelectorAll('.fbtn svg.ti').length,
           pattern: getComputedStyle(document.getElementById('hero'), '::after').backgroundImage.includes('radial-gradient') };
       });
       assert.strictEqual(r.yrs[0], '2018');
       assert(r.yrs.includes('2019') && r.yrs[r.yrs.length - 1] === 'Gepland', 'jaartallen: ' + r.yrs.join(','));
       assert.strictEqual(new Set(r.yrs).size, r.yrs.length, 'jaartal dubbel');
-      assert.strictEqual(r.iniCount, 2); assert(r.iniHidden, 'bolletje niet verborgen voor schermlezer');
-      assert.strictEqual(r.youp, 1, 'Youp heeft niet overal dezelfde kleur');
+      assert.strictEqual(r.listDots, 0, 'geen stipjes in de lijst (rustiger)');
+      assert.strictEqual(r.who, 'Organisatoren: Youp + Renée');
+      assert(r.dots > 0 && r.dotsHidden, 'stipjes bij organisatoren ontbreken of zijn niet verborgen');
+      assert.strictEqual(r.colors, r.dots, 'twee leden met dezelfde kleur');
       assert(r.icon, 'geen icoon in soort'); assert.strictEqual(r.fIcons, 5);
       assert(r.pattern, 'geen patroon in hero');
       await page.close();
