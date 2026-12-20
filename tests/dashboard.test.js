@@ -133,6 +133,18 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       await page.close();
     });
 
+    await test('breed scherm: tijdlijn links naast de kop, klik op een stip toont de rij', async () => {
+      const { page } = await open(browser, { width: 1440 });
+      const r = await page.evaluate(() => { const a = document.querySelector('.rail').getBoundingClientRect(), h = document.querySelector('header').getBoundingClientRect();
+        return { left: a.right <= h.left, top: Math.abs(a.top - h.top) < 40, dots: document.querySelectorAll('#vtimeline .ed').length }; });
+      assert(r.left && r.top, 'tijdlijn staat niet links naast de kop');
+      assert(r.dots > 0, 'geen stippen');
+      await page.click('#vtimeline .ed:last-of-type circle', { force: true });
+      await page.waitForTimeout(300);
+      assert(await page.$('.ev.flash'), 'geen rij uitgelicht');
+      await page.close();
+    });
+
     // ---- Opmaak op verschillende schermen ---------------------------------
     for (const [w, scheme] of [[360, 'light'], [390, 'dark'], [800, 'light'], [1280, 'light'], [1440, 'dark'], [1920, 'light']]) {
       await test(`geen horizontale scroll en geen fouten op ${w}px (${scheme})`, async () => {
