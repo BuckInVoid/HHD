@@ -136,6 +136,18 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       await page.close();
     });
 
+    await test('foto-links: camera-icoon alleen bij een geldige Drive-map, andere links genegeerd', async () => {
+      const ev = [{ ...EV[0], photos: 'https://drive.google.com/drive/folders/1N_P2gtCSFvDHBMXli2DClcDoWM5nHwnS' },
+        { ...EV[1], photos: 'javascript:window.__xss=1' }, { ...EV[2], photos: 'https://evil.example/drive/folders/1234567890' }];
+      const { page, errors } = await open(browser, { reply: r => r.fulfill({ contentType: 'application/json', body: live(ev, []) }) });
+      assert.deepStrictEqual(errors, []);
+      const r = await page.evaluate(() => ({ links: [...document.querySelectorAll('#list a.ph')].map(a => [a.closest('.ev').id, a.getAttribute('href'), a.target, a.rel]),
+        note: !document.getElementById('ph-note').hidden }));
+      assert.deepStrictEqual(r.links, [['ed-1', 'https://drive.google.com/drive/folders/1N_P2gtCSFvDHBMXli2DClcDoWM5nHwnS', '_blank', 'noopener noreferrer']]);
+      assert(r.note, 'uitleg bij het icoon ontbreekt');
+      await page.close();
+    });
+
     await test('filter op soort toont alleen die soort', async () => {
       const { page } = await open(browser);
       await page.click('[data-type="Feest"]');

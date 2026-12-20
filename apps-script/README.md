@@ -92,7 +92,9 @@ Zo blijft de URL gelijk. (De tijdtrigger voor het overzicht gebruikt altijd de l
 - `DOC_ID` staat bovenaan `Code.gs`. Je kunt het ook overschrijven via **Projectinstellingen → Scripteigenschappen** met de sleutel `DOC_ID`.
 - `CACHE_SECONDS` (standaard 15) bepaalt hoe lang een antwoord wordt hergebruikt. Dat spaart quotum.
 - **Rechten (scopes):** voor de doc alleen `https://www.googleapis.com/auth/documents` (plus `script.scriptapp` voor de trigger, zie hieronder). De variant `documents.readonly` zou mooier zijn, maar `DocumentApp.openById` accepteert volgens de documentatie van Google alleen de volledige `documents`-scope. Wil je het toch proberen: zet `documents.readonly` in `appsscript.json`. Geeft de URL dan een autorisatiefout, zet de scope terug.
-- **`docModified` is altijd `null`.** De wijzigingsdatum van de doc ophalen vraagt een extra Drive-recht (`drive.readonly`). Dat staat bewust uit. Wil je het wel: zet `USE_DRIVE_MODIFIED = true` en voeg `https://www.googleapis.com/auth/drive.readonly` toe aan `oauthScopes`. Daarna opnieuw autoriseren en een nieuwe versie implementeren.
+- **`docModified` is standaard `null`.** Wil je de wijzigingsdatum van de doc: zet `USE_DRIVE_MODIFIED = true`. Het recht `drive.readonly` staat al aan voor de foto's.
+- **Rechten (scopes) voor de foto's:** `https://www.googleapis.com/auth/drive.readonly`. Na het plakken van de nieuwe `appsscript.json` moet je één keer opnieuw autoriseren (voer bijvoorbeeld **installTrigger** uit) en een nieuwe versie implementeren. Tot dan faalt de trigger met een autorisatiefout. Let op: dit recht geeft het script leestoegang tot jouw hele Drive. De code geeft alleen mapnummers en maplinks door, nooit namen of inhoud van foto's.
+
 - **Rechten (scopes) voor het overzicht:** daarnaast `https://www.googleapis.com/auth/script.scriptapp`, nodig om de tijdtrigger aan te maken.
 - **Interval aanpassen:** zet `TRIGGER_MINUTES` bovenaan `Code.gs` op 1, 5, 10, 15 of 30 (andere waarden staat Google niet toe) en voer **installTrigger** opnieuw uit. Elk uur: vervang in `installTrigger` `.everyMinutes(TRIGGER_MINUTES)` door `.everyHours(1)` en voer het opnieuw uit. `installTrigger` verwijdert eerst de oude trigger, er komt er dus nooit meer dan één.
 - **Overzicht direct verversen:** voer **installTrigger** opnieuw uit (forceert een nieuwe versie), of **updateOverview** (doet alleen iets als de gegevens veranderd zijn).
@@ -104,3 +106,12 @@ Zo blijft de URL gelijk. (De tijdtrigger voor het overzicht gebruikt altijd de l
 - Het doc-ID staat in `Code.gs` en dus in de publieke repo. Dat is geen lek zolang de doc privé blijft. Zet de doc nooit op "Iedereen met de link". Wil je het ID ook uit de repo houden, zet het dan als Script Property `DOC_ID` en maak de constante leeg.
 - Gebruik je een Google Workspace-account (werk of school), dan kan de beheerder toegang "Iedereen" blokkeren. De URL geeft dan een inlogpagina en het dashboard toont de laatst bekende stand. Deploy in dat geval met een persoonlijk Google-account dat bewerkrechten op de doc heeft.
 - Het dashboard haalt de gegevens elke minuut opnieuw op en zodra je terugkeert naar het tabblad. Een wijziging in de doc staat er dus binnen ongeveer een minuut.
+
+## Foto's per editie
+
+- Hoofdmap **HHD foto's** in Drive, met een submap per editie: `Editie 07 · 3 okt 2026`. Alleen het nummer na "Editie" telt (los geschreven: `Editie 1a` telt niet).
+- Het dashboard toont een camera-icoon bij een editie als die submap minstens één bestand of map bevat (niet in de prullenbak).
+- **Afgeschermd houden.** Deel de hoofdmap met de groep (Bewerker), algemene toegang **Beperkt**. Staat de hoofdmap of een submap op "Iedereen met de link", dan laat het script die link bewust weg (hoofdmap open = geen enkele link).
+- Twee submappen voor dezelfde editie: de oudste wint.
+- `updateOverview` ververst de lijst elke run (10 minuten). Nieuwe foto's of mappen zijn dus binnen ongeveer 10 minuten zichtbaar.
+- Andere map gebruiken: Scripteigenschap `PHOTOS_FOLDER_ID`. Leeg laten = foto-links uit.
