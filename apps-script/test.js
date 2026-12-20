@@ -521,4 +521,36 @@ test('appsscript.json: scopes', () => {
   assert.ok(m.oauthScopes.includes('https://www.googleapis.com/auth/script.scriptapp'));
 });
 
+// ---- Leden ------------------------------------------------------------------
+test('Leden: schrijfwijzen worden officiële naam, accenten en hoofdletters automatisch', () => {
+  const LEDEN = [['Naam', 'Ook geschreven als'], ['Renée', 'Robin, René'], ['Stenzo', 'Sten'], ['Youp', ''], ['Jno', ''], ['Bruno', ''], ['Bibi', ''], ['Dick', '']];
+  const res = plain(G.extractFromGrids([LEDEN, EVENTS, PLANNED]));
+  assert.strictEqual(res.ok, true);
+  const e1 = res.events.find(e => e.n === 1);
+  assert.deepStrictEqual(e1.orgs, ['Youp', 'Renée']); // "Renee" zonder accent
+  const g = plain(G.extractFromGrids([LEDEN, [EVENTS[0], ['9', '9 jul 2022', 'sten, ROBIN', '', '', 'Uitje']], PLANNED]));
+  assert.deepStrictEqual(g.events[0].orgs, ['Stenzo', 'Renée']);
+  // "Bruno" in planned bekend, onbekende naam geeft melding maar blijft staan
+  const u = plain(G.extractFromGrids([LEDEN, [EVENTS[0], ['3', '1 jan 2020', 'Zoe, Dick', '', '', 'Mix']], PLANNED]));
+  assert.deepStrictEqual(u.events[0].orgs, ['Zoe', 'Dick']);
+  assert.ok(u.warnings.some(w => /'Zoe' staat niet in Leden \(editie 3\)/.test(w)));
+  assert.ok(u.warnings.some(w => /'Youp'/.test(w)) === false);
+});
+test('Leden: zonder tabel geen omzetting en geen meldingen; dubbele alias gemeld', () => {
+  const res = plain(G.extractFromGrids([EVENTS, PLANNED]));
+  assert.deepStrictEqual(res.events.find(e => e.n === 1).orgs, ['Youp', 'Renee']);
+  assert.ok(!res.warnings.some(w => /Leden/.test(w)));
+  const m = plain(G.membersFromGrid([['Naam', 'Ook geschreven als'], ['A', 'X'], ['B', 'x']]));
+  assert.strictEqual(m.map.x, 'A');
+  assert.strictEqual(m.warnings.length, 1);
+  const o = plain(G.membersFromGrid([['Naam', 'Ook geschreven als'], ['A', 'B; Q'], ['B', '']]));
+  assert.strictEqual(o.map.b, 'B'); // officiële naam wint van alias
+  assert.strictEqual(o.map.q, 'A');
+  const LD = [['Naam', 'Ook geschreven als'], ['Renée', 'René']];
+  const d = plain(G.extractFromGrids([LD, [EVENTS[0], ['4', '1 jan 2020', 'Renee, René, ?', '', '', 'Mix']], PLANNED]));
+  assert.deepStrictEqual(d.events[0].orgs, ['Renée', '?']);
+  assert.ok(!d.warnings.some(w => /'\?'/.test(w)));
+  assert.strictEqual(G.membersFromGrid([['Organisator', 'Aantal keer']]), null);
+});
+
 console.log('\n' + passed + ' tests geslaagd' + (process.exitCode ? ', er zijn FOUTEN' : ''));
