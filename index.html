@@ -140,6 +140,8 @@ header p{margin:8px 0 0;max-width:60ch}
 .ev::before{content:"";position:absolute;left:-22px;top:13px;width:14px;height:14px;border-radius:50%;background:var(--c);border:3px solid var(--card);box-sizing:border-box}
 .ev>*{min-width:0;overflow-wrap:anywhere}
 .ev .n{order:0;font:700 15px var(--display)}
+.ev .ph{display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px;vertical-align:middle;margin:-5px -5px -5px 1px;color:var(--accent);border-radius:4px}
+.ev .ph:hover{color:var(--ink)}
 .ev .t{order:1;font-size:12px;font-weight:600;color:color-mix(in srgb,var(--c) 60%,var(--ink))}
 .ev .d{order:2;font-size:13px;color:var(--muted)}
 .ev .who,.ev .f{order:3;flex-basis:100%}
@@ -156,7 +158,7 @@ header p{margin:8px 0 0;max-width:60ch}
 #list{padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 #list::before,.ev::before,.gap{display:none}
 #list>li:not(.gap)+li:not(.gap){margin-top:0}
-.ev,#list .hdr{display:grid;grid-template-columns:32px 92px minmax(110px,.7fr) 1fr 1fr minmax(64px,auto);gap:0 12px;align-items:baseline;padding:9px 12px 9px 10px}
+.ev,#list .hdr{display:grid;grid-template-columns:50px 92px minmax(110px,.7fr) 1fr 1fr minmax(64px,auto);gap:0 12px;align-items:baseline;padding:9px 12px 9px 10px}
 #list .hdr{background:color-mix(in srgb,var(--ink) 4%,var(--card));border-bottom:1px solid var(--line);font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;border-left:3px solid transparent;padding-top:8px;padding-bottom:8px}
 .ev{border:0;border-left:3px solid var(--c);border-bottom:1px solid var(--line);border-radius:0;background:transparent}
 #list>li:last-child .ev{border-bottom:0}
@@ -182,6 +184,7 @@ header p{margin:8px 0 0;max-width:60ch}
   <h2>Alle edities</h2>
   <div class="filters" id="filters"></div>
   <p class="muted" id="count" style="margin:0 0 12px;font-size:13px"></p>
+  <p class="muted" id="ph-note" style="margin:-8px 0 12px;font-size:12px" hidden>Het camera-icoon opent de fotomap van die editie in Google Drive. Alleen wie toegang heeft tot de map, kan de foto's zien.</p>
   <ul id="list" aria-label="Edities, oudste eerst"></ul>
 </section>
 <section class="card">
@@ -335,7 +338,8 @@ if(typeof r.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(r.date))return bad("ong
 const d=new Date(r.date+"T12:00:00Z");if(isNaN(d)||d.toISOString().slice(0,10)!==r.date)return bad("ongeldige datum");
 if(!Array.isArray(r.orgs))return bad("organisatoren ontbreken");
 const raw=str(r.type),known=TYPES.find(([t])=>t.toLowerCase()===raw.toLowerCase()),type=known?known[0]:(raw||"Mix");
-seen.add(r.n);out.push({n:r.n,d,orgs:r.orgs.map(str).filter(Boolean),dag:str(r.dag),avond:str(r.avond),type,tk:known?known[0]:"Mix"})});
+const ph=str(r.photos),photos=/^https:\/\/drive\.google\.com\/drive\/folders\/[\w-]{10,}$/.test(ph)?ph:"";
+seen.add(r.n);out.push({n:r.n,d,orgs:r.orgs.map(str).filter(Boolean),dag:str(r.dag),avond:str(r.avond),type,tk:known?known[0]:"Mix",photos})});
 return out.sort((a,b)=>a.n-b.n)}
 function cleanPlanned(raw){if(!Array.isArray(raw))return [];
 return raw.filter(r=>r&&typeof r==="object"&&typeof r.n==="number"&&Number.isFinite(r.n)&&Array.isArray(r.orgs))
@@ -385,6 +389,9 @@ r.classList.remove("flash");void r.offsetWidth;r.classList.add("flash");setTimeo
 // Lijst van edities als compacte kaarten op een tijdlijn, oudste eerst, geplande edities onderaan.
 // Pauzes alleen zonder filter (anders kloppen ze niet).
 let PLANNED=[];
+// Camera-icoon naar de afgeschermde Drive-map van een editie (alleen wie toegang heeft, kan hem openen).
+const photoLink=e=>{const a=el("a",{class:"ph",href:e.photos,target:"_blank",rel:"noopener noreferrer",title:`Foto's van editie ${e.n} (alleen voor de groep)`,"aria-label":`Foto's van editie ${e.n}, opent Google Drive`});
+const s=svg("svg",{viewBox:"0 0 24 24",width:15,height:15,"aria-hidden":"true"});s.append(svg("path",{d:"M4 7h3l2-2.5h6L17 7h3a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 20 20H4a1.5 1.5 0 0 1-1.5-1.5v-10A1.5 1.5 0 0 1 4 7Z",fill:"none",stroke:"currentColor","stroke-width":1.8,"stroke-linejoin":"round"}),svg("circle",{cx:12,cy:13.2,r:3.6,fill:"none",stroke:"currentColor","stroke-width":1.8}));a.append(s);return a};
 function renderList(){const N=EV.length,rows=EV.filter(e=>(!state.type||e.tk===state.type)&&(!state.org||e.orgs.includes(state.org))).sort((a,b)=>a.d-b.d||a.n-b.n);
 const items=[el("li",{class:"hdr","aria-hidden":"true"},el("span",{},"#"),el("span",{},"Datum"),el("span",{},"Organisatoren"),el("span",{},"Overdag"),el("span",{},"\u2019s Avonds"),el("span",{},"Soort"))],plain=!state.type&&!state.org;
 const field=(label,t,x)=>el("div",{class:"f"+(t?"":" empty")+(x?" "+x:"")},el("span",{class:"l"},label+": "),t?el("span",{},t):el("span",{class:"none"},el("span",{"aria-hidden":"true"},"\u2013"),el("span",{class:"sr"},"niet genoteerd")));
@@ -392,12 +399,13 @@ rows.forEach((e,i)=>{const prev=rows[i-1];
 if(plain&&prev){const g=days(prev.d,e.d),isMax=maxGap&&maxGap.b===e;
 items.push(el("li",{class:"gap"+(isMax?" max":""),"aria-hidden":"true"},isMax?`\u2193 ${g} dagen pauze, de langste`:`\u2193 ${g} dagen later`))}
 items.push(el("li",{},el("article",{class:"ev"+(i%2?"":" alt"),id:`ed-${e.n}`,style:`--c:${TC[e.tk]}`},
-el("span",{class:"n"},el("span",{class:"w"},"Editie "),String(e.n)),el("time",{class:"d",dateTime:e.d.toISOString().slice(0,10)},fmt(e.d)),
+el("span",{class:"n"},el("span",{class:"w"},"Editie "),String(e.n),...(e.photos?[photoLink(e)]:[])),el("time",{class:"d",dateTime:e.d.toISOString().slice(0,10)},fmt(e.d)),
 el("div",{class:"who"},el("span",{class:"l"},"Organisatoren: "),e.orgs.join(" + ")),field("Overdag",e.dag),field("\u2019s Avonds",e.avond),el("span",{class:"t",title:e.type},e.type))))});
 if(!state.type)PLANNED.filter(p=>!state.org||p.orgs.includes(state.org)).forEach(p=>items.push(el("li",{},el("article",{class:"ev next"},
 el("span",{class:"n"},el("span",{class:"w"},"Editie "),String(p.n)),el("span",{class:"d"},p.when||"Datum nog niet bekend"),
 el("div",{class:"who"},el("span",{class:"l"},"Organisatoren: "),p.orgs.join(" + ")||"Nog niet bekend"),field("Thema",p.thema,"wide"),el("span",{class:"t",title:p.status||"Gepland"},p.status||"Gepland")))));
 $("list").replaceChildren(...items);
+$("ph-note").hidden=!EV.some(e=>e.photos);
 $("count").textContent=`${rows.length} van ${N} edities`+(state.org?` · organisator: ${state.org}`:"")+(state.type?` · soort: ${state.type}`:"");
 document.querySelectorAll("[data-type]").forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.type||null)===state.type)));
 document.querySelectorAll("[data-org]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.org===state.org)));

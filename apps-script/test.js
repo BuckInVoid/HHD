@@ -78,6 +78,10 @@ const triggers = [];
 const lockState = { free: true, taken: 0, released: 0 };
 let opened = [];
 const cacheStore = {};
+let photoFolders = [];
+let driveFail = false;
+let rootAccess = 'PRIVATE';
+const driveCalls = [];
 const sandbox = {
   console,
   DocumentApp: { openById: (id) => { opened.push(id); if (!currentDoc) throw new Error('nope'); return currentDoc; } },
@@ -91,7 +95,25 @@ const sandbox = {
     setProperty: (k, v) => { propStore[k] = String(v); },
     deleteProperty: (k) => { delete propStore[k]; }
   }) },
-  DriveApp: { getFileById: () => { throw new Error('mag niet aangeroepen worden'); } },
+  DriveApp: {
+    getFileById: () => { throw new Error('mag niet aangeroepen worden'); },
+    Access: { ANYONE: 'ANYONE', ANYONE_WITH_LINK: 'ANYONE_WITH_LINK', PRIVATE: 'PRIVATE', DOMAIN: 'DOMAIN' },
+    getFolderById: (id) => {
+      driveCalls.push(id);
+      if (driveFail) throw new Error('geen toegang');
+      const iter = (arr) => { let i = 0; return { hasNext: () => i < arr.length, next: () => arr[i++] }; };
+      const item = (trashed) => ({ isTrashed: () => !!trashed });
+      const list = photoFolders.map((f) => ({
+        getName: () => f.name, getId: () => f.id,
+        isTrashed: () => !!f.trashed,
+        getDateCreated: () => new Date(f.created || 0),
+        getSharingAccess: () => f.access || 'PRIVATE',
+        getFiles: () => iter(Array.from({ length: f.files || 0 }, () => item(f.filesTrashed))),
+        getFolders: () => iter(Array.from({ length: f.subs || 0 }, () => item(false)))
+      }));
+      return { getSharingAccess: () => rootAccess, getFolders: () => iter(list) };
+    }
+  },
   Utilities: {
     DigestAlgorithm: { SHA_256: 'sha256' },
     Charset: { UTF_8: 'utf8' },
@@ -515,10 +537,85 @@ test('installTrigger: vervangt trigger, forceert update', () => {
   G.installTrigger();
   assert.strictEqual(triggers.filter((x) => x.getHandlerFunction() === 'updateOverview').length, 1);
 });
+test('foto-links: alleen mappen "Editie N" met inhoud, nummer telt, gecachet, fout = geen links', () => {
+  for (const k of Object.keys(cacheStore)) delete cacheStore[k];
+  photoFolders = [
+    { name: 'Editie 01 · 10 nov 2018', id: 'A1', files: 3 },
+    { name: 'editie 2', id: 'B2', files: 0 },
+    { name: 'Editie 12 extra', id: 'C3', files: 1 },
+    { name: 'Losse foto\'s', id: 'D4', files: 5 },
+    { name: 'Editie 123', id: 'E5', files: 1 }
+  ];
+  const map = G.getPhotoLinks_();
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(map)), {
+    1: 'https://drive.google.com/drive/folders/A1',
+    12: 'https://drive.google.com/drive/folders/C3',
+    123: 'https://drive.google.com/drive/folders/E5'
+  });
+  const calls = driveCalls.length;
+  G.getPhotoLinks_();
+  assert.strictEqual(driveCalls.length, calls, 'tweede keer uit cache');
+  for (const k of Object.keys(cacheStore)) delete cacheStore[k];
+  driveFail = true;
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(G.getPhotoLinks_())), {});
+  driveFail = false;
+  propStore.PHOTOS_FOLDER_ID = '';
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(G.getPhotoLinks_())), {});
+  delete propStore.PHOTOS_FOLDER_ID;
+  for (const k of Object.keys(cacheStore)) delete cacheStore[k];
+  // doGet zet de link bij de juiste editie
+  currentDoc = { getTabs: () => [makeTab([EVENTS, PLANNED])], getBody: () => null };
+  const j = JSON.parse(G.doGet({}).body);
+  assert.strictEqual(j.events.find((e) => e.n === 1).photos, 'https://drive.google.com/drive/folders/A1');
+  assert.ok(j.events.filter((e) => e.n !== 1).every((e) => !('photos' in e)));
+  assert.ok(j.planned.every((p) => !('photos' in p)));
+  photoFolders = [];
+  for (const k of Object.keys(cacheStore)) delete cacheStore[k];
+});
+
+test('foto-links: losse nummers, prullenbak, openbaar gedeeld, dubbele mappen, laatst bekende lijst', () => {
+  const clear = () => { for (const k of Object.keys(cacheStore)) delete cacheStore[k]; };
+  clear();
+  photoFolders = [
+    { name: 'Editie 1a', id: 'X1', files: 1 },
+    { name: 'Editie 3 · 2019', id: 'T3', files: 1, trashed: true },
+    { name: 'Editie 4', id: 'P4', files: 1, access: 'ANYONE_WITH_LINK' },
+    { name: 'Editie 5', id: 'Q5', files: 2, filesTrashed: true },
+    { name: 'Editie 6', id: 'S6', subs: 1 },
+    { name: 'Editie 07 kopie', id: 'Z7', files: 1, created: 2000 },
+    { name: 'Editie 07 · 2020', id: 'Y7', files: 1, created: 1000 },
+    { name: 'Editie 8-9', id: 'R8', files: 1 }
+  ];
+  const map = JSON.parse(JSON.stringify(G.getPhotoLinks_()));
+  assert.deepStrictEqual(map, {
+    6: 'https://drive.google.com/drive/folders/S6',
+    7: 'https://drive.google.com/drive/folders/Y7',
+    8: 'https://drive.google.com/drive/folders/R8'
+  });
+  // openbare hoofdmap = geen links
+  clear(); rootAccess = 'ANYONE';
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(G.getPhotoLinks_())), {});
+  rootAccess = 'PRIVATE';
+  // fout na een goede run: laatst bekende lijst
+  clear(); G.refreshPhotoLinks_();
+  delete cacheStore['hhd-photos-1qb-QG2-y5EjWiS0fv9PqkWIbVK7VURw3'];
+  driveFail = true;
+  assert.strictEqual(G.getPhotoLinks_()[6], 'https://drive.google.com/drive/folders/S6');
+  driveFail = false;
+  // updateOverview ververst de fotolijst, ook als de doc niet te openen is
+  clear();
+  const savedDoc = currentDoc; currentDoc = null;
+  assert.throws(() => G.updateOverview());
+  currentDoc = savedDoc;
+  assert.ok(cacheStore['hhd-photos-1qb-QG2-y5EjWiS0fv9PqkWIbVK7VURw3'], 'cache gevuld door trigger');
+  photoFolders = []; clear();
+});
+
 test('appsscript.json: scopes', () => {
   const m = JSON.parse(fs.readFileSync(path.join(__dirname, 'appsscript.json'), 'utf8'));
   assert.ok(m.oauthScopes.includes('https://www.googleapis.com/auth/documents'));
   assert.ok(m.oauthScopes.includes('https://www.googleapis.com/auth/script.scriptapp'));
+  assert.ok(m.oauthScopes.includes('https://www.googleapis.com/auth/drive.readonly'), 'nodig voor de fotomappen');
 });
 
 // ---- Leden ------------------------------------------------------------------
