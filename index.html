@@ -30,12 +30,21 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--body)}
-main{max-width:1040px;margin:0 auto;padding:28px 16px 56px;display:flex;flex-direction:column;gap:16px}
+main{max-width:1440px;margin:0 auto;padding:28px 16px 56px;display:flex;flex-direction:column;gap:16px}
 h1,h2{font-family:var(--display);text-wrap:balance;margin:0}
 h2{font-size:18px;font-weight:700;margin-bottom:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
 .two>*{min-width:0}
+.top,.colL,.colR{display:flex;flex-direction:column;gap:16px;min-width:0}
+.layout{display:flex;flex-direction:column;gap:16px}
+/* Desktop: hero naast de kerncijfers, lijst links en grafieken rechts, zodat de breedte benut wordt */
+@media (min-width:1180px){
+.top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:stretch}
+.top .tiles{grid-template-columns:repeat(2,1fr)}
+.layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start}
+.colR .two{grid-template-columns:1fr}
+}
 .muted{color:var(--muted)}
 .num{font-variant-numeric:tabular-nums}
 button{font:inherit;color:inherit}
@@ -70,6 +79,7 @@ header p{margin:8px 0 0;max-width:60ch}
 .hero .after{grid-column:1/-1;border-top:1px solid rgba(255,255,255,.25);padding-top:10px;margin-top:6px;font-size:14px;opacity:.92;display:flex;flex-direction:column;gap:2px}
 @media (max-width:480px){.hero{grid-template-columns:1fr}.cd{justify-self:start;display:flex;align-items:baseline;gap:8px;text-align:left}.cd span{margin:0}}
 </style>
+<div class="top">
 <section class="hero" id="hero" aria-labelledby="hero-title" hidden>
   <div>
     <div class="kicker" id="hero-kicker">Volgende editie</div>
@@ -92,27 +102,44 @@ header p{margin:8px 0 0;max-width:60ch}
   <div class="tile"><b class="num" id="t-jr"></b><span>jaar traditie</span></div>
   <div class="tile" id="t-gap-tile"><b class="num" id="t-gap"></b><span id="t-gap-l">dagen langste pauze</span></div>
 </section>
+</div>
 
 
+<div class="layout">
+<div class="colL">
 <style>
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
 .fbtn{border:1px solid var(--line);background:transparent;border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer}
 .fbtn[aria-pressed="true"]{background:var(--accent);color:var(--card);border-color:var(--accent)}
-#list{list-style:none;margin:0;padding:0 0 0 22px;position:relative}
+#list{list-style:none;margin:0;padding:0 0 0 22px;position:relative;container-type:inline-size}
 #list::before{content:"";position:absolute;left:6px;top:8px;bottom:8px;width:2px;background:var(--line);border-radius:1px}
 #list>li{position:relative}
-#list>li:not(.gap)+li:not(.gap){margin-top:10px}
-.ev{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:12px;padding:12px 14px;background:color-mix(in srgb,var(--c) 5%,var(--card))}
-.ev::before{content:"";position:absolute;left:-22px;top:16px;width:14px;height:14px;border-radius:50%;background:var(--c);border:3px solid var(--card);box-sizing:border-box}
-.ev .top{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:13px;color:var(--muted)}
-.ev .top b{font:700 15px var(--display);color:var(--ink)}
-.ev .top .chip{margin-left:auto}
-.ev .who{font-weight:600;font-size:16px;margin:4px 0 6px}
-.ev dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:14px}
-.ev dt{color:var(--muted)}
-.ev dd{margin:0}
+#list>li:not(.gap)+li:not(.gap){margin-top:6px}
+.ev{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;padding:8px 12px;background:color-mix(in srgb,var(--c) 5%,var(--card));display:grid;gap:2px 14px;font-size:14px}
+.ev::before{content:"";position:absolute;left:-22px;top:13px;width:14px;height:14px;border-radius:50%;background:var(--c);border:3px solid var(--card);box-sizing:border-box}
+.ev .meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;font-size:13px;color:var(--muted)}
+.ev .meta b{font:700 15px var(--display);color:var(--ink)}
+.ev .meta .t{font-weight:600;color:color-mix(in srgb,var(--c) 60%,var(--ink))}
+.ev .who{font-weight:600}
+.ev .f{min-width:0}
+.ev .f .l{color:var(--muted);margin-right:6px}
+.ev .none{color:var(--muted);opacity:.6}
 .ev.next{--c:var(--accent);border-style:dashed;border-left-style:solid;background:transparent}
-.gap{font-size:12px;color:var(--muted);padding:6px 0 6px 2px}
+/* Breed genoeg: alles op één regel in vaste kolommen (editie | wie | overdag | 's avonds) */
+#list .hdr{display:none}
+.ev .who .l{display:none}
+.ev .f.empty{display:none}
+/* Breed genoeg: één regel per editie in vaste kolommen met één kop erboven, geen labels per kaart */
+@container (min-width:620px){
+.ev,#list .hdr{grid-template-columns:150px minmax(110px,.7fr) 1fr 1fr;align-items:start}
+#list .hdr{display:grid;gap:0 14px;padding:0 13px 4px 16px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.ev .meta .d{flex-basis:100%}
+.ev .meta .t{font-size:12px}
+.ev .l{display:none}
+.ev .f.empty{display:block}
+.ev .wide{grid-column:3/-1}
+}
+.gap{font-size:12px;color:var(--muted);padding:4px 0 4px 2px}
 .gap.max{color:var(--ink);font-weight:600}
 .chip{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;background:color-mix(in srgb,currentColor 14%,transparent);white-space:nowrap}
 </style>
@@ -120,8 +147,10 @@ header p{margin:8px 0 0;max-width:60ch}
   <h2>Alle edities</h2>
   <div class="filters" id="filters"></div>
   <p class="muted" id="count" style="margin:0 0 12px;font-size:13px"></p>
-  <ul id="list" aria-label="Edities, nieuwste eerst"></ul>
+  <ul id="list" aria-label="Edities, oudste eerst"></ul>
 </section>
+</div>
+<div class="colR">
 
 <style>
 .scroll{overflow-x:auto}
@@ -197,6 +226,8 @@ header p{margin:8px 0 0;max-width:60ch}
   <ul id="facts" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px"></ul>
 </section>
 
+</div>
+</div>
 </main>
 <script>
 // Live bron: plak hier de URL van de Google Apps Script web-app (eindigt op /exec) die het overzichtsdocument uitleest.
@@ -282,19 +313,21 @@ s.append(svg("path",{d:`M${xa+r+3} 40 H${xb-r-3}`,stroke:"var(--muted)","stroke-
 s.append(svg("text",{x:(xa+xb)/2,y:30,"text-anchor":"middle"},small?`${maxGap.d} dagen`:`${maxGap.d} dagen pauze`))}
 EV.forEach(e=>{const c=svg("circle",{cx:x(e.d),cy:70,r,fill:TC[e.tk],stroke:"var(--card)","stroke-width":2});c.append(svg("title",{},`Editie ${e.n} · ${fmt(e.d)} · ${e.orgs.join(", ")}`));s.append(c)})}
 
-// Lijst van edities als kaarten op een tijdlijn, nieuwste eerst. Pauzes alleen zonder filter (anders kloppen ze niet).
+// Lijst van edities als compacte kaarten op een tijdlijn, oudste eerst, geplande edities onderaan.
+// Pauzes alleen zonder filter (anders kloppen ze niet).
 let PLANNED=[];
-function renderList(){const N=EV.length,rows=EV.filter(e=>(!state.type||e.tk===state.type)&&(!state.org||e.orgs.includes(state.org))).sort((a,b)=>b.d-a.d||b.n-a.n);
-const items=[],plain=!state.type&&!state.org;
-if(!state.type)PLANNED.filter(p=>!state.org||p.orgs.includes(state.org)).slice().reverse().forEach(p=>items.push(el("li",{},el("article",{class:"ev next"},
-el("div",{class:"top"},el("b",{},`Editie ${p.n}`),el("span",{},p.when||"Datum nog niet bekend"),el("span",{class:"chip",style:"color:var(--accent)"},p.status||"Gepland")),
-el("div",{class:"who"},p.orgs.join(" + ")||"Organisatoren nog niet bekend"),...(p.thema?[el("div",{style:"font-size:14px"},p.thema)]:[])))));
-rows.forEach((e,i)=>{const det=[];if(e.dag)det.push(el("dt",{},"Overdag"),el("dd",{},e.dag));if(e.avond)det.push(el("dt",{},"\u2019s Avonds"),el("dd",{},e.avond));
+function renderList(){const N=EV.length,rows=EV.filter(e=>(!state.type||e.tk===state.type)&&(!state.org||e.orgs.includes(state.org))).sort((a,b)=>a.d-b.d||a.n-b.n);
+const items=[el("li",{class:"hdr","aria-hidden":"true"},el("span",{},"Editie"),el("span",{},"Organisatoren"),el("span",{},"Overdag"),el("span",{},"\u2019s Avonds"))],plain=!state.type&&!state.org;
+const field=(label,t)=>el("div",{class:"f"+(t?"":" empty")},el("span",{class:"l"},label),t?el("span",{},t):el("span",{class:"none"},"\u2013"));
+rows.forEach((e,i)=>{const prev=rows[i-1];
+if(plain&&prev){const g=days(prev.d,e.d),isMax=maxGap&&maxGap.b===e;
+items.push(el("li",{class:"gap"+(isMax?" max":""),"aria-hidden":"true"},isMax?`\u2193 ${g} dagen pauze, de langste`:`\u2193 ${g} dagen later`))}
 items.push(el("li",{},el("article",{class:"ev",style:`--c:${TC[e.tk]}`},
-el("div",{class:"top"},el("b",{},`Editie ${e.n}`),el("time",{dateTime:e.d.toISOString().slice(0,10)},fmt(e.d)),el("span",{class:"chip",style:`color:color-mix(in srgb,${TC[e.tk]} 60%,var(--ink))`},e.type)),
-el("div",{class:"who"},e.orgs.join(" + ")),det.length?el("dl",{},...det):el("div",{class:"muted",style:"font-size:14px"},"Geen activiteiten genoteerd"))));
-const prev=rows[i+1];if(plain&&prev){const g=days(prev.d,e.d),isMax=maxGap&&maxGap.b===e;
-items.push(el("li",{class:"gap"+(isMax?" max":""),"aria-hidden":"true"},isMax?`\u2191 ${g} dagen pauze, de langste`:`\u2191 ${g} dagen later`))}});
+el("div",{class:"meta"},el("b",{},`Editie ${e.n}`),el("span",{class:"t"},e.type),el("time",{class:"d",dateTime:e.d.toISOString().slice(0,10)},fmt(e.d))),
+el("div",{class:"who"},el("span",{class:"l"},"Organisatoren"),e.orgs.join(" + ")),field("Overdag",e.dag),field("\u2019s Avonds",e.avond))))});
+if(!state.type)PLANNED.filter(p=>!state.org||p.orgs.includes(state.org)).forEach(p=>items.push(el("li",{},el("article",{class:"ev next"},
+el("div",{class:"meta"},el("b",{},`Editie ${p.n}`),el("span",{class:"t"},p.status||"Gepland"),el("span",{class:"d"},p.when||"Datum nog niet bekend")),
+el("div",{class:"who"},el("span",{class:"l"},"Organisatoren"),p.orgs.join(" + ")||"Nog niet bekend"),el("div",{class:"f wide"},el("span",{class:"l"},"Thema"),p.thema?el("span",{},p.thema):el("span",{class:"none"},"\u2013"))))));
 $("list").replaceChildren(...items);
 $("count").textContent=`${rows.length} van ${N} edities`+(state.org?` · organisator: ${state.org}`:"")+(state.type?` · soort: ${state.type}`:"");
 document.querySelectorAll("[data-type]").forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.type||null)===state.type)));
