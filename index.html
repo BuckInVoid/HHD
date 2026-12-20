@@ -419,7 +419,9 @@ if(w&&w.d){if(w.exact){const n=days(today,+w.d);if(n>1){big=String(n);small="dag
 else{const n=(w.d.getUTCFullYear()-now.getFullYear())*12+w.d.getUTCMonth()-now.getMonth();if(n>1){big=String(n);small="maanden te gaan"}else if(n===1){big="Volgende maand";word=true}else if(n===0){big="Deze maand";word=true}}}
 cd.hidden=!big;cd.classList.toggle("word",word);cd.replaceChildren(...(big?[el("b",{},big),...(small?[el("span",{},small)]:[])]:[]));
 $("hero-after").hidden=up.length<2;
-$("hero-after").replaceChildren(...up.slice(1).map(q=>el("div",{},`Daarna: editie ${q.n}`+(q.when?` · ${q.when}`:"")+` · ${q.orgs.join(" + ")||"organisatoren nog niet bekend"}`)))}
+// Maximaal twee volgende edities uitschrijven; de rest als aantal (staat volledig onderaan de lijst).
+const more=up.length-3;
+$("hero-after").replaceChildren(...up.slice(1,3).map(q=>el("div",{},`Daarna: editie ${q.n}`+(q.when?` · ${q.when}`:"")+` · ${q.orgs.join(" + ")||"organisatoren nog niet bekend"}`)),...(more>0?[el("div",{style:"opacity:.8"},`En nog ${more} geplande ${more===1?"editie":"edities"} (onderaan de lijst).`)]:[]))}
 setInterval(renderHero,6e5); // aftelling klopt ook als de pagina lang openstaat
 
 // Eenmalig: soortfilters, legenda, resize en export (gebruiken altijd de actuele gegevens).

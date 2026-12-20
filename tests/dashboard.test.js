@@ -125,6 +125,17 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       await page.close();
     });
 
+    await test('veel geplande edities: hero noemt er twee plus een aantal, lijst toont ze allemaal', async () => {
+      const pl = [22, 23, 24, 25, 26, 27, 28, 29, 30, 31].map((n, i) => ({ n, when: i ? '' : '22 mei 2099', orgs: ['Anne', 'Bas'], thema: '', status: 'Gepland' }));
+      const { page, errors } = await open(browser, { reply: r => r.fulfill({ contentType: 'application/json', body: live(EV, pl) }) });
+      assert.deepStrictEqual(errors, []);
+      const r = await page.evaluate(() => ({ after: document.querySelectorAll('#hero-after>div').length, more: document.getElementById('hero-after').textContent, rows: document.querySelectorAll('#list .ev.next').length }));
+      assert.strictEqual(r.after, 3, 'regels onder de hero');
+      assert(/nog 7 geplande edities/.test(r.more), r.more);
+      assert.strictEqual(r.rows, 10);
+      await page.close();
+    });
+
     await test('filter op soort toont alleen die soort', async () => {
       const { page } = await open(browser);
       await page.click('[data-type="Feest"]');
