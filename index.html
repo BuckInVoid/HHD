@@ -79,10 +79,13 @@ header p{margin:8px 0 0;max-width:60ch}
 #list .who{font-weight:600}
 #list .date{white-space:nowrap}
 #list .none{color:var(--muted);opacity:.55}
+#list .mdot{display:none}
 .ds{display:none}
 @media (max-width:640px){
 #list{font-size:12px;table-layout:fixed}
-#list th:nth-child(1){width:22px}#list th:nth-child(2){width:58px}#list th:nth-child(3){width:25%}#list th:nth-child(5){width:23%}#list th:nth-child(6){width:15px}
+#list th:nth-child(1){width:26px}#list th:nth-child(2){width:58px}#list th:nth-child(3){width:25%}#list th:nth-child(5){width:23%}#list th:nth-child(6),#list td:nth-child(6){display:none}
+#list td:first-child{white-space:nowrap;overflow-wrap:normal}
+#list .mdot{display:block;width:10px;height:10px;border-radius:50%;margin-top:5px}
 #list td{overflow-wrap:break-word;hyphens:auto}
 #list th,#list td{padding:7px 4px}
 #list th{font-size:10px;letter-spacing:0}
@@ -214,7 +217,7 @@ events:[
 ].map(([n,date,orgs,dag,avond,type])=>({n,date,orgs,dag,avond,type})),
 planned:[
 {n:22,when:"Jaarwisseling 2026/2027",orgs:["Dick","Bruno"],thema:"Nieuwjaarseditie",status:"Gepland"},
-{n:23,when:"April 2027",orgs:["Rach","Bradley"],thema:"Nog niet bekend",status:"Gepland"}]};
+{n:23,when:"22 mei 2027",orgs:["Rach","Bradley"],thema:"Nog niet bekend",status:"Gepland"}]};
 
 const TYPES=[["Sportief","--sport"],["Uitje","--uitje"],["Feest","--feest"],["Creatief","--creatief"],["Mix","--mix"]];
 const TC=Object.fromEntries(TYPES.map(([t,v])=>[t,`var(${v})`]));
@@ -266,7 +269,7 @@ function renderList(){const N=EV.length,rows=EV.filter(e=>(!state.type||e.tk===s
 $("list").tBodies[0].replaceChildren(...rows.map(e=>{const o=el("td",{class:"who"},e.orgs.join(", "));
 const cell=t=>t?el("td",{},t):el("td",{class:"none"},"\u2013");
 const short=`${e.d.getUTCDate()}-${e.d.getUTCMonth()+1}-${String(e.d.getUTCFullYear()).slice(2)}`;
-return el("tr",{},el("td",{class:"num"},String(e.n)),el("td",{class:"date"},el("span",{class:"dl"},fmt(e.d)),el("span",{class:"ds"},short)),o,cell(e.dag),cell(e.avond),el("td",{},el("span",{class:"chip",title:e.type,style:`color:color-mix(in srgb,${TC[e.tk]} 78%,var(--ink))`},e.type)))}));
+return el("tr",{},el("td",{class:"num"},String(e.n),el("i",{class:"mdot",title:e.type,"aria-hidden":"true",style:`background:${TC[e.tk]}`})),el("td",{class:"date"},el("span",{class:"dl"},fmt(e.d)),el("span",{class:"ds"},short)),o,cell(e.dag),cell(e.avond),el("td",{},el("span",{class:"chip",title:e.type,style:`color:color-mix(in srgb,${TC[e.tk]} 78%,var(--ink))`},e.type)))}));
 $("count").textContent=`${rows.length} van ${N} edities`+(state.org?` · organisator: ${state.org}`:"")+(state.type?` · soort: ${state.type}`:"");
 document.querySelectorAll("[data-type]").forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.type||null)===state.type)));
 document.querySelectorAll("[data-org]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.org===state.org)));
