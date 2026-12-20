@@ -30,7 +30,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--body)}
-main{max-width:1440px;margin:0 auto;padding:28px 16px 56px;display:flex;flex-direction:column;gap:16px}
+main{max-width:1600px;margin:0 auto;padding:28px 16px 56px;display:flex;flex-direction:column;gap:16px}
 h1,h2{font-family:var(--display);text-wrap:balance;margin:0}
 h2{font-size:18px;font-weight:700;margin-bottom:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
@@ -44,6 +44,8 @@ h2{font-size:18px;font-weight:700;margin-bottom:12px}
 .top .tiles{grid-template-columns:repeat(2,1fr)}
 .layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start}
 .colR .two{grid-template-columns:1fr}
+.top:has(>#hero[hidden]){grid-template-columns:1fr}
+.top:has(>#hero[hidden]) .tiles{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 }
 .muted{color:var(--muted)}
 .num{font-variant-numeric:tabular-nums}
@@ -122,20 +124,23 @@ header p{margin:8px 0 0;max-width:60ch}
 .ev .meta .t{font-weight:600;color:color-mix(in srgb,var(--c) 60%,var(--ink))}
 .ev .who{font-weight:600}
 .ev .f{min-width:0}
-.ev .f .l{color:var(--muted);margin-right:6px}
+.ev .f .l{color:var(--muted);margin-right:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .ev .none{color:var(--muted);opacity:.6}
 .ev.next{--c:var(--accent);border-style:dashed;border-left-style:solid;background:transparent}
 /* Breed genoeg: alles op één regel in vaste kolommen (editie | wie | overdag | 's avonds) */
 #list .hdr{display:none}
-.ev .who .l{display:none}
+.ev .who .l{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ev>*{min-width:0;overflow-wrap:anywhere}
 .ev .f.empty{display:none}
 /* Breed genoeg: één regel per editie in vaste kolommen met één kop erboven, geen labels per kaart */
-@container (min-width:620px){
+@container (min-width:600px){
 .ev,#list .hdr{grid-template-columns:150px minmax(110px,.7fr) 1fr 1fr;align-items:start}
 #list .hdr{display:grid;gap:0 14px;padding:0 13px 4px 16px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
 .ev .meta .d{flex-basis:100%}
 .ev .meta .t{font-size:12px}
-.ev .l{display:none}
+.ev .l{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ev.next .wide .l{position:static;width:auto;height:auto;overflow:visible;clip-path:none;display:inline;font-size:inherit;text-transform:none;letter-spacing:0}
 .ev .f.empty{display:block}
 .ev .wide{grid-column:3/-1}
 }
@@ -318,16 +323,16 @@ EV.forEach(e=>{const c=svg("circle",{cx:x(e.d),cy:70,r,fill:TC[e.tk],stroke:"var
 let PLANNED=[];
 function renderList(){const N=EV.length,rows=EV.filter(e=>(!state.type||e.tk===state.type)&&(!state.org||e.orgs.includes(state.org))).sort((a,b)=>a.d-b.d||a.n-b.n);
 const items=[el("li",{class:"hdr","aria-hidden":"true"},el("span",{},"Editie"),el("span",{},"Organisatoren"),el("span",{},"Overdag"),el("span",{},"\u2019s Avonds"))],plain=!state.type&&!state.org;
-const field=(label,t)=>el("div",{class:"f"+(t?"":" empty")},el("span",{class:"l"},label),t?el("span",{},t):el("span",{class:"none"},"\u2013"));
+const field=(label,t)=>el("div",{class:"f"+(t?"":" empty")},el("span",{class:"l"},label+": "),t?el("span",{},t):el("span",{class:"none"},el("span",{"aria-hidden":"true"},"\u2013"),el("span",{class:"sr"},"niet genoteerd")));
 rows.forEach((e,i)=>{const prev=rows[i-1];
 if(plain&&prev){const g=days(prev.d,e.d),isMax=maxGap&&maxGap.b===e;
 items.push(el("li",{class:"gap"+(isMax?" max":""),"aria-hidden":"true"},isMax?`\u2193 ${g} dagen pauze, de langste`:`\u2193 ${g} dagen later`))}
 items.push(el("li",{},el("article",{class:"ev",style:`--c:${TC[e.tk]}`},
 el("div",{class:"meta"},el("b",{},`Editie ${e.n}`),el("span",{class:"t"},e.type),el("time",{class:"d",dateTime:e.d.toISOString().slice(0,10)},fmt(e.d))),
-el("div",{class:"who"},el("span",{class:"l"},"Organisatoren"),e.orgs.join(" + ")),field("Overdag",e.dag),field("\u2019s Avonds",e.avond))))});
+el("div",{class:"who"},el("span",{class:"l"},"Organisatoren: "),e.orgs.join(" + ")),field("Overdag",e.dag),field("\u2019s Avonds",e.avond))))});
 if(!state.type)PLANNED.filter(p=>!state.org||p.orgs.includes(state.org)).forEach(p=>items.push(el("li",{},el("article",{class:"ev next"},
 el("div",{class:"meta"},el("b",{},`Editie ${p.n}`),el("span",{class:"t"},p.status||"Gepland"),el("span",{class:"d"},p.when||"Datum nog niet bekend")),
-el("div",{class:"who"},el("span",{class:"l"},"Organisatoren"),p.orgs.join(" + ")||"Nog niet bekend"),el("div",{class:"f wide"},el("span",{class:"l"},"Thema"),p.thema?el("span",{},p.thema):el("span",{class:"none"},"\u2013"))))));
+el("div",{class:"who"},el("span",{class:"l"},"Organisatoren: "),p.orgs.join(" + ")||"Nog niet bekend"),el("div",{class:"f wide"},el("span",{class:"l"},"Thema: "),p.thema?el("span",{},p.thema):el("span",{class:"none"},el("span",{"aria-hidden":"true"},"\u2013"),el("span",{class:"sr"},"niet genoteerd")))))));
 $("list").replaceChildren(...items);
 $("count").textContent=`${rows.length} van ${N} edities`+(state.org?` · organisator: ${state.org}`:"")+(state.type?` · soort: ${state.type}`:"");
 document.querySelectorAll("[data-type]").forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.type||null)===state.type)));
@@ -386,7 +391,7 @@ $("t-jr").textContent=Math.round(days(d0,d1)/365.25);
 $("t-gap-tile").hidden=!maxGap;
 if(maxGap){$("t-gap").textContent=maxGap.d;$("t-gap-l").textContent=`dagen langste pauze: ${fmt(maxGap.a.d)} tot ${fmt(maxGap.b.d)}`}
 
-// Gepland: hero bovenaan en gestippelde kaarten bovenaan de lijst
+// Gepland: hero bovenaan en gestippelde kaarten onderaan de lijst
 PLANNED=planned;renderHero();
 
 drawTimeline();
