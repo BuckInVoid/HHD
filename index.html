@@ -46,8 +46,9 @@ h2{font-size:18px;font-weight:700;margin-bottom:12px}
 /* Breed scherm: verticale tijdlijn als smalle kolom links, blijft in beeld bij scrollen; de horizontale tijdlijn verdwijnt dan */
 .rail{display:none}
 @media (min-width:1440px){
-.layout{grid-template-columns:150px minmax(0,1.5fr) minmax(0,1fr)}
-.rail{display:flex;flex-direction:column;position:sticky;top:16px;height:calc(100vh - 32px);max-height:1100px;padding:14px 10px 12px}
+main{display:grid;grid-template-columns:150px minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:16px;align-items:start}
+main>*:not(.rail){grid-column:2}
+.rail{display:flex;flex-direction:column;grid-column:1;grid-row:1/-1;position:sticky;top:16px;height:calc(100vh - 72px);max-height:1100px;padding:14px 10px 12px}
 .rail h2{font-size:15px;margin:0 0 6px 6px}
 #hcard{display:none}
 }
@@ -67,10 +68,15 @@ button{font:inherit;color:inherit}
 </head>
 <body>
 <main>
+<aside class="card rail" aria-label="Tijdlijn">
+  <h2>Tijdlijn</h2>
+  <svg id="vtimeline" aria-label="Verticale tijdlijn van alle edities, oudste boven. Kies een editie om die in de lijst te tonen."></svg>
+</aside>
 
 <style>
 header h1{font-size:clamp(30px,6vw,46px);font-weight:700;line-height:1.05}
 header p{margin:8px 0 0;max-width:60ch}
+@media (min-width:900px){header p{max-width:none}}
 </style>
 <header>
   <h1>HHD</h1>
@@ -119,10 +125,6 @@ header p{margin:8px 0 0;max-width:60ch}
 
 
 <div class="layout">
-<aside class="card rail" aria-label="Tijdlijn">
-  <h2>Tijdlijn</h2>
-  <svg id="vtimeline" aria-label="Verticale tijdlijn van alle edities, oudste boven. Kies een editie om die in de lijst te tonen."></svg>
-</aside>
 <div class="colL">
 <style>
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}

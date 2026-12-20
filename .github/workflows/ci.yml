@@ -1,0 +1,65 @@
+# CI/CD voor het HHD-dashboard.
+# - Bij elke pull request en elke push naar main: alle controles (Apps Script-tests + dashboard in een echte browser).
+# - Na geslaagde controles op main: automatisch live zetten via GitHub Pages ("Build and deployment" → Source: GitHub Actions).
+#   Handmatig opnieuw live zetten: Actions → "Controles en publiceren" → Run workflow (op main).
+name: Controles en publiceren
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Controles
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Apps Script-tests
+        run: node apps-script/test.js
+      - name: Playwright installeren
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Dashboard-tests
+        run: node tests/dashboard.test.js
+
+  deploy:
+    name: Live zetten
+    needs: test
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Alleen de site-bestanden verzamelen
+        run: |
+          mkdir _site
+          cp index.html og.jpg robots.txt .nojekyll _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
