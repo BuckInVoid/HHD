@@ -14,7 +14,7 @@ Daarnaast houdt het script in de doc zelf een **overzicht** bij (kerncijfers, wi
 ## Tabel Leden (namen op één plek)
 
 - In tab Gegevens staat een tabel **Leden** met de kolommen **Naam** en **Ook geschreven als**.
-- Het script zet elke schrijfwijze bij Organisatoren om naar de officiële naam uit kolom Naam. Dat gebeurt in het dashboard en in tab Overzicht. Verschillen in hoofdletters of accenten (Renee, René, Reneé) herkent het zelf. Andere varianten zet je bij *Ook geschreven als*, gescheiden door komma's.
+- Het script zet elke schrijfwijze bij Organisatoren om naar de officiële naam uit kolom Naam. Dat gebeurt in het dashboard en in tab Overzicht. Verschillen in alleen hoofdletters of accenten (Renee, Reneé, RENÉE) herkent het zelf. Andere varianten, zoals René met een letter minder, zet je bij *Ook geschreven als*, gescheiden door komma's.
 - **Naam veranderen:** pas hem aan in Leden en zet de oude naam bij *Ook geschreven als*.
 - **Nieuw lid:** voeg een rij toe.
 - Staat een organisator niet in Leden, dan blijft de naam staan zoals hij is getypt. Het script meldt dat in `warnings` (zie Testen).

@@ -376,35 +376,48 @@ function membersFromGrid(grid) {
   if (!grid || !grid.length) return null;
   var idx = mapHeaders(grid[0], MEMBERS_HEADERS);
   if (!idx) return null;
-  var map = {}, warnings = [], count = 0;
+  var map = Object.create(null), warnings = [], rows = [];
+  var cell = function (row, i) { return i < row.length ? cleanCell(row[i]) : ''; };
   for (var r = 1; r < grid.length; r++) {
     var row = grid[r] || [];
-    var name = idx.name < row.length ? cleanCell(row[idx.name]) : '';
-    if (!name) continue;
-    count++;
-    var aliases = idx.aliases < row.length ? cleanCell(row[idx.aliases]) : '';
-    [name].concat(aliases ? aliases.split(/\s*,\s*/) : []).forEach(function (a) {
+    var name = cell(row, idx.name);
+    if (name) rows.push({ name: name, aliases: cell(row, idx.aliases) });
+  }
+  // Eerst alle officiële namen, dan pas de andere schrijfwijzen: een officiële naam wint altijd.
+  rows.forEach(function (m) { if (!map[foldName(m.name)]) map[foldName(m.name)] = m.name; });
+  rows.forEach(function (m) {
+    (m.aliases ? m.aliases.split(/\s*[,;]\s*/) : []).forEach(function (a) {
       var k = foldName(a);
       if (!k) return;
-      if (map[k] && map[k] !== name) {
-        warnings.push("Leden: '" + a + "' hoort bij zowel " + map[k] + ' als ' + name + '; ' + map[k] + ' aangehouden');
+      if (map[k] && map[k] !== m.name) {
+        warnings.push("Leden: '" + a + "' hoort al bij " + map[k] + ', genegeerd bij ' + m.name);
         return;
       }
-      map[k] = name;
+      map[k] = m.name;
     });
-  }
-  return { map: map, count: count, warnings: warnings };
+  });
+  return { map: map, count: rows.length, warnings: warnings };
 }
 
-/** Zet organisatoren om naar de officiële naam uit Leden; onbekende namen blijven staan met een melding. */
-function applyMembers_(records, members, label, warnings) {
+/** Plaatshouders in Organisatoren die geen naam zijn. */
+var NOT_A_NAME = /^(\?+|-+|nog niet bekend|onbekend|nnb|tbd|n\.?t\.?b\.?)$/i;
+
+/** Zet organisatoren om naar de officiële naam uit Leden; onbekende namen blijven staan met één melding per naam. */
+function applyMembers_(records, members, unknown) {
   records.forEach(function (rec) {
-    rec.orgs = rec.orgs.map(function (o) {
-      var hit = members.map[foldName(o)];
-      if (hit) return hit;
-      warnings.push(label + ' ' + rec.n + ": '" + o + "' staat niet in Leden");
-      return o;
+    var out = [];
+    rec.orgs.forEach(function (o) {
+      var name = members.map[foldName(o)];
+      if (!name) {
+        name = o;
+        if (!NOT_A_NAME.test(o)) {
+          if (!unknown[o]) unknown[o] = [];
+          unknown[o].push(rec.n);
+        }
+      }
+      if (out.indexOf(name) < 0) out.push(name);
     });
+    rec.orgs = out;
   });
 }
 
@@ -444,8 +457,12 @@ function extractFromGrids(grids) {
   var extra = [];
   if (members && members.count) {
     extra = extra.concat(members.warnings);
-    applyMembers_(events.records, members, 'Editie', extra);
-    applyMembers_(planned.records, members, 'Geplande editie', extra);
+    var unknown = Object.create(null);
+    applyMembers_(events.records, members, unknown);
+    applyMembers_(planned.records, members, unknown);
+    Object.keys(unknown).forEach(function (o) {
+      extra.push("'" + o + "' staat niet in Leden (editie " + joinNl(unknown[o].map(String)) + ')');
+    });
   }
   return {
     ok: true,
