@@ -63,6 +63,11 @@ var PLANNED_HEADERS = {
   'status': 'status'
 };
 
+var MEMBERS_HEADERS = {
+  'naam': 'name',
+  'ook geschreven als': 'aliases'
+};
+
 var MONTHS = {
   jan: 1, januari: 1,
   feb: 2, februari: 2,
@@ -356,14 +361,67 @@ function tableToRecords(grid, kind) {
   return { records: records, warnings: warnings };
 }
 
+/** Naam vergelijkbaar maken: kleine letters, zonder accenten en dubbele spaties. */
+function foldName(s) {
+  return cleanCell(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/\s+/g, ' ');
+}
+
+/**
+ * Tabel Leden (Naam | Ook geschreven als) → {map: {gevouwen naam: officiële naam}, count}
+ * of null als de kop niet past. Schrijfwijzen in "Ook geschreven als" scheiden met komma's.
+ * Varianten die alleen in accenten of hoofdletters verschillen, herkent het script zelf.
+ */
+function membersFromGrid(grid) {
+  if (!grid || !grid.length) return null;
+  var idx = mapHeaders(grid[0], MEMBERS_HEADERS);
+  if (!idx) return null;
+  var map = {}, warnings = [], count = 0;
+  for (var r = 1; r < grid.length; r++) {
+    var row = grid[r] || [];
+    var name = idx.name < row.length ? cleanCell(row[idx.name]) : '';
+    if (!name) continue;
+    count++;
+    var aliases = idx.aliases < row.length ? cleanCell(row[idx.aliases]) : '';
+    [name].concat(aliases ? aliases.split(/\s*,\s*/) : []).forEach(function (a) {
+      var k = foldName(a);
+      if (!k) return;
+      if (map[k] && map[k] !== name) {
+        warnings.push("Leden: '" + a + "' hoort bij zowel " + map[k] + ' als ' + name + '; ' + map[k] + ' aangehouden');
+        return;
+      }
+      map[k] = name;
+    });
+  }
+  return { map: map, count: count, warnings: warnings };
+}
+
+/** Zet organisatoren om naar de officiële naam uit Leden; onbekende namen blijven staan met een melding. */
+function applyMembers_(records, members, label, warnings) {
+  records.forEach(function (rec) {
+    rec.orgs = rec.orgs.map(function (o) {
+      var hit = members.map[foldName(o)];
+      if (hit) return hit;
+      warnings.push(label + ' ' + rec.n + ": '" + o + "' staat niet in Leden");
+      return o;
+    });
+  });
+}
+
 /**
  * Zoek in een lijst tabellen (2D-arrays) de twee juiste tabellen op koprij.
  * Geeft {ok:true, events, planned, warnings} of {ok:false, error}.
  */
 function extractFromGrids(grids) {
-  var events = null, planned = null;
+  var events = null, planned = null, members = null;
   var warnings = [];
   for (var i = 0; i < grids.length; i++) {
+    var mb = membersFromGrid(grids[i]);
+    if (mb) {
+      if (members) { warnings.push('Meer dan één tabel "Leden" gevonden; alleen de eerste gebruikt'); }
+      else members = mb;
+      continue;
+    }
     var ev = tableToRecords(grids[i], 'events');
     if (ev) {
       if (events) { warnings.push('Meer dan één tabel "Alle evenementen" gevonden; alleen de eerste gebruikt'); }
@@ -383,11 +441,17 @@ function extractFromGrids(grids) {
     warnings.push('Tabel "Geplande edities" niet gevonden (koprij gewijzigd?)');
     planned = { records: [], warnings: [] };
   }
+  var extra = [];
+  if (members && members.count) {
+    extra = extra.concat(members.warnings);
+    applyMembers_(events.records, members, 'Editie', extra);
+    applyMembers_(planned.records, members, 'Geplande editie', extra);
+  }
   return {
     ok: true,
     events: events.records,
     planned: planned.records,
-    warnings: events.warnings.concat(planned.warnings, warnings)
+    warnings: events.warnings.concat(planned.warnings, warnings, extra)
   };
 }
 

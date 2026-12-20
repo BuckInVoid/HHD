@@ -11,6 +11,15 @@ Daarnaast houdt het script in de doc zelf een **overzicht** bij (kerncijfers, wi
 - De tab moet precies **Overzicht** heten. Het script maakt zelf geen tabs aan; ontbreekt de tab, dan staat er een foutmelding bij **Uitvoeringen** in de editor.
 - Elke 10 minuten kijkt het script of de brontabellen veranderd zijn. Alleen dan wordt het overzicht opnieuw geschreven. Een wijziging staat er dus binnen ongeveer 10 minuten.
 
+## Tabel Leden (namen op één plek)
+
+- In tab Gegevens staat een tabel **Leden** met de kolommen **Naam** en **Ook geschreven als**.
+- Het script zet elke schrijfwijze bij Organisatoren om naar de officiële naam uit kolom Naam. Dat gebeurt in het dashboard en in tab Overzicht. Verschillen in hoofdletters of accenten (Renee, René, Reneé) herkent het zelf. Andere varianten zet je bij *Ook geschreven als*, gescheiden door komma's.
+- **Naam veranderen:** pas hem aan in Leden en zet de oude naam bij *Ook geschreven als*.
+- **Nieuw lid:** voeg een rij toe.
+- Staat een organisator niet in Leden, dan blijft de naam staan zoals hij is getypt. Het script meldt dat in `warnings` (zie Testen).
+- Namen in vrije tekst, zoals "bij Renée" bij Overdag of 's Avonds, worden niet omgezet.
+
 ## Wat is openbaar en wat niet?
 
 - **De doc blijft privé.** Het delen van de doc verandert niet.
