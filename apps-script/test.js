@@ -615,7 +615,7 @@ test('appsscript.json: scopes', () => {
   const m = JSON.parse(fs.readFileSync(path.join(__dirname, 'appsscript.json'), 'utf8'));
   assert.ok(m.oauthScopes.includes('https://www.googleapis.com/auth/documents'));
   assert.ok(m.oauthScopes.includes('https://www.googleapis.com/auth/script.scriptapp'));
-  assert.ok(m.oauthScopes.includes('https://www.googleapis.com/auth/drive.readonly'), 'nodig voor de fotomappen');
+  assert.ok(m.oauthScopes.includes('https://www.googleapis.com/auth/drive'), 'nodig voor de fotomappen en sortPhotos');
 });
 
 // ---- Leden ------------------------------------------------------------------
@@ -648,6 +648,29 @@ test('Leden: zonder tabel geen omzetting en geen meldingen; dubbele alias gemeld
   assert.deepStrictEqual(d.events[0].orgs, ['Renée', '?']);
   assert.ok(!d.warnings.some(w => /'\?'/.test(w)));
   assert.strictEqual(G.membersFromGrid([['Organisator', 'Aantal keer']]), null);
+});
+
+// ---- sortPhotos: zuivere delen ---------------------------------------------
+test('mediaDateFromName: iPhone en Android, alleen foto/video/gif', () => {
+  assert.strictEqual(G.mediaDateFromName('00013251-PHOTO-2024-03-30-19-14-19.jpg'), '2024-03-30');
+  assert.strictEqual(G.mediaDateFromName('00000042-VIDEO-2019-02-16-10-00-00.mp4'), '2019-02-16');
+  assert.strictEqual(G.mediaDateFromName('00000043-GIF-2019-02-16-10-00-00.mp4'), '2019-02-16');
+  assert.strictEqual(G.mediaDateFromName('IMG-20221109-WA0012.jpg'), '2022-11-09');
+  assert.strictEqual(G.mediaDateFromName('VID-20221109-WA0003.mp4'), '2022-11-09');
+  assert.strictEqual(G.mediaDateFromName('00022043-STICKER-2026-12-19-12-12-38.webp'), null);
+  assert.strictEqual(G.mediaDateFromName('00001-AUDIO-2019-02-16-10-00-00.opus'), null);
+  assert.strictEqual(G.mediaDateFromName('_chat.txt'), null);
+  assert.strictEqual(G.mediaDateFromName('00013251-PHOTO-2024-02-30-19-14-19.jpg'), null);
+});
+test('sortTargets: venster ±1 dag, dichtstbijzijnde editie wint', () => {
+  const t = plain(G.sortTargets([{ n: 13, date: '2023-12-31' }, { n: 14, date: '2024-01-02' }], 1));
+  assert.strictEqual(t['2023-12-30'], 13);
+  assert.strictEqual(t['2023-12-31'], 13);
+  assert.strictEqual(t['2024-01-01'], 13); // gelijke afstand: eerdere editie
+  assert.strictEqual(t['2024-01-02'], 14);
+  assert.strictEqual(t['2024-01-03'], 14);
+  assert.strictEqual(Object.keys(t).length, 5);
+  assert.deepStrictEqual(plain(G.sortTargets([{ n: 1, date: '2018-11-10' }], 0)), { '2018-11-10': 1 });
 });
 
 console.log('\n' + passed + ' tests geslaagd' + (process.exitCode ? ', er zijn FOUTEN' : ''));

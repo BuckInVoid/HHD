@@ -933,3 +933,154 @@ function installTrigger() {
   PropertiesService.getScriptProperties().deleteProperty('OVERVIEW_HASH');
   return updateOverview();
 }
+
+/* ------------------------------------------------------------------ */
+/* Foto's uit de WhatsApp-export sorteren (eenmalig, handmatig starten) */
+/* ------------------------------------------------------------------ */
+
+/** Map met de (uitgepakte) WhatsApp-export. Overschrijfbaar via Script Property EXPORT_FOLDER_ID. */
+var EXPORT_FOLDER_ID = '1GXs8C6WevwPoEpU8rEteVhxizojInrIW';
+
+/** Aantal dagen voor en na de editiedatum dat een foto of video nog bij die editie hoort. */
+var SORT_WINDOW_DAYS = 1;
+
+/** Na zoveel seconden stopt een run en plant hij zichzelf opnieuw in (Apps Script stopt hard na 6 minuten). */
+var SORT_TIME_BUDGET_SECONDS = 270;
+
+/**
+ * Datum (YYYY-MM-DD) uit een WhatsApp-bestandsnaam, alleen voor foto's en video's. Anders null.
+ * iPhone: "00013251-PHOTO-2024-03-30-19-14-19.jpg", "…-VIDEO-…", "…-GIF-…".
+ * Android: "IMG-20240330-WA0012.jpg", "VID-20240330-WA0003.mp4".
+ * Stickers, spraakberichten, documenten en de chattekst geven null.
+ */
+function mediaDateFromName(name) {
+  var s = String(name || '');
+  var m = /(?:^|-)(?:PHOTO|VIDEO|GIF)-(\d{4})-(\d{2})-(\d{2})(?:-|\.)/i.exec(s);
+  if (!m) m = /^(?:IMG|VID)-(\d{4})(\d{2})(\d{2})-WA\d+/i.exec(s);
+  if (!m) return null;
+  return isoDate_(Number(m[1]), Number(m[2]), Number(m[3]));
+}
+
+/**
+ * {YYYY-MM-DD: editienummer} voor elke dag binnen het venster rond een editie.
+ * Valt een dag in het venster van twee edities, dan wint de dichtstbijzijnde (bij gelijke afstand de eerdere).
+ */
+function sortTargets(events, windowDays) {
+  var w = Math.max(0, Number(windowDays) || 0);
+  var best = {};
+  (events || []).forEach(function (e) {
+    var base = isoToDayNumber_(e.date);
+    for (var d = -w; d <= w; d++) {
+      var iso = new Date((base + d) * 864e5).toISOString().slice(0, 10);
+      var b = best[iso];
+      var dist = Math.abs(d);
+      if (!b || dist < b.dist || (dist === b.dist && e.n < b.n)) best[iso] = { n: e.n, dist: dist };
+    }
+  });
+  var out = {};
+  for (var k in best) out[k] = best[k].n;
+  return out;
+}
+
+function getExportFolderId_() {
+  try {
+    var p = PropertiesService.getScriptProperties().getProperty('EXPORT_FOLDER_ID');
+    if (p && String(p).trim()) return String(p).trim();
+  } catch (e) { /* standaard */ }
+  return EXPORT_FOLDER_ID;
+}
+
+/** Alle mappen onder (en inclusief) de exportmap. */
+function exportFolders_(rootId) {
+  var out = [], queue = [DriveApp.getFolderById(rootId)];
+  while (queue.length) {
+    var f = queue.shift();
+    out.push(f);
+    var it = f.getFolders();
+    while (it.hasNext()) queue.push(it.next());
+  }
+  return out;
+}
+
+/** {editienummer: Folder} uit de fotomap; bij twee mappen voor één editie de oudste. */
+function editionFolders_(rootId) {
+  var best = {};
+  var it = DriveApp.getFolderById(rootId).getFolders();
+  while (it.hasNext()) {
+    var f = it.next();
+    var m = /^\s*editie\s*0*(\d+)(?=\s|$|[·,:\-–—(])/i.exec(f.getName());
+    if (!m || f.isTrashed()) continue;
+    var n = Number(m[1]);
+    if (!best[n] || f.getDateCreated() < best[n].getDateCreated()) best[n] = f;
+  }
+  return best;
+}
+
+/**
+ * Verplaatst foto's en video's uit de exportmap naar de map van de editie op wiens dag (± SORT_WINDOW_DAYS)
+ * ze in de groep zijn gestuurd. De datum komt uit de bestandsnaam, niet uit de bestandsdatum.
+ * Wat niet past, blijft in de export. Veilig om opnieuw te draaien: verplaatste bestanden staan er niet meer.
+ * Duurt het langer dan SORT_TIME_BUDGET_SECONDS, dan plant hij zichzelf over een minuut opnieuw in.
+ */
+function sortPhotos() {
+  var start = Date.now();
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return 'overgeslagen (andere run bezig)';
+  try {
+    ScriptApp.getProjectTriggers().forEach(function (t) {
+      if (t.getHandlerFunction() === 'sortPhotos') ScriptApp.deleteTrigger(t);
+    });
+    var doc;
+    try { doc = DocumentApp.openById(getDocId_()); }
+    catch (err) { throw new Error('Document niet te openen (controleer DOC_ID en autorisatie)'); }
+    var data = extractFromGrids(collectTableGrids_(doc));
+    if (!data.ok) throw new Error(data.error);
+
+    var targets = sortTargets(data.events, SORT_WINDOW_DAYS);
+    var folders = editionFolders_(getPhotosFolderId_());
+    var sources = exportFolders_(getExportFolderId_());
+    var moved = {}, missing = {}, total = 0, done = true;
+
+    var dates = Object.keys(targets).sort();
+    // Verplaatsen tijdens het zoeken kan een zoekpagina laten verschuiven; daarom opnieuw tot een ronde niets meer verplaatst.
+    var before, pass = 0;
+    do {
+    before = total;
+    pass++;
+    for (var i = 0; i < dates.length && done; i++) {
+      var iso = dates[i], n = targets[iso], dest = folders[n];
+      for (var s = 0; s < sources.length && done; s++) {
+        // "title contains" zoekt op woorddelen en geeft ook andere datums terug; de naam wordt daarna exact gecontroleerd.
+        var it = sources[s].searchFiles("title contains '" + iso + "' and trashed = false");
+        while (it.hasNext()) {
+          if ((Date.now() - start) / 1000 > SORT_TIME_BUDGET_SECONDS) { done = false; break; }
+          var file = it.next();
+          if (mediaDateFromName(file.getName()) !== iso) continue;
+          if (!dest) { if (pass === 1) missing[n] = (missing[n] || 0) + 1; continue; }
+          file.moveTo(dest);
+          moved[n] = (moved[n] || 0) + 1;
+          total++;
+        }
+      }
+    }
+    } while (done && total > before);
+
+    var lines = Object.keys(moved).sort(function (a, b) { return a - b; })
+      .map(function (k) { return 'Editie ' + k + ': ' + moved[k]; });
+    Object.keys(missing).forEach(function (k) {
+      lines.push('Editie ' + k + ': ' + missing[k] + ' bestanden gevonden, maar geen map "Editie ' + k + '" in de fotomap');
+    });
+    if (!done) {
+      ScriptApp.newTrigger('sortPhotos').timeBased().after(60 * 1000).create();
+      lines.push('Nog niet klaar: gaat over een minuut vanzelf verder.');
+    } else {
+      lines.push('Klaar.');
+    }
+    var summary = total + ' bestanden verplaatst. ' + lines.join(' | ');
+    console.log(summary);
+    if (total) refreshPhotoLinks_();
+    return summary;
+  } finally {
+    lock.releaseLock();
+  }
+}
