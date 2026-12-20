@@ -137,49 +137,63 @@ header p{margin:8px 0 0;max-width:60ch}
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
 .fbtn{border:1px solid var(--line);background:transparent;border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer}
 .fbtn[aria-pressed="true"]{background:var(--accent);color:var(--card);border-color:var(--accent)}
-/* Mobiel: compacte tabel (nummer links, datum bovenaan, uitjes vet, organisatoren cursief). Breed (container ≥680px): tabel met kolommen. */
+/* Mobiel (container <680px): dezelfde tabel, uitgezoomd. Kolommen: # | datum | organisatoren | overdag + 's avonds onder elkaar | soort als icoon.
+   Breed (≥680px): tabel met zes kolommen. */
 .listcard{container-type:inline-size}
 #list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 #list>li{position:relative}
-.ev{display:grid;grid-template-columns:44px minmax(0,1fr) auto;column-gap:10px;row-gap:1px;align-items:baseline;padding:8px 10px 8px 9px;border-left:3px solid var(--c);border-bottom:1px solid var(--line);font-size:14px;line-height:1.35}
+.ev,#list .hdr{display:grid;grid-template-columns:20px 42px minmax(60px,.8fr) minmax(0,1.7fr) 16px;column-gap:8px;align-items:baseline;padding:7px 8px 7px 6px;font-size:12px;line-height:1.3}
+.ev{border-left:3px solid var(--c);border-bottom:1px solid var(--line)}
 #list>li:last-child .ev{border-bottom:0}
 .ev.alt{background:color-mix(in srgb,var(--ink) 2.5%,var(--card))}
 .ev>*{min-width:0;overflow-wrap:break-word;hyphens:auto}
-.ev .n{grid-area:1/1;font:700 15px var(--display);white-space:nowrap}
+.ev .n{grid-area:1/1/3/2;font-weight:700;color:var(--muted);white-space:nowrap}
 .ev .n .w{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .ev .ph{display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px;vertical-align:middle;margin:-5px -5px -5px 1px;color:var(--accent);border-radius:4px}
 .ev .ph:hover{color:var(--ink)}
-.ev .d{grid-area:1/2;font-size:12px;color:var(--muted)}
-.ev .t{grid-column:3;grid-row:1;justify-self:end;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--c) 14%,transparent);color:color-mix(in srgb,var(--c) 60%,var(--ink));white-space:nowrap}
-.ev .f,.ev .who{grid-column:2}
-.ev .f{order:1;font-weight:600}
-.ev .who{order:2;font-style:italic;color:var(--muted);font-size:13px}
+.ev .d{grid-area:1/2/3/3;white-space:nowrap}
+.ev .d .y{display:none}
+.ev.next .d{white-space:normal}
+.ev .who{grid-area:1/3/3/4;font-style:italic}
+.ev .f{grid-column:4;font-weight:600}
+.ev .t{grid-area:1/5/3/6;justify-self:center;align-self:start;margin-top:1px;color:color-mix(in srgb,var(--c) 75%,var(--ink));white-space:nowrap}
+.ev .t .tx{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ev .t .ti{width:14px;height:14px;margin:0}
 .ev .f .l{color:var(--muted);margin-right:2px}
 .ev .f.empty{display:none}
 .ev .none{color:var(--muted);opacity:.6;font-weight:400}
-.ev .av .l{position:static;width:auto;height:auto;clip-path:none;font-size:12px;font-weight:400;color:var(--muted)}
+.ev .av .l{position:static;width:auto;height:auto;clip-path:none;font-size:0}
+.ev .av .l::before{content:"avond ";font-size:11px;font-weight:400;color:var(--muted)}
 .sr,.ev .l{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .ev.next{--c:var(--accent);font-style:italic;background:color-mix(in srgb,var(--accent) 6%,var(--card))}
 .ev.next .n,.ev.next .t{font-style:normal}
-.ev.next .d{white-space:normal}
-#list .hdr{display:none}
+#list .hdr{background:color-mix(in srgb,var(--ink) 4%,var(--card));border-bottom:1px solid var(--line);font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;border-left:3px solid transparent}
+#list .hdr .h-av,#list .hdr .h-t{display:none}
+#list .hdr .h-org,#list .hdr .h-dag{font-size:0}
+#list .hdr .h-org::before{content:"Door";font-size:10px}
+#list .hdr .h-dag::before{content:"Wat we deden";font-size:10px}
 .gap{display:none}
 .yr h3{margin:0;padding:6px 12px 5px;font:700 13px var(--display);letter-spacing:.04em;color:color-mix(in srgb,var(--accent) 60%,var(--ink));background:color-mix(in srgb,var(--accent) 8%,var(--card));border-bottom:1px solid var(--line)}
-.ini{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;margin-right:5px;color:#fff;font:700 10px/1 var(--body);font-style:normal;vertical-align:1px;flex:none}
-.who .p{display:inline-block;max-width:100%;margin-right:8px;overflow-wrap:anywhere}
+.ini{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;flex:none}
 .ti{flex:none;vertical-align:-1px;margin-right:4px}
 .fbtn .ti{margin-right:5px}
 @container (min-width:680px){
-.ev,#list .hdr{display:grid;grid-template-columns:50px 92px minmax(130px,.9fr) 1.1fr 1.1fr minmax(64px,auto);gap:0 12px;align-items:baseline;padding:9px 12px 9px 10px}
-#list .hdr{background:color-mix(in srgb,var(--ink) 4%,var(--card));border-bottom:1px solid var(--line);font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;border-left:3px solid transparent;padding-top:8px;padding-bottom:8px}
+.ev,#list .hdr{grid-template-columns:50px 92px minmax(110px,.75fr) 1fr 1fr 96px;gap:0 12px;padding:9px 12px 9px 10px;font-size:14px;line-height:1.5}
+#list .hdr .h-av,#list .hdr .h-t{display:block}
+#list .hdr .h-org,#list .hdr .h-dag{font-size:inherit}
+#list .hdr .h-org::before,#list .hdr .h-dag::before{content:none}
+#list .hdr{font-size:11px;letter-spacing:.05em;padding-top:8px;padding-bottom:8px}
 .ev:hover,.ev.alt:hover{background:color-mix(in srgb,var(--c) 8%,var(--card))}
 .ev>*,.ev .n,.ev .d,.ev .t,.ev .f,.ev .who{grid-area:auto;order:0;align-self:baseline}
 .ev .n{font-size:14px;font-weight:700;color:var(--muted)}
 .ev .d{font-size:14px;color:var(--ink)}
 .ev .who{font-size:14px;color:var(--ink)}
-.ev .t{justify-self:start;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:1px 9px;font-size:12px}
+.ev .t{justify-self:start;align-self:baseline;margin:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:1px 9px;font-size:12px;font-weight:600;border-radius:999px;background:color-mix(in srgb,var(--c) 14%,transparent);color:color-mix(in srgb,var(--c) 60%,var(--ink))}
+.ev .t .tx{position:static;width:auto;height:auto;clip-path:none}
+.ev .t .ti{width:12px;height:12px;margin-right:4px}
 .ev .f.empty{display:block}
 .ev .av .l{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.ev .d .y{display:inline}
 .ev .d{white-space:nowrap}
 .ev .wide{grid-column:4/6}
 }
@@ -205,6 +219,7 @@ header p{margin:8px 0 0;max-width:60ch}
 #timeline text{font:500 12px var(--body);fill:var(--muted)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:baseline}
+.dot.ico{display:inline-grid;place-items:center;width:16px;height:16px;vertical-align:-3px}
 </style>
 <section class="card" id="hcard">
   <h2>Tijdlijn</h2>
@@ -325,16 +340,18 @@ const TI={Sportief:["M6 1a5 5 0 1 0 0 10A5 5 0 1 0 6 1z","M1.6 4.2c2.6 1.2 6.2 1
 Uitje:["M6 11s4-3.6 4-6.6a4 4 0 0 0-8 0C2 7.4 6 11 6 11z","M6 3.2a1.3 1.3 0 1 0 0 2.6a1.3 1.3 0 1 0 0-2.6z"],
 Feest:["M6 1l1.4 3.1 3.4.4-2.5 2.3.7 3.3L6 8.4 3 10.1l.7-3.3-2.5-2.3 3.4-.4z"],
 Creatief:["M8.6 1.4l2 2L4 10H2V8z","M7.2 2.8l2 2"],
+Gepland:["M2 3h8v7.5H2z","M2 5.5h8","M4.2 1.5v2.4","M7.8 1.5v2.4"],
 Mix:["M1 3.5h2.2l4.6 5H11","M1 8.5h2.2l1.4-1.5","M6.4 5l1.4-1.5H11","M9.4 2l1.6 1.5-1.6 1.5","M9.4 7l1.6 1.5-1.6 1.5"]};
+const iconG=(t,cx,cy,sz)=>{const g=svg("g",{transform:`translate(${cx-sz/2} ${cy-sz/2}) scale(${sz/12})`,fill:"none",stroke:"#fff","stroke-width":1.6,"stroke-linecap":"round","stroke-linejoin":"round","pointer-events":"none","aria-hidden":"true"});(TI[t]||[]).forEach(d=>g.append(svg("path",{d})));return g};
 const typeIcon=t=>{const s=svg("svg",{viewBox:"0 0 12 12",width:12,height:12,class:"ti","aria-hidden":"true",fill:"none",stroke:"currentColor","stroke-width":1.4,"stroke-linecap":"round","stroke-linejoin":"round"});(TI[t]||[]).forEach(d=>s.append(svg("path",{d})));return s};
-// Vaste kleur per lid (afgeleid van de naam, dus stabiel), met de eerste letter.
+// Vaste kleur per lid: een klein stipje in "Wie organiseerde wanneer".
 const AV=["#0f766e","#1d4ed8","#b45309","#be185d","#6d28d9","#15803d","#c2410c","#0e7490","#4d7c0f","#9f1239","#4338ca","#a16207","#86198f","#475569","#0369a1","#7c2d12","#5b21b6","#3f6212"];
 // Kleur op volgorde van eerste keer organiseren: zo min mogelijk dubbele kleuren, en een nieuw lid verschuift niemand.
 let AVMAP=new Map();
 const avReset=()=>{AVMAP=new Map();[...EV].sort((a,b)=>a.d-b.d||a.n-b.n).flatMap(e=>e.orgs).concat(PLANNED.flatMap(p=>p.orgs)).forEach(o=>{if(!AVMAP.has(o))AVMAP.set(o,AV[AVMAP.size%AV.length])})};
 const avColor=n=>AVMAP.get(n)||AV[[...n].reduce((h,c)=>(h*31+c.codePointAt(0))>>>0,0)%AV.length];
-const avatar=n=>el("span",{class:"ini",style:`background:${avColor(n)}`,"aria-hidden":"true"},([...n][0]||"").toUpperCase());
-const people=(orgs,empty)=>orgs.length?orgs.flatMap((o,i)=>[...(i?[el("span",{class:"sr"}," + ")]:[]),el("span",{class:"p"},avatar(o),o)]):[empty];
+const avatar=n=>el("span",{class:"ini",style:`background:${avColor(n)}`,"aria-hidden":"true"});
+const people=(orgs,empty)=>orgs.length?[orgs.join(" + ")]:[empty];
 const MND=["jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"];
 const MAAND=["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"];
 const DAG=["zondag","maandag","dinsdag","woensdag","donderdag","vrijdag","zaterdag"];
@@ -370,15 +387,18 @@ let EV=[],byOrg=new Map(),maxGap=null;
 const state={type:null,org:null};
 
 function drawTimeline(){const s=$("timeline");s.replaceChildren();if(!EV.length)return;
-const W=Math.max(280,s.clientWidth||s.parentNode.clientWidth||600),small=W<560,r=small?6:9,pad=small?10:30,last=EV[EV.length-1];
+const W=Math.max(280,s.clientWidth||s.parentNode.clientWidth||600),small=W<560,r=small?7:10,pad=small?10:30,last=EV[EV.length-1];
 s.setAttribute("viewBox",`0 0 ${W} 120`);
 const y0=Math.min(...EV.map(e=>e.d.getUTCFullYear())),y1=Math.max(...EV.map(e=>e.d.getUTCFullYear()))+1,t0=Date.UTC(y0,0,1),t1=Date.UTC(y1,0,1),x=d=>pad+(d-t0)/(t1-t0)*(W-2*pad);
 s.append(svg("line",{x1:pad,x2:W-pad,y1:70,y2:70,stroke:"var(--line)","stroke-width":2}));
-for(let y=y0;y<=y1;y++){const px=x(Date.UTC(y,0,1));s.append(svg("line",{x1:px,x2:px,y1:62,y2:78,stroke:"var(--line)","stroke-width":2}));if(y<y1)s.append(svg("text",{x:px+(x(Date.UTC(y+1,0,1))-px)/2,y:104,"text-anchor":"middle"},small?"'"+String(y).slice(2):y))}
+for(let y=y0;y<=y1;y++){const px=x(Date.UTC(y,0,1));s.append(svg("line",{x1:px,x2:px,y1:62,y2:78,stroke:"var(--line)","stroke-width":2}));if(y<y1)s.append(svg("text",{x:px+(x(Date.UTC(y+1,0,1))-px)/2,y:114,"text-anchor":"middle"},small?"'"+String(y).slice(2):y))}
 if(maxGap&&maxGap.d>0){const xa=x(maxGap.a.d),xb=x(maxGap.b.d);
-s.append(svg("path",{d:`M${xa+r+3} 40 H${xb-r-3}`,stroke:"var(--muted)","stroke-width":1.5,"stroke-dasharray":"4 4",fill:"none"}));
-s.append(svg("text",{x:(xa+xb)/2,y:30,"text-anchor":"middle"},small?`${maxGap.d} dagen`:`${maxGap.d} dagen pauze`))}
-EV.forEach(e=>{const c=svg("circle",{cx:x(e.d),cy:70,r,fill:TC[e.tk],stroke:"var(--card)","stroke-width":2});c.append(svg("title",{},`Editie ${e.n} · ${fmt(e.d)} · ${e.orgs.join(", ")}`));s.append(c)})}
+s.append(svg("path",{d:`M${xa+r+3} 30 H${xb-r-3}`,stroke:"var(--muted)","stroke-width":1.5,"stroke-dasharray":"4 4",fill:"none"}));
+s.append(svg("text",{x:(xa+xb)/2,y:20,"text-anchor":"middle"},small?`${maxGap.d} dagen`:`${maxGap.d} dagen pauze`))}
+const lanes=[70,50,90],lastX=[-1e9,-1e9,-1e9];
+EV.forEach(e=>{const px=x(e.d);let L=lanes.findIndex((_,i)=>px-lastX[i]>=2*r+1);if(L<0)L=0;lastX[L]=px;const cy=lanes[L];
+if(L)s.append(svg("line",{x1:px,x2:px,y1:70,y2:cy,stroke:"var(--line)","stroke-width":1.5}));
+const g=svg("g",{}),c=svg("circle",{cx:px,cy,r,fill:TC[e.tk],stroke:"var(--card)","stroke-width":2});g.append(c,iconG(e.tk,px,cy,r*1.1),svg("title",{},`Editie ${e.n} · ${fmt(e.d)} · ${e.type} · ${e.orgs.join(", ")}`));s.append(g)})}
 
 // Verticale tijdlijn (alleen zichtbaar op brede schermen): jaren van boven naar onder, stip per editie met nummer,
 // geplande edities met bekende datum als open stip, een streepje voor vandaag. Klik op een stip = naar die rij in de tabel.
@@ -399,8 +419,8 @@ s.append(svg("text",{x:gx+4,y:(ya+yb)/2-2},`${maxGap.d}`));s.append(svg("text",{
 {const ty=y(today);s.append(svg("line",{x1:cx-12,x2:cx+12,y1:ty,y2:ty,stroke:"var(--accent)","stroke-width":2}));s.append(svg("text",{x:cx-16,y:ty+4,"text-anchor":"end",style:"fill:var(--accent);font-weight:600;font-size:10px"},"nu"))}
 plan.forEach(({p,w})=>{const g=svg("g",{});g.append(svg("circle",{cx,cy:y(+w.d),r:6,fill:"var(--card)",stroke:"var(--accent)","stroke-width":2,"stroke-dasharray":"3 2"}),svg("title",{},`Editie ${p.n} (gepland) · ${p.when} · ${p.orgs.join(" + ")}`),svg("text",{x:cx+12,y:y(+w.d)+4},String(p.n)));s.append(g)});
 let lastY=-99;EV.forEach(e=>{const py=y(+e.d),g=svg("g",{class:"ed",tabindex:"0",role:"button","aria-label":`Editie ${e.n}, ${fmt(e.d)}, ${e.orgs.join(" + ")}. Toon in de lijst.`});
-g.append(svg("circle",{cx,cy:py,r:6,fill:TC[e.tk],stroke:"var(--card)","stroke-width":2}),svg("title",{},`Editie ${e.n} · ${fmt(e.d)} · ${e.orgs.join(" + ")}`));
-if(py-lastY>=11){g.append(svg("text",{x:cx+12,y:py+4},String(e.n)));lastY=py}
+g.append(svg("circle",{cx,cy:py,r:8,fill:TC[e.tk],stroke:"var(--card)","stroke-width":2}),iconG(e.tk,cx,py,9),svg("title",{},`Editie ${e.n} · ${fmt(e.d)} · ${e.type} · ${e.orgs.join(" + ")}`));
+if(py-lastY>=11){g.append(svg("text",{x:cx+14,y:py+4},String(e.n)));lastY=py}
 const go=()=>showRow(e.n);g.addEventListener("click",go);g.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();go()}});s.append(g)})}
 function showRow(n){if(state.type||state.org){state.type=null;state.org=null;renderList()}
 const r=$(`ed-${n}`);if(!r)return;r.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"center"});
@@ -413,20 +433,20 @@ let PLANNED=[];
 const photoLink=e=>{const a=el("a",{class:"ph",href:e.photos,target:"_blank",rel:"noopener noreferrer",title:`Foto's van editie ${e.n} (alleen voor de groep)`,"aria-label":`Foto's van editie ${e.n}, opent Google Drive`});
 const s=svg("svg",{viewBox:"0 0 24 24",width:15,height:15,"aria-hidden":"true"});s.append(svg("path",{d:"M4 7h3l2-2.5h6L17 7h3a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 20 20H4a1.5 1.5 0 0 1-1.5-1.5v-10A1.5 1.5 0 0 1 4 7Z",fill:"none",stroke:"currentColor","stroke-width":1.8,"stroke-linejoin":"round"}),svg("circle",{cx:12,cy:13.2,r:3.6,fill:"none",stroke:"currentColor","stroke-width":1.8}));a.append(s);return a};
 function renderList(){const N=EV.length,rows=EV.filter(e=>(!state.type||e.tk===state.type)&&(!state.org||e.orgs.includes(state.org))).sort((a,b)=>a.d-b.d||a.n-b.n);
-const items=[el("li",{class:"hdr","aria-hidden":"true"},el("span",{},"#"),el("span",{},"Datum"),el("span",{},"Organisatoren"),el("span",{},"Overdag"),el("span",{},"\u2019s Avonds"),el("span",{},"Soort"))],plain=!state.type&&!state.org;
+const items=[el("li",{class:"hdr","aria-hidden":"true"},el("span",{},"#"),el("span",{},"Datum"),el("span",{class:"h-org"},"Organisatoren"),el("span",{class:"h-dag"},"Overdag"),el("span",{class:"h-av"},"\u2019s Avonds"),el("span",{class:"h-t"},"Soort"))],plain=!state.type&&!state.org;
 const field=(label,t,x)=>el("div",{class:"f"+(t?"":" empty")+(x?" "+x:"")},el("span",{class:"l"},label+": "),t?el("span",{},t):el("span",{class:"none"},el("span",{"aria-hidden":"true"},"\u2013"),el("span",{class:"sr"},"niet genoteerd")));
 rows.forEach((e,i)=>{const prev=rows[i-1];
 if(!prev||prev.d.getUTCFullYear()!==e.d.getUTCFullYear())items.push(el("li",{class:"yr"},el("h3",{},String(e.d.getUTCFullYear()))));
 if(plain&&prev){const g=days(prev.d,e.d),isMax=maxGap&&maxGap.b===e;
 items.push(el("li",{class:"gap"+(isMax?" max":""),"aria-hidden":"true"},isMax?`\u2193 ${g} dagen pauze, de langste`:`\u2193 ${g} dagen later`))}
 items.push(el("li",{},el("article",{class:"ev"+(i%2?"":" alt"),id:`ed-${e.n}`,style:`--c:${TC[e.tk]}`},
-el("span",{class:"n"},el("span",{class:"w"},"Editie "),String(e.n),...(e.photos?[photoLink(e)]:[])),el("time",{class:"d",dateTime:e.d.toISOString().slice(0,10)},fmt(e.d)),
-el("div",{class:"who"},el("span",{class:"l"},"Organisatoren: "),...people(e.orgs,el("span",{class:"none"},el("span",{"aria-hidden":"true"},"\u2013"),el("span",{class:"sr"},"niet genoteerd")))),field("Overdag",e.dag),field("\u2019s Avonds",e.avond,"av"),el("span",{class:"t",title:e.type},typeIcon(e.tk),e.type))))});
+el("span",{class:"n"},el("span",{class:"w"},"Editie "),String(e.n),...(e.photos?[photoLink(e)]:[])),el("time",{class:"d",dateTime:e.d.toISOString().slice(0,10)},`${e.d.getUTCDate()} ${MND[e.d.getUTCMonth()]}`,el("span",{class:"y"},` ${e.d.getUTCFullYear()}`)),
+el("div",{class:"who"},el("span",{class:"l"},"Organisatoren: "),...people(e.orgs,el("span",{class:"none"},el("span",{"aria-hidden":"true"},"\u2013"),el("span",{class:"sr"},"niet genoteerd")))),field("Overdag",e.dag),field("\u2019s Avonds",e.avond,"av"),el("span",{class:"t",title:e.type},typeIcon(e.tk),el("span",{class:"tx"},e.type)))))});
 const plan=state.type?[]:PLANNED.filter(p=>!state.org||p.orgs.includes(state.org));
 if(plan.length)items.push(el("li",{class:"yr next"},el("h3",{},"Gepland")));
 plan.forEach(p=>items.push(el("li",{},el("article",{class:"ev next"},
 el("span",{class:"n"},el("span",{class:"w"},"Editie "),String(p.n)),el("span",{class:"d"},p.when||"Datum nog niet bekend"),
-el("div",{class:"who"},el("span",{class:"l"},"Organisatoren: "),...people(p.orgs,"Nog niet bekend")),field("Thema",p.thema,"wide"),el("span",{class:"t",title:p.status||"Gepland"},p.status||"Gepland")))));
+el("div",{class:"who"},el("span",{class:"l"},"Organisatoren: "),...people(p.orgs,"Nog niet bekend")),field("Thema",p.thema,"wide"),el("span",{class:"t",title:p.status||"Gepland"},typeIcon("Gepland"),el("span",{class:"tx"},p.status||"Gepland"))))));
 $("list").replaceChildren(...items);
 $("ph-note").hidden=!EV.some(e=>e.photos);
 $("count").textContent=`${rows.length} van ${N} edities`+(state.org?` · organisator: ${state.org}`:"")+(state.type?` · soort: ${state.type}`:"");
@@ -466,7 +486,7 @@ setInterval(renderHero,6e5); // aftelling klopt ook als de pagina lang openstaat
 // Eenmalig: soortfilters, legenda, resize en export (gebruiken altijd de actuele gegevens).
 (()=>{const f=$("filters");[["Alles",""],...TYPES.map(([t])=>[t,t])].forEach(([l,t])=>f.append(el("button",{class:"fbtn",type:"button","data-type":t,onclick(){state.type=t||null;renderList()}},...(t?[typeIcon(t)]:[]),l)));
 f.append(el("button",{class:"fbtn",type:"button",id:"clear-org",onclick(){state.org=null;renderList()}},"Organisatorfilter wissen"));
-TYPES.forEach(([t])=>["legend","legend2"].forEach(id=>$(id).append(el("span",{},el("i",{class:"dot",style:`background:${TC[t]}`}),t))))})();
+TYPES.forEach(([t])=>["legend","legend2"].forEach(id=>$(id).append(el("span",{},el("i",{class:"dot ico",style:`background:${TC[t]}`},(()=>{const v=svg("svg",{viewBox:"0 0 12 12",width:10,height:10,"aria-hidden":"true"});v.append(iconG(t,6,6,12));return v})()),t))))})();
 addEventListener("resize",()=>{drawTimeline();drawVTimeline()});
 addEventListener("claude:export",e=>e.detail.setRows("#list",EV.map(x=>({"#":String(x.n),Datum:fmt(x.d),Organisatoren:x.orgs.join(", "),Overdag:x.dag,"'s Avonds":x.avond,Soort:x.type}))));
 
