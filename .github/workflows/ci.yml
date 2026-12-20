@@ -1,0 +1,62 @@
+# CI/CD voor het HHD-dashboard.
+# - Bij elke pull request en elke push naar main: alle controles (Apps Script-tests + dashboard in een echte browser).
+# - Na een geslaagde push naar main: automatisch live zetten door gh-pages gelijk te trekken met main.
+#   Lukt dat niet als fast-forward (iemand heeft gh-pages los aangepast), dan faalt de stap zichtbaar en blijft de site zoals hij was.
+name: Controles en publiceren
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Controles
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Apps Script-tests
+        run: node apps-script/test.js
+      - name: Playwright installeren
+        run: |
+          npm install --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps chromium
+      - name: Dashboard-tests
+        run: node tests/dashboard.test.js
+
+  deploy:
+    name: Live zetten (gh-pages)
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: deploy-gh-pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gh-pages fast-forwarden naar main
+        run: |
+          git fetch origin gh-pages
+          if ! git merge-base --is-ancestor origin/gh-pages "$GITHUB_SHA"; then
+            echo "::error::gh-pages bevat commits die niet in main staan; niet automatisch overschreven."
+            exit 1
+          fi
+          git push origin "$GITHUB_SHA:refs/heads/gh-pages"
+          echo "Live gezet: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"

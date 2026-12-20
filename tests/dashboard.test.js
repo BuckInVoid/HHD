@@ -1,0 +1,153 @@
+// Controles voor het dashboard (index.html). Uitvoeren: node tests/dashboard.test.js
+// Draait de pagina in een echte browser (Playwright/Chromium) met nagebootste antwoorden van het Apps Script,
+// zodat de test niet afhangt van de echte Google Doc.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+const { chromium } = require('playwright');
+
+const FILE = path.join(__dirname, '..', 'index.html');
+const URL = 'file://' + FILE;
+const html = fs.readFileSync(FILE, 'utf8');
+const results = [];
+let failed = 0;
+
+async function test(name, fn) {
+  try { await fn(); results.push('ok   ' + name); }
+  catch (e) { failed++; results.push('FOUT ' + name + '\n     ' + String(e && e.message || e).split('\n').join('\n     ')); }
+}
+
+// Een nep-antwoord van het Apps Script in het afgesproken formaat (version 1).
+function live(events, planned) {
+  return JSON.stringify({ ok: true, version: 1, events, planned, warnings: [], docModified: '2026-12-20T10:00:00Z' });
+}
+const EV = [
+  { n: 1, date: '2018-11-10', orgs: ['Youp', 'Renée'], dag: 'Airsoften', avond: 'Eten', type: 'Sportief' },
+  { n: 2, date: '2019-02-16', orgs: ['Dick', 'Rach'], dag: '', avond: 'Feestje', type: 'Feest' },
+  { n: 3, date: '2019-04-21', orgs: ['Anne', 'Deann'], dag: 'Klimpark', avond: '', type: 'Uitje' }
+];
+
+async function open(browser, { width = 1440, height = 900, scheme = 'light', reply } = {}) {
+  const page = await browser.newPage({ viewport: { width, height }, colorScheme: scheme });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  // Lettertypen van Google zijn niet nodig voor de test.
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  await page.route(/script\.google\.com/, r => reply ? reply(r) : r.abort());
+  await page.goto(URL);
+  await page.waitForTimeout(reply ? 1200 : 600);
+  return { page, errors };
+}
+
+(async () => {
+  // ---- Statische controles op de broncode ---------------------------------
+  await test('DATA_URL wijst naar een Apps Script web-app (/exec)', () => {
+    const m = html.match(/const DATA_URL="([^"]*)"/);
+    assert(m, 'DATA_URL niet gevonden');
+    assert(/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(m[1]), 'onverwachte DATA_URL: ' + m[1]);
+  });
+  await test('geen innerHTML/outerHTML/insertAdjacentHTML/document.write (tekst uit de doc alleen via textContent)', () => {
+    const bad = html.match(/\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML|document\.write\(/g);
+    assert(!bad, 'gevonden: ' + (bad || []).join(', '));
+  });
+  await test('niemand doorgestreept of als vertrokken gemarkeerd', () => {
+    assert(!/line-through/.test(html), 'line-through gevonden');
+    assert(!/class="gone"|\.gone\b|\bGONE\b/.test(html), 'gone-markering gevonden');
+  });
+  await test('link-preview: og:image bestaat in de repo', () => {
+    const m = html.match(/property="og:image" content="[^"]*\/([^"/]+)"/);
+    assert(m, 'og:image ontbreekt');
+    assert(fs.existsSync(path.join(__dirname, '..', m[1])), m[1] + ' ontbreekt');
+  });
+
+  const browser = await chromium.launch();
+  try {
+    // ---- Zonder live gegevens: de ingebakken stand -----------------------
+    await test('laatst bekende stand: laadt zonder fouten, alle edities, hero en tegels', async () => {
+      const { page, errors } = await open(browser);
+      assert.deepStrictEqual(errors, []);
+      const r = await page.evaluate(() => ({
+        rows: document.querySelectorAll('#list .ev:not(.next)').length,
+        tiles: document.getElementById('t-ed').textContent,
+        status: document.getElementById('h-status').textContent
+      }));
+      const n = (html.match(/^\[\d+,"\d{4}-\d{2}-\d{2}"/gm) || []).length;
+      assert(n > 0, 'geen edities in FALLBACK gevonden');
+      assert.strictEqual(r.rows, n, 'aantal rijen');
+      assert.strictEqual(r.tiles, String(n), 'tegel edities');
+      assert(/niet bereikbaar/.test(r.status), 'status: ' + r.status);
+      await page.close();
+    });
+
+    // ---- Met nagebootste live gegevens -----------------------------------
+    await test('live gegevens worden getoond en vervangen de ingebakken stand', async () => {
+      const { page, errors } = await open(browser, { reply: r => r.fulfill({ contentType: 'application/json', body: live(EV, [{ n: 4, when: '22 mei 2099', orgs: ['Bas'], thema: 'Test', status: 'Gepland' }]) }) });
+      assert.deepStrictEqual(errors, []);
+      const r = await page.evaluate(() => ({
+        rows: document.querySelectorAll('#list .ev:not(.next)').length,
+        planned: document.querySelectorAll('#list .ev.next').length,
+        status: document.getElementById('h-status').textContent,
+        hero: document.getElementById('hero').hidden
+      }));
+      assert.strictEqual(r.rows, 3);
+      assert.strictEqual(r.planned, 1);
+      assert(/^Live/.test(r.status), 'status: ' + r.status);
+      assert.strictEqual(r.hero, false, 'hero hoort zichtbaar te zijn');
+      await page.close();
+    });
+
+    await test('tekst uit de doc wordt nooit als code uitgevoerd', async () => {
+      const evil = '<img src=x onerror="window.__xss=1">';
+      const ev = [{ ...EV[0], orgs: [evil, 'Anne'], dag: evil, avond: '<script>window.__xss=2</script>' }, EV[1], EV[2]];
+      const { page, errors } = await open(browser, { reply: r => r.fulfill({ contentType: 'application/json', body: live(ev, [{ n: 4, when: evil, orgs: [evil], thema: evil, status: evil }]) }) });
+      assert.deepStrictEqual(errors, []);
+      const r = await page.evaluate(() => ({ xss: window.__xss, imgs: document.querySelectorAll('main img').length, text: document.body.innerText.includes('<img src=x') }));
+      assert.strictEqual(r.xss, undefined, 'code uitgevoerd');
+      assert.strictEqual(r.imgs, 0, 'img-element aangemaakt');
+      assert(r.text, 'tekst hoort letterlijk zichtbaar te zijn');
+      await page.close();
+    });
+
+    await test('fout van het script: terugval op de laatst bekende stand', async () => {
+      const { page, errors } = await open(browser, { reply: r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'test' }) }) });
+      assert.deepStrictEqual(errors, []);
+      const status = await page.textContent('#h-status');
+      assert(/niet bereikbaar/.test(status), 'status: ' + status);
+      await page.close();
+    });
+
+    await test('geen geplande edities: hero verborgen', async () => {
+      const { page } = await open(browser, { reply: r => r.fulfill({ contentType: 'application/json', body: live(EV, []) }) });
+      const shown = await page.evaluate(() => getComputedStyle(document.getElementById('hero')).display !== 'none');
+      assert.strictEqual(shown, false);
+      await page.close();
+    });
+
+    await test('filter op soort toont alleen die soort', async () => {
+      const { page } = await open(browser);
+      await page.click('[data-type="Feest"]');
+      const types = await page.$$eval('#list .ev:not(.next) .t', els => els.map(e => e.textContent));
+      assert(types.length > 0, 'geen rijen');
+      assert(types.every(t => t === 'Feest'), 'gevonden: ' + types.join(', '));
+      await page.close();
+    });
+
+    // ---- Opmaak op verschillende schermen ---------------------------------
+    for (const [w, scheme] of [[360, 'light'], [390, 'dark'], [800, 'light'], [1280, 'light'], [1440, 'dark'], [1920, 'light']]) {
+      await test(`geen horizontale scroll en geen fouten op ${w}px (${scheme})`, async () => {
+        const { page, errors } = await open(browser, { width: w, scheme });
+        assert.deepStrictEqual(errors, []);
+        const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+        assert(over <= 0, `${over}px te breed`);
+        await page.close();
+      });
+    }
+  } finally {
+    await browser.close();
+  }
+
+  console.log(results.join('\n'));
+  console.log(failed ? `\n${failed} test(s) mislukt` : `\n${results.length} tests geslaagd`);
+  process.exit(failed ? 1 : 0);
+})();
