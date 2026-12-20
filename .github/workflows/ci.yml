@@ -1,7 +1,7 @@
 # CI/CD voor het HHD-dashboard.
 # - Bij elke pull request en elke push naar main: alle controles (Apps Script-tests + dashboard in een echte browser).
-# - Na een geslaagde push naar main: automatisch live zetten door gh-pages gelijk te trekken met main.
-#   Lukt dat niet als fast-forward (iemand heeft gh-pages los aangepast), dan faalt de stap zichtbaar en blijft de site zoals hij was.
+# - Na geslaagde controles op main: automatisch live zetten via GitHub Pages ("Build and deployment" → Source: GitHub Actions).
+#   Handmatig opnieuw live zetten: Actions → "Controles en publiceren" → Run workflow (op main).
 name: Controles en publiceren
 
 on:
@@ -12,7 +12,7 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -31,32 +31,35 @@ jobs:
         run: node apps-script/test.js
       - name: Playwright installeren
         run: |
-          npm install --no-save --no-package-lock playwright@1
+          npm install --no-save --no-package-lock playwright@1.63.0
           npx playwright install --with-deps chromium
       - name: Dashboard-tests
         run: node tests/dashboard.test.js
 
   deploy:
-    name: Live zetten (gh-pages)
+    name: Live zetten
     needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
-      contents: write
+      pages: write
+      id-token: write
     concurrency:
-      group: deploy-gh-pages
+      group: pages
       cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: gh-pages fast-forwarden naar main
+      - name: Alleen de site-bestanden verzamelen
         run: |
-          git fetch origin gh-pages
-          if ! git merge-base --is-ancestor origin/gh-pages "$GITHUB_SHA"; then
-            echo "::error::gh-pages bevat commits die niet in main staan; niet automatisch overschreven."
-            exit 1
-          fi
-          git push origin "$GITHUB_SHA:refs/heads/gh-pages"
-          echo "Live gezet: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          mkdir _site
+          cp index.html og.jpg robots.txt .nojekyll _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

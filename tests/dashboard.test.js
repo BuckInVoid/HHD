@@ -36,7 +36,8 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
   await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
   await page.route(/script\.google\.com/, r => reply ? reply(r) : r.abort());
   await page.goto(URL);
-  await page.waitForTimeout(reply ? 1200 : 600);
+  // Wachten tot de pagina klaar is met ophalen: status toont live of de terugval.
+  await page.waitForFunction(() => /^Live|niet bereikbaar/.test(document.getElementById('h-status').textContent), null, { timeout: 15000 });
   return { page, errors };
 }
 
@@ -138,10 +139,15 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       const r = await page.evaluate(() => { const a = document.querySelector('.rail').getBoundingClientRect(), h = document.querySelector('header').getBoundingClientRect();
         return { left: a.right <= h.left, top: Math.abs(a.top - h.top) < 40, dots: document.querySelectorAll('#vtimeline .ed').length }; });
       assert(r.left && r.top, 'tijdlijn staat niet links naast de kop');
+      const lay = await page.evaluate(() => { const m = document.querySelector('main').getBoundingClientRect(), l = document.querySelector('.layout').getBoundingClientRect(),
+        a = document.querySelector('.rail').getBoundingClientRect(), p = document.querySelector('header p');
+        return { spare: m.bottom - l.bottom, beside: a.bottom >= l.top, lines: Math.round(p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight)) }; });
+      assert(lay.spare <= 60, `${Math.round(lay.spare)}px lege ruimte onderaan`);
+      assert(lay.beside, 'tijdlijn loopt niet door naast de lijst');
+      assert.strictEqual(lay.lines, 1, 'tekst onder de titel staat niet op één regel');
       assert(r.dots > 0, 'geen stippen');
       await page.click('#vtimeline .ed:last-of-type circle', { force: true });
-      await page.waitForTimeout(300);
-      assert(await page.$('.ev.flash'), 'geen rij uitgelicht');
+      await page.waitForSelector('.ev.flash', { timeout: 3000 });
       await page.close();
     });
 

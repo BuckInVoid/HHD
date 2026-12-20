@@ -46,9 +46,9 @@ h2{font-size:18px;font-weight:700;margin-bottom:12px}
 /* Breed scherm: verticale tijdlijn als smalle kolom links, blijft in beeld bij scrollen; de horizontale tijdlijn verdwijnt dan */
 .rail{display:none}
 @media (min-width:1440px){
-main{display:grid;grid-template-columns:150px minmax(0,1fr);column-gap:16px;align-items:start}
+main{display:grid;grid-template-columns:150px minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:16px;align-items:start}
 main>*:not(.rail){grid-column:2}
-.rail{display:flex;flex-direction:column;grid-column:1;grid-row:1/span 20;position:sticky;top:16px;height:calc(100vh - 32px);max-height:1100px;padding:14px 10px 12px}
+.rail{display:flex;flex-direction:column;grid-column:1;grid-row:1/-1;position:sticky;top:16px;height:calc(100vh - 72px);max-height:1100px;padding:14px 10px 12px}
 .rail h2{font-size:15px;margin:0 0 6px 6px}
 #hcard{display:none}
 }
