@@ -148,6 +148,22 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       await page.close();
     });
 
+    await test('typografie en mobiele tabel: uitjes vet, organisatoren cursief, datum op één regel', async () => {
+      for (const width of [390, 1440]) {
+        const { page } = await open(browser, { width });
+        const r = await page.evaluate(() => { const ev = document.getElementById('ed-1'), f = ev.querySelector('.f:not(.empty)'), w = ev.querySelector('.who'), d = ev.querySelector('.d'),
+          lh = parseFloat(getComputedStyle(d).lineHeight) || 20;
+          return { bold: +getComputedStyle(f).fontWeight >= 600, italic: getComputedStyle(w).fontStyle === 'italic', whoBold: +getComputedStyle(w).fontWeight >= 600,
+            dateOneLine: d.getBoundingClientRect().height < lh * 1.5, rows: getComputedStyle(document.getElementById('list')).borderTopWidth !== '0px' };
+        });
+        assert(r.bold, `${width}px: uitje niet vet`);
+        assert(r.italic && !r.whoBold, `${width}px: organisatoren niet cursief/normaal`);
+        assert(r.dateOneLine, `${width}px: datum loopt over twee regels`);
+        assert(r.rows, `${width}px: lijst is geen tabel met rand`);
+        await page.close();
+      }
+    });
+
     await test('filter op soort toont alleen die soort', async () => {
       const { page } = await open(browser);
       await page.click('[data-type="Feest"]');
