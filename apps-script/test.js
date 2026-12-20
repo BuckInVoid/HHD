@@ -125,7 +125,10 @@ const sandbox = {
   ScriptApp: {
     getProjectTriggers: () => triggers.slice(),
     deleteTrigger: (t) => { triggers.splice(triggers.indexOf(t), 1); },
-    newTrigger: (fn) => ({ timeBased: () => ({ everyMinutes: (m) => ({ create: () => { const t = { getHandlerFunction: () => fn, minutes: m }; triggers.push(t); return t; } }) }) })
+    newTrigger: (fn) => ({ timeBased: () => {
+      const mk = (key) => (v) => ({ create: () => { const t = { getHandlerFunction: () => fn, [key]: v }; triggers.push(t); return t; } });
+      return { everyMinutes: mk('minutes'), after: mk('after') };
+    } })
   }
 };
 sandbox.DocumentApp.ParagraphHeading = { HEADING1: 'HEADING1', HEADING2: 'HEADING2', NORMAL: 'NORMAL' };
@@ -671,6 +674,82 @@ test('sortTargets: venster ±1 dag, dichtstbijzijnde editie wint', () => {
   assert.strictEqual(t['2024-01-03'], 14);
   assert.strictEqual(Object.keys(t).length, 5);
   assert.deepStrictEqual(plain(G.sortTargets([{ n: 1, date: '2018-11-10' }], 0)), { '2018-11-10': 1 });
+});
+
+// ---- sortPhotos: met nagebootste Drive ---------------------------------------
+function sortFixture(eventRows) {
+  const iter = (arr) => { let i = 0; return { hasNext: () => i < arr.length, next: () => arr[i++] }; };
+  const queries = [];
+  const mkFolder = (id, name, files, subs) => {
+    const f = {
+      id, files: [], subs: subs || [],
+      getId: () => id, getName: () => name, isTrashed: () => false, getDateCreated: () => new Date(0),
+      getSharingAccess: () => 'PRIVATE',
+      getFolders: () => iter(f.subs),
+      getFiles: () => iter(f.files.slice()),
+      // Zoals Drive: ruime treffers (elk bestand met een van de gevraagde woorden), als momentopname.
+      searchFiles: (q) => {
+        queries.push(q);
+        const terms = Array.from(q.matchAll(/title contains '([^']+)'/g), (m) => m[1].slice(0, 4));
+        return iter(f.files.filter((x) => terms.some((t) => x.name.includes(t))));
+      }
+    };
+    (files || []).forEach((name2, k) => f.files.push({
+      name: name2, getName: () => name2, getId: () => id + '/' + k, isTrashed: () => false,
+      moveTo(dest) { const cur = this.parent; cur.files.splice(cur.files.indexOf(this), 1); dest.files.push(this); this.parent = dest; this.moves = (this.moves || 0) + 1; },
+      parent: f
+    }));
+    return f;
+  };
+  const byId = {};
+  const reg = (f) => { byId[f.id] = f; return f; };
+  const fx = { queries, byId, mkFolder, reg };
+  fx.getFolderById = (id) => { if (!byId[id]) throw new Error('niet gevonden'); return byId[id]; };
+  currentDoc = { getBody: () => makeBody([eventRows, PLANNED]) };
+  return fx;
+}
+const names = (f) => f.files.map((x) => x.name).sort();
+test('sortPhotos: verplaatst alleen foto/video met exacte datum, iPhone en Android, uit map en submap', () => {
+  const fx = sortFixture(EVENTS);
+  const ev = G.extractFromGrids([EVENTS, PLANNED]).events;
+  const e1 = ev[0], iso = e1.date, compact = iso.replace(/-/g, '');
+  const other = iso.slice(0, 4) + '-07-15'; // zelfde jaar, andere dag: ruime treffer van de zoekopdracht
+  assert.ok(!ev.some((e) => Math.abs(G.isoToDayNumber_(e.date) - G.isoToDayNumber_(other)) <= 1), 'testdatum buiten elk venster');
+  const sub = fx.reg(fx.mkFolder('SUB', 'WhatsApp Chat', [
+    '00000001-PHOTO-' + iso + '-19-14-19.jpg', 'IMG-' + compact + '-WA0012.jpg', '00000002-STICKER-' + iso + '-10-00-00.webp',
+    '00000003-PHOTO-' + other + '-10-00-00.jpg', '_chat.txt'
+  ]));
+  const exp = fx.reg(fx.mkFolder('EXP', 'HHD Export', ['00000004-VIDEO-' + iso + '-23-00-00.mp4'], [sub]));
+  const dest = fx.reg(fx.mkFolder('ED', 'Editie ' + (e1.n < 10 ? '0' : '') + e1.n + ' \u00b7 test', []));
+  fx.reg(fx.mkFolder('PHOTOS', "HHD foto's", [], [dest]));
+  const saved = { get: G.DriveApp.getFolderById, p: propStore.PHOTOS_FOLDER_ID, e: propStore.EXPORT_FOLDER_ID };
+  G.DriveApp.getFolderById = fx.getFolderById;
+  propStore.PHOTOS_FOLDER_ID = 'PHOTOS'; propStore.EXPORT_FOLDER_ID = 'EXP';
+  try {
+    lockState.free = true;
+    const out = G.sortPhotos();
+    assert.ok(/^3 bestanden verplaatst\. /.test(out) && /Klaar\.$/.test(out), out);
+    assert.deepStrictEqual(names(dest), ['00000001-PHOTO-' + iso + '-19-14-19.jpg', '00000004-VIDEO-' + iso + '-23-00-00.mp4', 'IMG-' + compact + '-WA0012.jpg']);
+    assert.deepStrictEqual(names(sub), ['00000002-STICKER-' + iso + '-10-00-00.webp', '00000003-PHOTO-' + other + '-10-00-00.jpg', '_chat.txt']);
+    assert.ok(fx.queries.every((q) => /^\(title contains '\d{4}-\d\d-\d\d' or title contains '\d{8}'\) and trashed = false$/.test(q)), fx.queries[0]);
+    assert.strictEqual(triggers.filter((t) => t.getHandlerFunction() === 'sortPhotos').length, 0);
+    assert.ok(/^0 bestanden verplaatst\. Klaar\.$/.test(G.sortPhotos()), 'tweede keer niets meer');
+    // Fotomap binnen de exportmap: wat al in een editiemap staat, wordt niet meegeteld of opnieuw verplaatst.
+    exp.subs.push(fx.byId.PHOTOS);
+    assert.ok(/^0 bestanden verplaatst\. Klaar\.$/.test(G.sortPhotos()));
+    assert.ok(dest.files.every((x) => x.moves === 1));
+    // Geen editiemap: melden, niets verplaatsen. Zelfde map voor export en foto's: fout.
+    fx.byId.PHOTOS.subs.length = 0; exp.subs.pop();
+    exp.files.push({ name: 'IMG-' + compact + '-WA0099.jpg', getName() { return this.name; }, getId: () => 'x', moveTo() { throw new Error('mag niet'); } });
+    assert.ok(/^0 bestanden verplaatst\. Editie \d+: 1 bestanden gevonden, maar geen map/.test(G.sortPhotos()));
+    propStore.EXPORT_FOLDER_ID = 'PHOTOS';
+    assert.throws(() => G.sortPhotos(), /dezelfde map/);
+  } finally {
+    G.DriveApp.getFolderById = saved.get;
+    for (const [k, v] of [['PHOTOS_FOLDER_ID', saved.p], ['EXPORT_FOLDER_ID', saved.e]]) { if (v === undefined) delete propStore[k]; else propStore[k] = v; }
+    currentDoc = null;
+    for (const k of Object.keys(cacheStore)) delete cacheStore[k];
+  }
 });
 
 console.log('\n' + passed + ' tests geslaagd' + (process.exitCode ? ', er zijn FOUTEN' : ''));

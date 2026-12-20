@@ -990,14 +990,18 @@ function getExportFolderId_() {
   return EXPORT_FOLDER_ID;
 }
 
-/** Alle mappen onder (en inclusief) de exportmap. */
-function exportFolders_(rootId) {
+/** Alle mappen onder (en inclusief) de exportmap; de fotomap zelf (skipId) en alles daaronder tellen nooit mee. */
+function exportFolders_(rootId, skipId) {
   var out = [], queue = [DriveApp.getFolderById(rootId)];
   while (queue.length) {
     var f = queue.shift();
     out.push(f);
     var it = f.getFolders();
-    while (it.hasNext()) queue.push(it.next());
+    while (it.hasNext()) {
+      var sub = it.next();
+      if (skipId && sub.getId() === skipId) continue;
+      queue.push(sub);
+    }
   }
   return out;
 }
@@ -1037,33 +1041,43 @@ function sortPhotos() {
     if (!data.ok) throw new Error(data.error);
 
     var targets = sortTargets(data.events, SORT_WINDOW_DAYS);
-    var folders = editionFolders_(getPhotosFolderId_());
-    var sources = exportFolders_(getExportFolderId_());
-    var moved = {}, missing = {}, total = 0, done = true;
+    var photosId = getPhotosFolderId_(), exportId = getExportFolderId_();
+    if (!photosId) throw new Error('PHOTOS_FOLDER_ID is leeg: er is geen fotomap om naar te sorteren');
+    if (photosId === exportId) throw new Error('Exportmap en fotomap zijn dezelfde map: niets verplaatst');
+    var folders = editionFolders_(photosId);
+    var sources = exportFolders_(exportId, photosId);
+    var moved = {}, missing = {}, seen = {}, total = 0, done = true;
+    var overTime = function () { return (Date.now() - start) / 1000 > SORT_TIME_BUDGET_SECONDS; };
 
     var dates = Object.keys(targets).sort();
-    // Verplaatsen tijdens het zoeken kan een zoekpagina laten verschuiven; daarom opnieuw tot een ronde niets meer verplaatst.
-    var before, pass = 0;
-    do {
-    before = total;
-    pass++;
     for (var i = 0; i < dates.length && done; i++) {
       var iso = dates[i], n = targets[iso], dest = folders[n];
+      // "title contains" zoekt op woorddelen en geeft ook andere datums terug; de naam wordt daarna exact gecontroleerd.
+      // Twee schrijfwijzen: iPhone "…-PHOTO-2024-03-30-…" en Android "IMG-20240330-WA…".
+      var query = "(title contains '" + iso + "' or title contains '" + iso.replace(/-/g, '') + "') and trashed = false";
       for (var s = 0; s < sources.length && done; s++) {
-        // "title contains" zoekt op woorddelen en geeft ook andere datums terug; de naam wordt daarna exact gecontroleerd.
-        var it = sources[s].searchFiles("title contains '" + iso + "' and trashed = false");
+        if (overTime()) { done = false; break; }
+        // Eerst de hele zoekopdracht uitlezen, dan pas verplaatsen: verplaatsen tijdens het bladeren kan resultaten laten overslaan.
+        var batch = [];
+        var it = sources[s].searchFiles(query);
         while (it.hasNext()) {
-          if ((Date.now() - start) / 1000 > SORT_TIME_BUDGET_SECONDS) { done = false; break; }
+          if (overTime()) { done = false; break; }
           var file = it.next();
           if (mediaDateFromName(file.getName()) !== iso) continue;
-          if (!dest) { if (pass === 1) missing[n] = (missing[n] || 0) + 1; continue; }
-          file.moveTo(dest);
+          var id = file.getId();
+          if (seen[id]) continue;
+          seen[id] = true;
+          if (!dest) { missing[n] = (missing[n] || 0) + 1; continue; }
+          batch.push(file);
+        }
+        for (var b = 0; b < batch.length; b++) {
+          if (overTime()) { done = false; break; }
+          batch[b].moveTo(dest);
           moved[n] = (moved[n] || 0) + 1;
           total++;
         }
       }
     }
-    } while (done && total > before);
 
     var lines = Object.keys(moved).sort(function (a, b) { return a - b; })
       .map(function (k) { return 'Editie ' + k + ': ' + moved[k]; });
