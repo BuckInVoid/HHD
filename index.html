@@ -18,11 +18,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0a8f8a">
 <meta name="claude:search" content="Dashboard van een vriendengroep die sinds 2018 om de beurt een dag vol activiteiten organiseert. Toont kerncijfers, een tijdlijn, verdelingen per soort activiteit, weekdag, jaar en maand, een raster van wie wanneer organiseerde en de geplande edities. De volledige lijst van edities is te filteren op soort en organisator. Bovenaan de volgende editie met aftelling. Statistiekenpagina, jaaroverzicht, tijdlijn per editie, raster per organisator.">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* Layout: één kolom van kaarten op een rustig vlak, grid van 2 waar het past; cijfers groot, tekst klein. */
-:root{--bg:#f7f9fc;--card:#ffffff;--ink:#1c2733;--muted:#64748b;--accent:#0a8f8a;--line:#e3e8ef;
+:root{--bg:#f7f9fc;--card:#ffffff;--ink:#1c2733;--muted:#5a697e;--accent:#0a8f8a;--line:#e3e8ef;
 --sport:#22a05b;--uitje:#3b82f6;--feest:#f2792b;--creatief:#9b5de5;--mix:#8a94a3;
 --display:"Bricolage Grotesque","Avenir Next","Segoe UI",sans-serif;--body:"IBM Plex Sans","Segoe UI",Roboto,sans-serif}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#121815;--card:#1b2420;--ink:#e7eee9;--muted:#9aa9a1;--accent:#4fc9a4;--line:#2c3833;--sport:#4fbf78;--uitje:#5aa7e6;--feest:#f08f4c;--creatief:#b584dd;--mix:#9aa3ad}}
@@ -136,7 +138,7 @@ header p{margin:8px 0 0;max-width:60ch}
 <style>
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
 .fbtn{border:1px solid var(--line);background:transparent;border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer}
-.fbtn[aria-pressed="true"]{background:var(--accent);color:var(--card);border-color:var(--accent)}
+.fbtn[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 82%,var(--ink));color:var(--card);border-color:var(--accent)}
 /* Mobiel (container <680px): dezelfde tabel, uitgezoomd. Kolommen: # | datum | organisatoren | overdag + 's avonds onder elkaar | soort als icoon.
    Breed (≥680px): tabel met zes kolommen. */
 .listcard{container-type:inline-size}
@@ -150,10 +152,13 @@ header p{margin:8px 0 0;max-width:60ch}
 .ev .n{grid-area:1/1/3/2;font-weight:700;color:var(--muted);white-space:nowrap}
 .ev .n .w{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .ev .ph{display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px;vertical-align:middle;margin:-5px -5px -5px 1px;color:var(--accent);border-radius:4px}
+/* Mobiel: icoon onder het nummer, anders valt het over de datum */
+@container (max-width:679.98px){.ev .ph{display:flex;width:24px;margin:0 0 -3px -5px}}
 .ev .ph:hover{color:var(--ink)}
 .ev .d{grid-area:1/2/3/3;white-space:nowrap}
 .ev .d .y{display:none}
 .ev.next .d{white-space:normal}
+.ev .d .lg{display:none}
 .ev .who{grid-area:1/3/3/4;font-style:italic}
 .ev .f{grid-column:4;font-weight:600}
 .ev .t{grid-area:1/5/3/6;justify-self:center;align-self:start;margin-top:1px;color:color-mix(in srgb,var(--c) 75%,var(--ink));white-space:nowrap}
@@ -193,7 +198,8 @@ header p{margin:8px 0 0;max-width:60ch}
 .ev .t .ti{width:12px;height:12px;margin-right:4px}
 .ev .f.empty{display:block}
 .ev .av .l{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.ev .d .y{display:inline}
+.ev .d .y,.ev .d .lg{display:inline}
+.ev .d .sh{display:none}
 .ev .d{white-space:nowrap}
 .ev .wide{grid-column:4/6}
 }
@@ -432,6 +438,10 @@ let PLANNED=[];
 // Camera-icoon naar de afgeschermde Drive-map van een editie (alleen wie toegang heeft, kan hem openen).
 const photoLink=e=>{const a=el("a",{class:"ph",href:e.photos,target:"_blank",rel:"noopener noreferrer",title:`Foto's van editie ${e.n} (alleen voor de groep)`,"aria-label":`Foto's van editie ${e.n}, opent Google Drive`});
 const s=svg("svg",{viewBox:"0 0 24 24",width:15,height:15,"aria-hidden":"true"});s.append(svg("path",{d:"M4 7h3l2-2.5h6L17 7h3a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 20 20H4a1.5 1.5 0 0 1-1.5-1.5v-10A1.5 1.5 0 0 1 4 7Z",fill:"none",stroke:"currentColor","stroke-width":1.8,"stroke-linejoin":"round"}),svg("circle",{cx:12,cy:13.2,r:3.6,fill:"none",stroke:"currentColor","stroke-width":1.8}));a.append(s);return a};
+// Datum van een geplande editie: "n.t.b." als hij ontbreekt; "Jaarwisseling 2026/2027" past mobiel niet in de smalle kolom en wordt daar "31 dec 2026".
+const whenCell=t=>{if(!t)return el("span",{class:"d",title:"Datum nog niet bekend"},el("span",{"aria-hidden":"true"},"n.t.b."),el("span",{class:"sr"},"Datum nog niet bekend"));
+const w=/jaarwisseling|oud\s*(en|&)\s*nieuw/i.test(t)?parseWhen(t):null;
+return w&&w.d?el("span",{class:"d",title:t},el("span",{class:"lg"},t),el("span",{class:"sh"},fmt(w.d))):el("span",{class:"d"},t)};
 function renderList(){const N=EV.length,rows=EV.filter(e=>(!state.type||e.tk===state.type)&&(!state.org||e.orgs.includes(state.org))).sort((a,b)=>a.d-b.d||a.n-b.n);
 const items=[el("li",{class:"hdr","aria-hidden":"true"},el("span",{},"#"),el("span",{},"Datum"),el("span",{class:"h-org"},"Organisatoren"),el("span",{class:"h-dag"},"Overdag"),el("span",{class:"h-av"},"\u2019s Avonds"),el("span",{class:"h-t"},"Soort"))],plain=!state.type&&!state.org;
 const field=(label,t,x)=>el("div",{class:"f"+(t?"":" empty")+(x?" "+x:"")},el("span",{class:"l"},label+": "),t?el("span",{},t):el("span",{class:"none"},el("span",{"aria-hidden":"true"},"\u2013"),el("span",{class:"sr"},"niet genoteerd")));
@@ -445,7 +455,7 @@ el("div",{class:"who"},el("span",{class:"l"},"Organisatoren: "),...people(e.orgs
 const plan=state.type?[]:PLANNED.filter(p=>!state.org||p.orgs.includes(state.org));
 if(plan.length)items.push(el("li",{class:"yr next"},el("h3",{},"Gepland")));
 plan.forEach(p=>items.push(el("li",{},el("article",{class:"ev next"},
-el("span",{class:"n"},el("span",{class:"w"},"Editie "),String(p.n)),el("span",{class:"d"},p.when||"Datum nog niet bekend"),
+el("span",{class:"n"},el("span",{class:"w"},"Editie "),String(p.n)),whenCell(p.when),
 el("div",{class:"who"},el("span",{class:"l"},"Organisatoren: "),...people(p.orgs,"Nog niet bekend")),field("Thema",p.thema,"wide"),el("span",{class:"t",title:p.status||"Gepland"},typeIcon("Gepland"),el("span",{class:"tx"},p.status||"Gepland"))))));
 $("list").replaceChildren(...items);
 $("ph-note").hidden=!EV.some(e=>e.photos);
@@ -471,7 +481,7 @@ const past=q=>{const w=parseWhen(q.when);return !!(w&&w.d&&(w.exact?+w.d<today:+
 const up=PLANNED.filter(q=>!past(q)),p=up[0];h.hidden=!p;if(!p)return;
 $("hero-title").textContent=p.orgs.join(" + ")||"Organisatoren nog niet bekend";
 $("hero-kicker").textContent=`Volgende editie · ${p.n}`;
-$("hero-meta").textContent=[p.thema,p.when].filter(Boolean).join(" · ")||"Datum nog niet bekend";
+$("hero-meta").textContent=[/^(thema\s+)?(nog\s+)?(niet bekend|onbekend)$|^(n\.?t\.?b\.?|\?+|-)$/i.test(p.thema)?"":p.thema,p.when].filter(Boolean).join(" · ")||"Datum nog niet bekend";
 const w=parseWhen(p.when),cd=$("hero-cd");
 let big=null,small="",word=false;
 if(w&&w.d){if(w.exact){const n=days(today,+w.d);if(n>1){big=String(n);small="dagen te gaan"}else if(n===1){big="Morgen";word=true}else if(n===0){big="Vandaag!";word=true}}
@@ -564,7 +574,17 @@ renderList()}
 
 // Status in de kop
 const setStatus=t=>{$("h-status").textContent=t};
-const fallbackStatus=extra=>`Laatst bekende stand (${FALLBACK_STAND}).`+(extra?" "+extra:"");
+let shownStand=FALLBACK_STAND;
+const fallbackStatus=extra=>`Laatst bekende stand (${shownStand}).`+(extra?" "+extra:"");
+
+// Laatste live antwoord, bewaard op dit toestel. Wordt bij het openen direct getoond en opnieuw gecontroleerd als elke andere invoer.
+const LAST_KEY="hhd-laatste-stand";
+const saveLast=j=>{try{localStorage.setItem(LAST_KEY,JSON.stringify({at:Date.now(),events:j.events,planned:j.planned}))}catch{/* geen opslag: dan de ingebakken stand */}};
+function readLast(){try{const s=JSON.parse(localStorage.getItem(LAST_KEY)),at=new Date(s.at),events=cleanEvents(s.events);
+if(!events.length||typeof s.at!=="number"||isNaN(at))return null;
+const done=new Set(events.map(e=>e.n));
+return {events,planned:cleanPlanned(s.planned).filter(p=>!done.has(p.n)),stand:`${at.getDate()} ${MND[at.getMonth()]} ${at.getFullYear()}, ${at.toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"})}`}}catch{return null}}
+const dataKey=x=>JSON.stringify([x.events.map(e=>[e.n,+e.d,e.orgs,e.dag,e.avond,e.type,e.photos]),x.planned]);
 
 async function loadLive(){const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),FETCH_TIMEOUT);
 try{// Eenvoudige GET zonder eigen headers: geen CORS-preflight, die Apps Script niet ondersteunt.
@@ -575,23 +595,25 @@ if(!j||j.ok!==true||j.version!==1)throw new Error("bron meldt fout: "+(j&&typeof
 if(Array.isArray(j.warnings)&&j.warnings.length)console.warn("HHD: meldingen van het overzichtsdocument",j.warnings);
 const events=cleanEvents(j.events);if(!events.length)throw new Error("geen geldige edities");
 const done=new Set(events.map(e=>e.n));
+saveLast(j);
 return {events,planned:cleanPlanned(j.planned).filter(p=>!done.has(p.n)),docModified:j.docModified}}
 finally{clearTimeout(timer)}}
 
 // Eerst direct de laatst bekende stand, daarna live gegevens zodra die binnen zijn.
-render(cleanEvents(FALLBACK.events),cleanPlanned(FALLBACK.planned));
+const start=(DATA_URL&&readLast())||{events:cleanEvents(FALLBACK.events),planned:cleanPlanned(FALLBACK.planned),stand:FALLBACK_STAND};
+shownStand=start.stand;render(start.events,start.planned);
 if(!DATA_URL)setStatus(fallbackStatus());
 else{setStatus(fallbackStatus("Live gegevens worden opgehaald…"));
 // Ververst elke minuut en bij terugkeren naar het tabblad; tekent alleen opnieuw als de gegevens veranderd zijn.
-let lastKey=null,liveOnce=false,busy=false;
+let lastKey=dataKey(start),liveOnce=false,busy=false;
 const refresh=()=>{if(busy||document.hidden)return;busy=true;
-loadLive().then(live=>{const key=JSON.stringify([live.events.map(e=>[e.n,+e.d,e.orgs,e.dag,e.avond,e.type]),live.planned]);
+loadLive().then(live=>{const key=dataKey(live);
 if(key!==lastKey){render(live.events,live.planned);lastKey=key}liveOnce=true;
 const hm=new Date().toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"});
 const dm=typeof live.docModified==="string"?new Date(live.docModified):null;
 setStatus(`Live uit het overzichtsdocument, bijgewerkt om ${hm}.`+(dm&&!isNaN(dm)?` Document laatst gewijzigd op ${dm.toLocaleDateString("nl-NL",{day:"numeric",month:"short",year:"numeric"})}.`:""))})
 .catch(err=>{console.warn("HHD: live gegevens niet beschikbaar.",err);
-if(!liveOnce){render(cleanEvents(FALLBACK.events),cleanPlanned(FALLBACK.planned));setStatus(fallbackStatus("Live gegevens niet bereikbaar."))}})
+if(!liveOnce)setStatus(fallbackStatus("Live gegevens niet bereikbaar."))})
 .finally(()=>{busy=false})};
 refresh();setInterval(refresh,REFRESH_MS);document.addEventListener("visibilitychange",refresh)}
 </script>
