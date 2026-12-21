@@ -56,7 +56,7 @@ jobs:
       - name: Alleen de site-bestanden verzamelen
         run: |
           mkdir _site
-          cp index.html og.jpg robots.txt .nojekyll _site/
+          cp index.html og.jpg icon.png robots.txt .nojekyll _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
