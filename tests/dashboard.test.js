@@ -265,6 +265,79 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       await page.close();
     });
 
+    await test('raster maand x jaar: elke editie in het juiste vakje, tik toont de rij', async () => {
+      const ev = [...EV, { n: 4, date: '2019-04-27', orgs: ['Bas'], dag: 'x', avond: '', type: 'Mix' }];
+      const pl = [{ n: 5, when: 'mei 2019', orgs: ['Luc'], thema: '', status: 'Gepland' }, { n: 6, when: '1 mei 2199', orgs: ['Luc'], thema: '', status: 'Gepland' }, { n: 7, when: '', orgs: ['Luc'], thema: '', status: 'Gepland' }];
+      const { page, errors } = await open(browser, { width: 390, reply: r => r.fulfill({ contentType: 'application/json', body: live(ev, pl) }) });
+      const r = await page.evaluate(() => { const k = [...document.getElementById('ym').children].slice(13), o = {};
+        for (let i = 0; i < k.length; i += 13) for (let m = 0; m < 12; m++) { const b = [...k[i + 1 + m].querySelectorAll('button')].map(x => x.textContent + (x.className === 'pl' ? 'p' : '')); if (b.length) o[k[i].textContent + '-' + (m + 1)] = b.join(','); }
+        return { o, rows: k.length / 13 }; });
+      assert.deepStrictEqual(r, { o: { '2018-11': '1', '2019-2': '2', '2019-4': '3,4', '2019-5': '5p' }, rows: 2 });
+      await page.click('#ym button.pl');
+      assert.strictEqual(await page.getAttribute('.ev.flash', 'id'), 'ed-5');
+      assert.deepStrictEqual(errors, []);
+      await page.close();
+    });
+
+    await test('filter op naam: uitleg in beeld op mobiel, "Alles" wist ook de naam', async () => {
+      const { page } = await open(browser, { width: 390 });
+      await page.click('.fold:has(#orgs) summary');
+      await page.click('[data-org="Renée"]');
+      await page.waitForFunction(() => { const r = document.getElementById('person').getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight; }, null, { timeout: 4000 });
+      assert.strictEqual(await page.textContent('#person'), 'Renée: 4 keer, samen met Youp, Stenzo, Anne en Deann. Komt eraan: editie 28.');
+      assert.strictEqual(await page.getAttribute('[data-type=""]', 'aria-pressed'), 'false');
+      await page.click('[data-type=""]');
+      assert.strictEqual(await page.isVisible('#person'), false);
+      assert.strictEqual(await page.locator('#list .ev:not(.next)').count(), await page.locator('#ym button:not(.pl)').count());
+      await page.close();
+    });
+
+    await test('weetjes: mediaan, duo\'s, rondes en jubileum kloppen; geen ranglijst', async () => {
+      const { page } = await open(browser);
+      const t = await page.innerText('#facts');
+      for (const x of ['16 van de 21 edities waren op zaterdag', 'rond de 119 dagen', '25 verschillende duo\'s', 'worden het er 39', 'Ronde 2 was rond bij editie 14', 'ronde 3 rond bij editie 23', 'Editie 25 is een jubileumeditie', 'Op 10 november 2028 bestaat HHD 10 jaar']) assert(t.includes(x), 'ontbreekt: ' + x);
+      assert(!/vaakst:/.test(t), 'ranglijst gevonden');
+      assert.strictEqual(await page.locator('.jub').count(), 1);
+      await page.close();
+    });
+
+    await test('terugblik: juiste editie rond de datum, ook over de jaarwisseling, anders weg', async () => {
+      const { page } = await open(browser);
+      const at = async d => { await page.clock.setFixedTime(new Date(d + 'T12:00:00')); return page.evaluate(() => { renderHero(); const a = document.getElementById('ago'); return a.hidden ? null : a.innerText.replace(/\s+/g, ' '); }); };
+      assert.strictEqual(await at('2026-12-22'), 'Vandaag, 7 jaar geleden: editie 5 · Stopmotion, bubbelvoetbal');
+      assert(/^Rond deze tijd, 3 jaar geleden: editie 13/.test(await at('2027-01-03')), 'jaarwisseling');
+      assert.strictEqual(await at('2026-08-20'), null);
+      let n = 0; for (let i = 0; i < 365; i++) if (await at(new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10))) n++;
+      assert(n > 180, 'dagen met terugblik: ' + n);
+      await page.close();
+    });
+
+    await test('agenda: geldig bestand met de juiste dagen, geen knop zonder exacte datum', async () => {
+      const read = async when => { const { page } = await open(browser, { reply: r => r.fulfill({ contentType: 'application/json', body: live(EV, [{ n: 4, when, orgs: ['Renée', 'Bas'], thema: '', status: 'Gepland' }]) }) });
+        if (!await page.isVisible('#hero-cal')) { await page.close(); return null; }
+        const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#hero-cal')]);
+        const t = fs.readFileSync(await dl.path(), 'utf8'); await page.close(); return { name: dl.suggestedFilename(), t }; };
+      const a = await read('Jaarwisseling 2098/2099');
+      assert.strictEqual(a.name, 'hhd-editie-4.ics');
+      assert(a.t.includes('DTSTART;VALUE=DATE:20981231\r\nDTEND;VALUE=DATE:20990101\r\nSUMMARY:HHD editie 4 · Renée + Bas\r\n'), a.t);
+      assert(a.t.split('\r\n').every(l => Buffer.byteLength(l) <= 75) && !/[^\r]\n/.test(a.t), 'regels niet volgens de norm');
+      assert((await read('22-24 mei 2099')).t.includes('DTSTART;VALUE=DATE:20990522\r\nDTEND;VALUE=DATE:20990525'), 'meerdere dagen');
+      assert.strictEqual(await read('mei 2099'), null);
+      assert.strictEqual(await read(''), null);
+    });
+
+    await test('grafieken: op mobiel ingeklapt en te openen, op desktop altijd open', async () => {
+      const m = await open(browser, { width: 390 });
+      const st = p => p.evaluate(() => [...document.querySelectorAll('.fold')].map(f => f.open));
+      assert.deepStrictEqual(await st(m.page), [false, true, false, false]);
+      await m.page.click('#hcard summary');
+      await m.page.waitForFunction(() => { const s = document.getElementById('timeline'), w = s.getAttribute('viewBox').split(' ')[2]; return s.clientWidth > 0 && Math.abs(w - s.clientWidth) < 2; }, null, { timeout: 3000 });
+      await m.page.close();
+      const d = await open(browser, { width: 1280 });
+      assert.deepStrictEqual(await st(d.page), [true, true, true, true]);
+      await d.page.close();
+    });
+
     await test('filter op soort toont alleen die soort', async () => {
       const { page } = await open(browser);
       await page.click('[data-type="Feest"]');
