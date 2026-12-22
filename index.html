@@ -197,6 +197,10 @@ header p{margin:8px 0 0;max-width:60ch}
 #list .hdr .h-org::before{content:"Door";font-size:10px}
 #list .hdr .h-dag::before{content:"Wat we deden";font-size:10px}
 .gap{display:none}
+.cntrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+#foldall{all:unset;cursor:pointer;padding:4px 0;font-size:13px;font-weight:500;white-space:nowrap;color:color-mix(in srgb,var(--accent) 75%,var(--ink))}
+#foldall:hover{text-decoration:underline;text-underline-offset:3px}
+#foldall:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
 .yr h3 button{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:8px;padding:7px 12px 6px;cursor:pointer}
 .yr h3 button::after{content:"";flex:none;width:7px;height:7px;margin:3px 3px 0 auto;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:rotate(-135deg);opacity:.65;transition:transform .15s}
 .yr h3 button[aria-expanded="false"]::after{transform:rotate(45deg);margin-top:-3px}
@@ -243,7 +247,7 @@ button.t:hover{filter:brightness(1.15)}
   <h2>Alle edities</h2>
   <div class="filters" id="filters"></div>
   <p id="person" role="status" style="margin:0 0 6px;font-size:14px" hidden></p>
-  <p class="muted" id="count" style="margin:0 0 12px;font-size:13px"></p>
+  <div class="cntrow"><p class="muted" id="count" style="margin:0;font-size:13px"></p><button type="button" id="foldall"></button></div>
   <p class="muted" id="ph-note" style="margin:-8px 0 12px;font-size:12px" hidden>Het camera-icoon opent de fotomap van die editie in Google Drive. Alleen wie toegang heeft tot de map, kan de foto's zien.</p>
   <ul id="list" aria-label="Edities, oudste eerst"></ul>
 </section>
@@ -496,7 +500,10 @@ const closed=new Set();let lastFilter="|";
 function applyFolds(){const li=[...$("list").children];let open=true,head=null,n=0;
 const count=()=>{if(!head)return;const b=head.querySelector("button"),c=b.querySelector(".cnt");b.setAttribute("aria-expanded",String(open));c.textContent=open?"":`${n} ${n===1?"editie":"edities"}`;head.classList.remove("last-closed")};
 li.forEach(x=>{if(x.classList.contains("yr")){count();head=x;n=0;open=!closed.has(x.dataset.g)}else if(head){x.hidden=!open;if(x.querySelector(".ev"))n++}});
-count();if(head&&!open)head.classList.add("last-closed")}
+count();if(head&&!open)head.classList.add("last-closed");
+const b=$("foldall");b.hidden=!head;b.textContent=groups().every(g=>closed.has(g))?"Alles uitklappen":"Alles inklappen"}
+const groups=()=>[...document.querySelectorAll("#list>.yr")].map(x=>x.dataset.g);
+$("foldall").addEventListener("click",()=>{const g=groups();if(g.every(x=>closed.has(x)))closed.clear();else g.forEach(x=>closed.add(x));applyFolds()});
 const groupHead=(g,cls)=>{const h=el("li",{class:cls},el("h3",{},el("button",{type:"button",onclick(){closed.has(g)?closed.delete(g):closed.add(g);applyFolds()}},g,el("span",{class:"cnt"}))));h.dataset.g=g;return h};
 function renderList(){const f=`${state.type||""}|${state.org||""}`;if(f!==lastFilter){closed.clear();lastFilter=f}
 const N=EV.length,rows=EV.filter(e=>(!state.type||e.tk===state.type)&&(!state.org||e.orgs.includes(state.org))).sort((a,b)=>a.d-b.d||a.n-b.n);

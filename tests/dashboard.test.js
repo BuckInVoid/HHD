@@ -416,6 +416,22 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       await page.close();
     });
 
+    await test('alle jaren tegelijk in- en uitklappen', async () => {
+      const { page, errors } = await open(browser, { width: 390 });
+      const vis = () => page.locator('#list .ev:visible').count(), all = await vis(), b = page.locator('#foldall');
+      assert.strictEqual(await b.textContent(), 'Alles inklappen');
+      await page.locator('#list .yr button').first().click(); // één jaar dicht: de knop klapt de rest ook in
+      await b.click();
+      assert.strictEqual(await vis(), 0);
+      assert.strictEqual(await b.textContent(), 'Alles uitklappen');
+      await page.locator('#list .yr button').first().click();
+      assert.strictEqual(await b.textContent(), 'Alles inklappen');
+      await b.click(); await b.click();
+      assert.strictEqual(await vis(), all);
+      assert.deepStrictEqual(errors, []);
+      await page.close();
+    });
+
     await test('filter op soort toont alleen die soort', async () => {
       const { page } = await open(browser);
       await page.click('[data-type="Feest"]');
