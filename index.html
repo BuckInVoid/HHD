@@ -248,7 +248,7 @@ button.t:hover{filter:brightness(1.15)}
   <div class="filters" id="filters"></div>
   <p id="person" role="status" style="margin:0 0 6px;font-size:14px" hidden></p>
   <div class="cntrow"><p class="muted" id="count" style="margin:0;font-size:13px"></p><button type="button" id="foldall"></button></div>
-  <p class="muted" id="ph-note" style="margin:-8px 0 12px;font-size:12px" hidden>Het camera-icoon opent de foto's van die editie in Google Drive. Nog geen toegang? <a id="ph-ask" target="_blank" rel="noopener noreferrer" style="color:inherit">Vraag die één keer aan voor alle edities</a>.</p>
+  <p class="muted" id="ph-note" style="margin:-8px 0 12px;font-size:12px" hidden>Het camera-icoon opent de fotomap in Google Drive. Kies daar de editie. Toegang vraag je één keer aan en geldt voor alle edities.</p>
   <ul id="list" aria-label="Edities, oudste eerst"></ul>
 </section>
 <section class="card">
@@ -332,24 +332,6 @@ button.t:hover{filter:brightness(1.15)}
 </div>
 </div>
 </main>
-<style>
-#ph-dlg{width:min(400px,calc(100vw - 32px));padding:20px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}
-#ph-dlg::backdrop{background:rgba(0,0,0,.45)}
-#ph-dlg p{margin:0 0 16px;font-size:14px}
-#ph-dlg .acts{display:flex;flex-direction:column;gap:8px}
-#ph-dlg .acts>*{box-sizing:border-box;min-height:44px;display:flex;align-items:center;justify-content:center;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:transparent;font-size:14px;font-weight:600;color:inherit;text-decoration:none;cursor:pointer}
-#ph-dlg .acts>.main{background:color-mix(in srgb,var(--accent) 82%,var(--ink));border-color:transparent;color:var(--card)}
-#ph-dlg .acts>button{border-color:transparent;font-weight:500;color:var(--muted)}
-</style>
-<dialog id="ph-dlg" aria-labelledby="ph-dlg-t">
-  <h2 id="ph-dlg-t"></h2>
-  <p>De foto's staan in een afgeschermde map in Google Drive. Toegang vraag je één keer aan. Die geldt dan voor alle edities.</p>
-  <div class="acts">
-    <a class="main" id="ph-dlg-ask" target="_blank" rel="noopener noreferrer">Toegang vragen</a>
-    <a id="ph-dlg-open" target="_blank" rel="noopener noreferrer">Ik heb al toegang, open de foto's</a>
-    <button type="button" id="ph-dlg-x">Annuleren</button>
-  </div>
-</dialog>
 <script>
 // Live bron: plak hier de URL van de Google Apps Script web-app (eindigt op /exec) die het overzichtsdocument uitleest.
 // Leeg laten = de pagina toont alleen de laatst bekende stand hieronder (FALLBACK).
@@ -495,18 +477,10 @@ r.classList.remove("flash");void r.offsetWidth;r.classList.add("flash");setTimeo
 // Lijst van edities als compacte kaarten op een tijdlijn, oudste eerst, geplande edities onderaan.
 // Pauzes alleen zonder filter (anders kloppen ze niet).
 let PLANNED=[];
-// Toegang tot de foto's loopt via de hoofdmap: een verzoek op een editiemap geldt in Drive alleen voor die ene editie.
-// De pagina kan niet zien of iemand toegang heeft. Daarom wijst het camera-icoon naar de hoofdmap en vraagt een klik het eerst;
-// na "Ik heb al toegang" onthoudt dit apparaat dat en opent het icoon voortaan direct de editiemap.
-// Zelfde map als PHOTOS_FOLDER_ID in apps-script/Code.gs.
-const PHOTOS_ROOT="https://drive.google.com/drive/folders/1qb-QG2-y5EjWiS0fv9PqkWIbVK7VURw3",ACCESS_KEY="hhd-fototoegang";
-let photoAccess=false;try{photoAccess=localStorage.getItem(ACCESS_KEY)==="1"}catch{/* geen opslag: dan elke keer vragen */}
-$("ph-ask").href=$("ph-dlg-ask").href=PHOTOS_ROOT;
-$("ph-dlg-ask").onclick=$("ph-dlg-x").onclick=()=>$("ph-dlg").close();
-$("ph-dlg-open").onclick=()=>{photoAccess=true;try{localStorage.setItem(ACCESS_KEY,"1")}catch{/* geldt dan tot herladen */}
-document.querySelectorAll("a.ph").forEach(a=>{a.href=a.dataset.map});$("ph-dlg").close()};
-const askAccess=e=>{$("ph-dlg-t").textContent=`Foto's van editie ${e.n}`;$("ph-dlg-open").href=e.photos;$("ph-dlg").showModal()};
-const photoLink=e=>{const a=el("a",{class:"ph",href:photoAccess?e.photos:PHOTOS_ROOT,"data-map":e.photos,onclick(ev){if(!photoAccess){ev.preventDefault();askAccess(e)}},target:"_blank",rel:"noopener noreferrer",title:`Foto's van editie ${e.n} (alleen voor de groep)`,"aria-label":`Foto's van editie ${e.n}, opent Google Drive`});
+// Het camera-icoon opent altijd de hoofdmap, nooit de editiemap: een toegangsverzoek op een editiemap geldt in Drive alleen
+// voor die ene editie, en de pagina kan niet zien of iemand al toegang heeft. Zelfde map als PHOTOS_FOLDER_ID in apps-script/Code.gs.
+const PHOTOS_ROOT="https://drive.google.com/drive/folders/1qb-QG2-y5EjWiS0fv9PqkWIbVK7VURw3";
+const photoLink=e=>{const a=el("a",{class:"ph",href:PHOTOS_ROOT,target:"_blank",rel:"noopener noreferrer",title:`Opent de fotomap in Google Drive, kies daar editie ${e.n}`,"aria-label":`Foto's van editie ${e.n}, opent de fotomap in Google Drive`});
 const s=svg("svg",{viewBox:"0 0 24 24",width:15,height:15,"aria-hidden":"true"});s.append(svg("path",{d:"M4 7h3l2-2.5h6L17 7h3a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 20 20H4a1.5 1.5 0 0 1-1.5-1.5v-10A1.5 1.5 0 0 1 4 7Z",fill:"none",stroke:"currentColor","stroke-width":1.8,"stroke-linejoin":"round"}),svg("circle",{cx:12,cy:13.2,r:3.6,fill:"none",stroke:"currentColor","stroke-width":1.8}));a.append(s);return a};
 // Datum van een geplande editie: "n.t.b." als hij ontbreekt; "Jaarwisseling 2026/2027" past mobiel niet in de smalle kolom en wordt daar "31 dec 2026".
 const whenCell=t=>{if(!t)return el("span",{class:"d",title:"Datum nog niet bekend"},el("span",{"aria-hidden":"true"},"n.t.b."),el("span",{class:"sr"},"Datum nog niet bekend"));
