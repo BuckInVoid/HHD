@@ -112,7 +112,7 @@ Zo blijft de URL gelijk. (De tijdtrigger voor het overzicht gebruikt altijd de l
 - Hoofdmap **HHD foto's** in Drive, met een submap per editie: `Editie 07 · 3 okt 2026`. Alleen het nummer na "Editie" telt (los geschreven: `Editie 1a` telt niet).
 - Het dashboard toont een camera-icoon bij een editie als die submap minstens één bestand of map bevat (niet in de prullenbak).
 - **Afgeschermd houden.** Deel de hoofdmap met de groep (Bewerker), algemene toegang **Beperkt**. Staat de hoofdmap of een submap op "Iedereen met de link", dan laat het script die link bewust weg (hoofdmap open = geen enkele link).
-- **Toegang loopt via de hoofdmap.** Wie op het dashboard toegang vraagt, komt op de hoofdmap uit, niet op een submap. Keur je dat goed, dan geldt het voor alle edities. Pas na "Ik heb al toegang" opent het camera-icoon op dat apparaat direct de submap.
+- **Toegang loopt via de hoofdmap.** Elk camera-icoon opent de hoofdmap, nooit een submap. Een toegangsverzoek geldt daardoor altijd voor alle edities. De submap bepaalt alleen of het icoon er staat.
 - Twee submappen voor dezelfde editie: de oudste wint.
 - `updateOverview` ververst de lijst elke run (10 minuten). Nieuwe foto's of mappen zijn dus binnen ongeveer 10 minuten zichtbaar.
 - Andere map gebruiken: Scripteigenschap `PHOTOS_FOLDER_ID`. Leeg laten = foto-links uit. Pas dan ook `PHOTOS_ROOT` in `index.html` aan.

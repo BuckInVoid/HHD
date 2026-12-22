@@ -156,25 +156,19 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       await page.close();
     });
 
-    await test('foto-toegang: verzoek gaat naar de hoofdmap, daarna onthouden en direct naar de editiemap', async () => {
+    await test('foto-toegang: elk camera-icoon opent de hoofdmap, nooit een editiemap, ook na een eerdere keuze', async () => {
       const gs = fs.readFileSync(path.join(__dirname, '..', 'apps-script', 'Code.gs'), 'utf8');
       assert.strictEqual(ROOT.split('/').pop(), gs.match(/PHOTOS_FOLDER_ID = '([\w-]+)'/)[1], 'hoofdmap wijkt af van Code.gs');
       const sub = 'https://drive.google.com/drive/folders/1N_P2gtCSFvDHBMXli2DClcDoWM5nHwnS';
-      const { page, errors } = await open(browser, { width: 390, reply: r => r.fulfill({ contentType: 'application/json', body: live([{ ...EV[0], photos: sub }, EV[1], EV[2]], []) }) });
-      await page.context().route(/drive\.google\.com/, r => r.fulfill({ contentType: 'text/html', body: 'drive' }));
-      const popup = async sel => { const [p] = await Promise.all([page.waitForEvent('popup'), page.click(sel)]); await p.waitForURL(/drive/); const u = p.url(); await p.close(); return u; };
-      const isOpen = () => page.evaluate(() => document.getElementById('ph-dlg').open);
-      assert.strictEqual(await popup('#ph-ask'), ROOT);
-      await page.click('#list .ph');
-      assert(await isOpen(), 'venster opent niet');
-      assert.strictEqual(await popup('#ph-dlg-ask'), ROOT);
-      assert(!(await isOpen()), 'venster blijft open');
-      await page.click('#list .ph');
-      assert(await isOpen(), 'na een verzoek hoort het venster terug te komen');
-      assert.strictEqual(await popup('#ph-dlg-open'), sub);
-      assert.strictEqual(await popup('#list .ph'), sub);
+      const { page, errors } = await open(browser, { width: 390, reply: r => r.fulfill({ contentType: 'application/json', body: live(EV.map(e => ({ ...e, photos: sub })), []) }) });
+      await page.evaluate(() => localStorage.setItem('hhd-fototoegang', '1')); // keuze uit de vorige versie telt niet meer
       await page.reload(); await page.waitForSelector('#list .ph');
-      assert.strictEqual(await popup('#list .ph'), sub, 'keuze niet onthouden');
+      await page.context().route(/drive\.google\.com/, r => r.fulfill({ contentType: 'text/html', body: 'drive' }));
+      const hrefs = await page.evaluate(() => [...document.querySelectorAll('a')].map(a => a.href).filter(h => /drive\.google/.test(h)));
+      assert(hrefs.length >= 3 && hrefs.every(h => h === ROOT), hrefs.join(', '));
+      const [p] = await Promise.all([page.waitForEvent('popup'), page.click('#list .ph')]);
+      await p.waitForURL(/drive/);
+      assert.strictEqual(p.url(), ROOT);
       assert.deepStrictEqual(errors, []);
       await page.close();
     });
