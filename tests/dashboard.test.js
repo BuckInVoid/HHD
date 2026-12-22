@@ -351,6 +351,19 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       }
     });
 
+    await test('banner: agenda-icoon bij de edities daarna, alleen met een vaste datum', async () => {
+      const pl = [{ n: 4, when: '22 mei 2099', orgs: ['Bas'], thema: '', status: 'Gepland' }, { n: 5, when: '23 mei 2099', orgs: ['Rach', 'Bradley'], thema: '', status: 'Gepland' }, { n: 6, when: '', orgs: ['Anne'], thema: '', status: 'Gepland' }];
+      const { page, errors } = await open(browser, { width: 390, reply: r => r.fulfill({ contentType: 'application/json', body: live(EV, pl) }) });
+      assert.deepStrictEqual(await page.$$eval('#hero-after .cal2', b => b.map(x => x.getAttribute('aria-label'))), ['Zet editie 5 in je agenda']);
+      const beside = await page.evaluate(() => { const b = document.querySelector('.cal2').getBoundingClientRect(), t = document.querySelector('.nx span').getBoundingClientRect(); return b.left >= t.right && b.top < t.bottom && b.bottom > t.top; });
+      assert(beside, 'icoon staat niet naast de tekst');
+      const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#hero-after .cal2')]);
+      const t = fs.readFileSync(await dl.path(), 'utf8');
+      assert(t.includes('DTSTART;VALUE=DATE:20990523') && t.includes('SUMMARY:HHD editie 5 · Rach + Bradley'), t);
+      assert.deepStrictEqual(errors, []);
+      await page.close();
+    });
+
     await test('agenda als app op het beginscherm: knop zichtbaar, opent het deelmenu', async () => {
       const page = await browser.newPage();
       await page.addInitScript(() => { Object.defineProperty(navigator, 'standalone', { value: true }); navigator.canShare = () => true; navigator.share = async d => { window.__gedeeld = d.files[0].name; }; });

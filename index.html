@@ -108,6 +108,13 @@ header p{margin:8px 0 0;max-width:60ch}
 .cal svg{flex:none;opacity:.9}
 .cal:hover{background:rgba(255,255,255,.14)}
 .cal:focus-visible{outline:2px solid #fff;outline-offset:-3px;border-radius:12px}
+/* Zelfde agenda-actie bij de edities daarna: alleen het icoon, met ruim tikvlak */
+.cal2{all:unset;flex:none;position:relative;display:inline-flex;align-items:center;justify-content:center;width:26px;height:22px;margin:-1px 0;border-radius:7px;background:rgba(255,255,255,.16);cursor:pointer;transition:background .15s}
+.nx{display:flex;align-items:center;gap:10px}
+.cal2::after{content:"";position:absolute;inset:-9px -12px}
+.cal2 .ti{width:14px;height:14px;margin:0}
+.cal2:hover{background:rgba(255,255,255,.3)}
+.cal2:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .ago{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin:0;padding:10px 16px;font-size:14px}
 .ago button{all:unset;padding:3px 0;cursor:pointer;font-weight:600;text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px}
 .ago button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -463,10 +470,12 @@ const s=svg("svg",{viewBox:"0 0 24 24",width:15,height:15,"aria-hidden":"true"})
 const whenCell=t=>{if(!t)return el("span",{class:"d",title:"Datum nog niet bekend"},el("span",{"aria-hidden":"true"},"n.t.b."),el("span",{class:"sr"},"Datum nog niet bekend"));
 const w=/jaarwisseling|oud\s*(en|&)\s*nieuw/i.test(t)?parseWhen(t):null;
 return w&&w.d?el("span",{class:"d",title:t},el("span",{class:"lg"},t),el("span",{class:"sh"},fmt(w.d))):el("span",{class:"d"},t)};
+// Datum van een geplande editie als die vast staat en niet voorbij is, anders null.
+const calDate=p=>{const w=parseWhen(p.when),now=new Date();return w&&w.d&&w.exact&&w.d>=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())?w.d:null};
 // Soort-kolom bij een geplande editie: met een vaste datum een knop die hem in je agenda zet, anders alleen de status.
-const planTag=p=>{const w=parseWhen(p.when),st=p.status||"Gepland",now=new Date();
-if(!w||!w.d||!w.exact||w.d<Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()))return el("span",{class:"t",title:st},typeIcon("Gepland"),el("span",{class:"tx"},st));
-return el("button",{class:"t",type:"button",title:"Zet in agenda","aria-label":`${st}. Zet editie ${p.n} in je agenda`,onclick(){addToCal({p,d:w.d})}},typeIcon("Agenda"),el("span",{class:"tx"},st))};
+const planTag=p=>{const d=calDate(p),st=p.status||"Gepland";
+if(!d)return el("span",{class:"t",title:st},typeIcon("Gepland"),el("span",{class:"tx"},st));
+return el("button",{class:"t",type:"button",title:"Zet in agenda","aria-label":`${st}. Zet editie ${p.n} in je agenda`,onclick(){addToCal({p,d})}},typeIcon("Agenda"),el("span",{class:"tx"},st))};
 const jub=n=>n%25===0?[el("span",{class:"jub"},"jubileum")]:[];
 // Eén regel over de gekozen organisator. Zonder komende beurt blijft dat deel weg.
 function renderPerson(){const o=state.org,b=$("person");b.hidden=!o;if(!o)return;
@@ -544,7 +553,8 @@ cd.hidden=$("hero-side").hidden=!big;cd.classList.toggle("word",word);cd.replace
 $("hero-after").hidden=up.length<2;
 // Maximaal twee volgende edities uitschrijven; de rest als aantal (staat volledig onderaan de lijst).
 const more=up.length-3;
-$("hero-after").replaceChildren(...up.slice(1,3).map(q=>el("div",{},`Daarna: editie ${q.n}`+(q.when?` · ${q.when}`:"")+` · ${q.orgs.join(" + ")||"organisatoren nog niet bekend"}`)),...(more>0?[el("div",{style:"opacity:.8"},`En nog ${more} geplande ${more===1?"editie":"edities"} (onderaan de lijst).`)]:[]))}
+$("hero-after").replaceChildren(...up.slice(1,3).map(q=>{const d=calDate(q);return el("div",{class:"nx"},el("span",{},`Editie ${q.n}`+(q.when?` · ${q.when}`:"")+` · ${q.orgs.join(" + ")||"organisatoren nog niet bekend"}`),
+...(d?[el("button",{class:"cal2",type:"button",title:"Zet in agenda","aria-label":`Zet editie ${q.n} in je agenda`,onclick(){addToCal({p:q,d})}},typeIcon("Agenda"))]:[]))}),...(more>0?[el("div",{style:"opacity:.8"},`En nog ${more} geplande ${more===1?"editie":"edities"} (onderaan de lijst).`)]:[]))}
 setInterval(renderHero,6e5); // aftelling klopt ook als de pagina lang openstaat
 
 // Eenmalig: soortfilters, legenda, resize en export (gebruiken altijd de actuele gegevens).
