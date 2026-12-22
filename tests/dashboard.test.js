@@ -10,6 +10,7 @@ const { chromium } = require('playwright');
 const FILE = path.join(__dirname, '..', 'index.html');
 const URL = 'file://' + FILE;
 const html = fs.readFileSync(FILE, 'utf8');
+const ROOT = 'https://drive.google.com/drive/folders/1qb-QG2-y5EjWiS0fv9PqkWIbVK7VURw3';
 const results = [];
 let failed = 0;
 
@@ -150,8 +151,31 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       assert.deepStrictEqual(errors, []);
       const r = await page.evaluate(() => ({ links: [...document.querySelectorAll('#list a.ph')].map(a => [a.closest('.ev').id, a.getAttribute('href'), a.target, a.rel]),
         note: !document.getElementById('ph-note').hidden }));
-      assert.deepStrictEqual(r.links, [['ed-1', 'https://drive.google.com/drive/folders/1N_P2gtCSFvDHBMXli2DClcDoWM5nHwnS', '_blank', 'noopener noreferrer']]);
+      assert.deepStrictEqual(r.links, [['ed-1', ROOT, '_blank', 'noopener noreferrer']]);
       assert(r.note, 'uitleg bij het icoon ontbreekt');
+      await page.close();
+    });
+
+    await test('foto-toegang: verzoek gaat naar de hoofdmap, daarna onthouden en direct naar de editiemap', async () => {
+      const gs = fs.readFileSync(path.join(__dirname, '..', 'apps-script', 'Code.gs'), 'utf8');
+      assert.strictEqual(ROOT.split('/').pop(), gs.match(/PHOTOS_FOLDER_ID = '([\w-]+)'/)[1], 'hoofdmap wijkt af van Code.gs');
+      const sub = 'https://drive.google.com/drive/folders/1N_P2gtCSFvDHBMXli2DClcDoWM5nHwnS';
+      const { page, errors } = await open(browser, { width: 390, reply: r => r.fulfill({ contentType: 'application/json', body: live([{ ...EV[0], photos: sub }, EV[1], EV[2]], []) }) });
+      await page.context().route(/drive\.google\.com/, r => r.fulfill({ contentType: 'text/html', body: 'drive' }));
+      const popup = async sel => { const [p] = await Promise.all([page.waitForEvent('popup'), page.click(sel)]); await p.waitForURL(/drive/); const u = p.url(); await p.close(); return u; };
+      const isOpen = () => page.evaluate(() => document.getElementById('ph-dlg').open);
+      assert.strictEqual(await popup('#ph-ask'), ROOT);
+      await page.click('#list .ph');
+      assert(await isOpen(), 'venster opent niet');
+      assert.strictEqual(await popup('#ph-dlg-ask'), ROOT);
+      assert(!(await isOpen()), 'venster blijft open');
+      await page.click('#list .ph');
+      assert(await isOpen(), 'na een verzoek hoort het venster terug te komen');
+      assert.strictEqual(await popup('#ph-dlg-open'), sub);
+      assert.strictEqual(await popup('#list .ph'), sub);
+      await page.reload(); await page.waitForSelector('#list .ph');
+      assert.strictEqual(await popup('#list .ph'), sub, 'keuze niet onthouden');
+      assert.deepStrictEqual(errors, []);
       await page.close();
     });
 
