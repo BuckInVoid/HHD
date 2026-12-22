@@ -338,6 +338,44 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       await d.page.close();
     });
 
+    await test('lijst: agenda-icoon werkt bij een vaste datum, anders geen knop', async () => {
+      const pl = [{ n: 4, when: '22 mei 2099', orgs: ['Bas'], thema: '', status: 'Gepland' }, { n: 5, when: '23 mei 2099', orgs: ['Luc'], thema: '', status: 'Gepland' }, { n: 6, when: '', orgs: ['Anne'], thema: '', status: 'Gepland' }, { n: 7, when: '1 mei 2020', orgs: ['Anne'], thema: '', status: 'Gepland' }];
+      for (const width of [390, 1440]) {
+        const { page, errors } = await open(browser, { width, reply: r => r.fulfill({ contentType: 'application/json', body: live(EV, pl) }) });
+        assert.deepStrictEqual(await page.$$eval('.ev.next .t', t => t.map(x => x.tagName)), ['BUTTON', 'BUTTON', 'SPAN', 'SPAN']);
+        const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#ed-5 button.t')]);
+        assert.strictEqual(dl.suggestedFilename(), 'hhd-editie-5.ics');
+        assert(fs.readFileSync(await dl.path(), 'utf8').includes('DTSTART;VALUE=DATE:20990523'));
+        assert.deepStrictEqual(errors, []);
+        await page.close();
+      }
+    });
+
+    await test('agenda als app op het beginscherm: knop zichtbaar, opent het deelmenu', async () => {
+      const page = await browser.newPage();
+      await page.addInitScript(() => { Object.defineProperty(navigator, 'standalone', { value: true }); navigator.canShare = () => true; navigator.share = async d => { window.__gedeeld = d.files[0].name; }; });
+      await page.route(/script\.google\.com|fonts\./, r => r.abort());
+      await page.goto(URL);
+      await page.evaluate(() => { PLANNED = [{ n: 40, when: '22 mei 2099', orgs: ['Bas'], thema: '', status: 'Gepland' }]; renderHero(); });
+      await page.click('#hero-cal');
+      assert.strictEqual(await page.evaluate(() => window.__gedeeld), 'hhd-editie-40.ics');
+      await page.close();
+    });
+
+    await test('oude versie in beeld: herlaadt één keer naar de nieuwe, zonder lus', async () => {
+      for (const stuck of [false, true]) {
+        const page = await browser.newPage(); let loads = 0;
+        const oud = 'Mon, 21 Dec 2026 10:00:00 GMT', nieuw = 'Tue, 22 Dec 2026 10:00:00 GMT';
+        await page.route(/script\.google\.com|fonts\./, r => r.abort());
+        await page.route('https://hhd.test/**', r => { const q = r.request(), nav = q.isNavigationRequest(); if (nav) loads++;
+          return r.fulfill({ contentType: 'text/html', headers: { 'last-modified': nav && (loads === 1 || stuck) ? oud : nieuw }, body: q.method() === 'HEAD' ? '' : html }); });
+        await page.goto('https://hhd.test/HHD/').catch(() => {});
+        await page.waitForTimeout(1500);
+        assert.strictEqual(loads, 2, `geladen: ${loads} keer (stuck=${stuck})`);
+        await page.close();
+      }
+    });
+
     await test('filter op soort toont alleen die soort', async () => {
       const { page } = await open(browser);
       await page.click('[data-type="Feest"]');
