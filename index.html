@@ -197,7 +197,15 @@ header p{margin:8px 0 0;max-width:60ch}
 #list .hdr .h-org::before{content:"Door";font-size:10px}
 #list .hdr .h-dag::before{content:"Wat we deden";font-size:10px}
 .gap{display:none}
-.yr h3{margin:0;padding:6px 12px 5px;font:700 13px var(--display);letter-spacing:.04em;color:color-mix(in srgb,var(--accent) 60%,var(--ink));background:color-mix(in srgb,var(--accent) 8%,var(--card));border-bottom:1px solid var(--line)}
+.yr h3 button{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:8px;padding:7px 12px 6px;cursor:pointer}
+.yr h3 button::after{content:"";flex:none;width:7px;height:7px;margin:3px 3px 0 auto;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:rotate(-135deg);opacity:.65;transition:transform .15s}
+.yr h3 button[aria-expanded="false"]::after{transform:rotate(45deg);margin-top:-3px}
+.yr h3 button:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.yr h3 button:hover::after{opacity:1}
+.yr h3 button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.yr h3 .cnt{font:400 12px var(--body);letter-spacing:0;color:var(--muted)}
+#list>.last-closed h3{border-bottom:0}
+.yr h3{margin:0;font:700 13px var(--display);letter-spacing:.04em;color:color-mix(in srgb,var(--accent) 60%,var(--ink));background:color-mix(in srgb,var(--accent) 8%,var(--card));border-bottom:1px solid var(--line)}
 .ini{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;flex:none}
 .ti{flex:none;vertical-align:-1px;margin-right:4px}
 .fbtn .ti{margin-right:5px}
@@ -457,7 +465,9 @@ g.append(svg("circle",{cx,cy:py,r:8,fill:TC[e.tk],stroke:"var(--card)","stroke-w
 if(py-lastY>=11){g.append(svg("text",{x:cx+14,y:py+4},String(e.n)));lastY=py}
 const go=()=>showRow(e.n);g.addEventListener("click",go);g.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();go()}});s.append(g)})}
 function showRow(n){if(state.type||state.org){state.type=null;state.org=null;renderList()}
-const r=$(`ed-${n}`);if(!r)return;r.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"center"});
+const r=$(`ed-${n}`);if(!r)return;
+const li=r.closest("li");if(li.hidden){let h=li;while(h&&!h.classList.contains("yr"))h=h.previousElementSibling;if(h)closed.delete(h.dataset.g);applyFolds()}
+r.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"center"});
 r.classList.remove("flash");void r.offsetWidth;r.classList.add("flash");setTimeout(()=>r.classList.remove("flash"),1600)}
 
 // Lijst van edities als compacte kaarten op een tijdlijn, oudste eerst, geplande edities onderaan.
@@ -481,22 +491,30 @@ const jub=n=>n%25===0?[el("span",{class:"jub"},"jubileum")]:[];
 function renderPerson(){const o=state.org,b=$("person");b.hidden=!o;if(!o)return;
 const ev=byOrg.get(o)||[],met=[...new Set(ev.flatMap(e=>e.orgs))].filter(x=>x!==o),pl=PLANNED.filter(p=>p.orgs.includes(o)).map(p=>p.n);
 b.replaceChildren(el("b",{},o),`: ${ev.length} keer`+(met.length?`, samen met ${lijst(met)}`:"")+"."+(pl.length?` Komt eraan: editie ${lijst(pl)}.`:""))}
-function renderList(){const N=EV.length,rows=EV.filter(e=>(!state.type||e.tk===state.type)&&(!state.org||e.orgs.includes(state.org))).sort((a,b)=>a.d-b.d||a.n-b.n);
+// Inklappen per jaar (en "Gepland"). Bij het openen staat alles uit; een ander filter klapt ook alles weer uit, zodat er nooit treffers verborgen zijn.
+const closed=new Set();let lastFilter="|";
+function applyFolds(){const li=[...$("list").children];let open=true,head=null,n=0;
+const count=()=>{if(!head)return;const b=head.querySelector("button"),c=b.querySelector(".cnt");b.setAttribute("aria-expanded",String(open));c.textContent=open?"":`${n} ${n===1?"editie":"edities"}`;head.classList.remove("last-closed")};
+li.forEach(x=>{if(x.classList.contains("yr")){count();head=x;n=0;open=!closed.has(x.dataset.g)}else if(head){x.hidden=!open;if(x.querySelector(".ev"))n++}});
+count();if(head&&!open)head.classList.add("last-closed")}
+const groupHead=(g,cls)=>{const h=el("li",{class:cls},el("h3",{},el("button",{type:"button",onclick(){closed.has(g)?closed.delete(g):closed.add(g);applyFolds()}},g,el("span",{class:"cnt"}))));h.dataset.g=g;return h};
+function renderList(){const f=`${state.type||""}|${state.org||""}`;if(f!==lastFilter){closed.clear();lastFilter=f}
+const N=EV.length,rows=EV.filter(e=>(!state.type||e.tk===state.type)&&(!state.org||e.orgs.includes(state.org))).sort((a,b)=>a.d-b.d||a.n-b.n);
 const items=[el("li",{class:"hdr","aria-hidden":"true"},el("span",{},"#"),el("span",{},"Datum"),el("span",{class:"h-org"},"Organisatoren"),el("span",{class:"h-dag"},"Overdag"),el("span",{class:"h-av"},"\u2019s Avonds"),el("span",{class:"h-t"},"Soort"))],plain=!state.type&&!state.org;
 const field=(label,t,x)=>el("div",{class:"f"+(t?"":" empty")+(x?" "+x:"")},el("span",{class:"l"},label+": "),t?el("span",{},t):el("span",{class:"none"},el("span",{"aria-hidden":"true"},"\u2013"),el("span",{class:"sr"},"niet genoteerd")));
 rows.forEach((e,i)=>{const prev=rows[i-1];
-if(!prev||prev.d.getUTCFullYear()!==e.d.getUTCFullYear())items.push(el("li",{class:"yr"},el("h3",{},String(e.d.getUTCFullYear()))));
+if(!prev||prev.d.getUTCFullYear()!==e.d.getUTCFullYear())items.push(groupHead(String(e.d.getUTCFullYear()),"yr"));
 if(plain&&prev){const g=days(prev.d,e.d),isMax=maxGap&&maxGap.b===e;
 items.push(el("li",{class:"gap"+(isMax?" max":""),"aria-hidden":"true"},isMax?`\u2193 ${g} dagen pauze, de langste`:`\u2193 ${g} dagen later`))}
 items.push(el("li",{},el("article",{class:"ev"+(i%2?"":" alt"),id:`ed-${e.n}`,style:`--c:${TC[e.tk]}`},
 el("span",{class:"n"},el("span",{class:"w"},"Editie "),String(e.n),...(e.photos?[photoLink(e)]:[])),el("time",{class:"d",dateTime:e.d.toISOString().slice(0,10)},`${e.d.getUTCDate()} ${MND[e.d.getUTCMonth()]}`,el("span",{class:"y"},` ${e.d.getUTCFullYear()}`)),
 el("div",{class:"who"},el("span",{class:"l"},"Organisatoren: "),...people(e.orgs,el("span",{class:"none"},el("span",{"aria-hidden":"true"},"\u2013"),el("span",{class:"sr"},"niet genoteerd"))),...jub(e.n)),field("Overdag",e.dag),field("\u2019s Avonds",e.avond,"av"),el("span",{class:"t",title:e.type},typeIcon(e.tk),el("span",{class:"tx"},e.type)))))});
 const plan=state.type?[]:PLANNED.filter(p=>!state.org||p.orgs.includes(state.org));
-if(plan.length)items.push(el("li",{class:"yr next"},el("h3",{},"Gepland")));
+if(plan.length)items.push(groupHead("Gepland","yr next"));
 plan.forEach(p=>items.push(el("li",{},el("article",{class:"ev next",id:`ed-${p.n}`},
 el("span",{class:"n"},el("span",{class:"w"},"Editie "),String(p.n)),whenCell(p.when),
 el("div",{class:"who"},el("span",{class:"l"},"Organisatoren: "),...people(p.orgs,"Nog niet bekend"),...jub(p.n)),field("Thema",p.thema,"wide"),planTag(p)))));
-$("list").replaceChildren(...items);
+$("list").replaceChildren(...items);applyFolds();
 $("ph-note").hidden=!EV.some(e=>e.photos);
 $("count").textContent=`${rows.length} van ${N} edities`+(state.type?` · soort: ${state.type}`:"");
 document.querySelectorAll("[data-type]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.type?b.dataset.type===state.type:!state.type&&!state.org)));

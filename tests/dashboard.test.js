@@ -389,6 +389,33 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       }
     });
 
+    await test('jaren in- en uitklappen: eerst alles open, per jaar te sluiten, treffers nooit verborgen', async () => {
+      const { page, errors } = await open(browser, { width: 390 });
+      const vis = () => page.locator('#list .ev:visible').count(), all = await page.locator('#list .ev').count();
+      const head = g => page.locator('#list .yr button', { hasText: g });
+      assert.strictEqual(await vis(), all, 'bij openen hoort alles zichtbaar te zijn');
+      await head('2019').click();
+      assert.strictEqual(await vis(), all - 4);
+      assert.strictEqual(await head('2019').textContent(), '20194 edities');
+      assert.strictEqual(await head('2019').getAttribute('aria-expanded'), 'false');
+      await head('Gepland').click();
+      assert.strictEqual(await vis(), all - 14);
+      await page.evaluate(() => renderList());
+      assert.strictEqual(await vis(), all - 14, 'verversen hoort de keuze te bewaren');
+      await page.click('#ym button >> nth=1');
+      assert(await page.isVisible('#ed-2'), 'doorklikken hoort het jaar te openen');
+      assert.strictEqual(await vis(), all - 10);
+      await page.click('[data-type="Sportief"]');
+      assert.strictEqual(await vis(), 6, 'filter toont alle treffers');
+      await page.click('[data-type=""]');
+      await head('2018').focus(); await page.keyboard.press('Enter');
+      assert.strictEqual(await vis(), all - 1);
+      await page.keyboard.press('Enter');
+      assert.strictEqual(await vis(), all);
+      assert.deepStrictEqual(errors, []);
+      await page.close();
+    });
+
     await test('filter op soort toont alleen die soort', async () => {
       const { page } = await open(browser);
       await page.click('[data-type="Feest"]');
