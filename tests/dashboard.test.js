@@ -351,6 +351,19 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       }
     });
 
+    await test('banner: agenda-icoon bij de edities daarna, alleen met een vaste datum', async () => {
+      const pl = [{ n: 4, when: '22 mei 2099', orgs: ['Bas'], thema: '', status: 'Gepland' }, { n: 5, when: '23 mei 2099', orgs: ['Rach', 'Bradley'], thema: '', status: 'Gepland' }, { n: 6, when: '', orgs: ['Anne'], thema: '', status: 'Gepland' }];
+      const { page, errors } = await open(browser, { width: 390, reply: r => r.fulfill({ contentType: 'application/json', body: live(EV, pl) }) });
+      assert.deepStrictEqual(await page.$$eval('#hero-after .cal2', b => b.map(x => x.getAttribute('aria-label'))), ['Zet editie 5 in je agenda']);
+      const beside = await page.evaluate(() => { const b = document.querySelector('.cal2').getBoundingClientRect(), t = document.querySelector('.nx span').getBoundingClientRect(); return b.left >= t.right && b.top < t.bottom && b.bottom > t.top; });
+      assert(beside, 'icoon staat niet naast de tekst');
+      const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#hero-after .cal2')]);
+      const t = fs.readFileSync(await dl.path(), 'utf8');
+      assert(t.includes('DTSTART;VALUE=DATE:20990523') && t.includes('SUMMARY:HHD editie 5 · Rach + Bradley'), t);
+      assert.deepStrictEqual(errors, []);
+      await page.close();
+    });
+
     await test('agenda als app op het beginscherm: knop zichtbaar, opent het deelmenu', async () => {
       const page = await browser.newPage();
       await page.addInitScript(() => { Object.defineProperty(navigator, 'standalone', { value: true }); navigator.canShare = () => true; navigator.share = async d => { window.__gedeeld = d.files[0].name; }; });
@@ -374,6 +387,49 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
         assert.strictEqual(loads, 2, `geladen: ${loads} keer (stuck=${stuck})`);
         await page.close();
       }
+    });
+
+    await test('jaren in- en uitklappen: eerst alles open, per jaar te sluiten, treffers nooit verborgen', async () => {
+      const { page, errors } = await open(browser, { width: 390 });
+      const vis = () => page.locator('#list .ev:visible').count(), all = await page.locator('#list .ev').count();
+      const head = g => page.locator('#list .yr button', { hasText: g });
+      assert.strictEqual(await vis(), all, 'bij openen hoort alles zichtbaar te zijn');
+      await head('2019').click();
+      assert.strictEqual(await vis(), all - 4);
+      assert.strictEqual(await head('2019').textContent(), '20194 edities');
+      assert.strictEqual(await head('2019').getAttribute('aria-expanded'), 'false');
+      await head('Gepland').click();
+      assert.strictEqual(await vis(), all - 14);
+      await page.evaluate(() => renderList());
+      assert.strictEqual(await vis(), all - 14, 'verversen hoort de keuze te bewaren');
+      await page.click('#ym button >> nth=1');
+      assert(await page.isVisible('#ed-2'), 'doorklikken hoort het jaar te openen');
+      assert.strictEqual(await vis(), all - 10);
+      await page.click('[data-type="Sportief"]');
+      assert.strictEqual(await vis(), 6, 'filter toont alle treffers');
+      await page.click('[data-type=""]');
+      await head('2018').focus(); await page.keyboard.press('Enter');
+      assert.strictEqual(await vis(), all - 1);
+      await page.keyboard.press('Enter');
+      assert.strictEqual(await vis(), all);
+      assert.deepStrictEqual(errors, []);
+      await page.close();
+    });
+
+    await test('alle jaren tegelijk in- en uitklappen', async () => {
+      const { page, errors } = await open(browser, { width: 390 });
+      const vis = () => page.locator('#list .ev:visible').count(), all = await vis(), b = page.locator('#foldall');
+      assert.strictEqual(await b.textContent(), 'Alles inklappen');
+      await page.locator('#list .yr button').first().click(); // één jaar dicht: de knop klapt de rest ook in
+      await b.click();
+      assert.strictEqual(await vis(), 0);
+      assert.strictEqual(await b.textContent(), 'Alles uitklappen');
+      await page.locator('#list .yr button').first().click();
+      assert.strictEqual(await b.textContent(), 'Alles inklappen');
+      await b.click(); await b.click();
+      assert.strictEqual(await vis(), all);
+      assert.deepStrictEqual(errors, []);
+      await page.close();
     });
 
     await test('filter op soort toont alleen die soort', async () => {
