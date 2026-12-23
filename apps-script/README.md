@@ -109,7 +109,8 @@ Zo blijft de URL gelijk. (De tijdtrigger voor het overzicht gebruikt altijd de l
 
 ## Foto's per editie
 
-- Hoofdmap **HHD foto's** in Drive, met een submap per editie: `Editie 07 · 3 okt 2026`. Alleen het nummer na "Editie" telt (los geschreven: `Editie 1a` telt niet).
+- Hoofdmap **HHD foto's** in Drive, met een submap per editie: `2021-11-06 · Editie 07`. Alleen het nummer na "Editie" telt (los geschreven: `Editie 1a` telt niet). Zonder datum vooraan werkt het ook.
+- **Datum vooraan zetten:** voer **renameFolders** uit. Dat hernoemt de mappen van edities, carnaval en Nieuwjaar, zodat ze op volgorde staan. Draai het opnieuw als een geplande editie een datum krijgt.
 - Het dashboard toont een camera-icoon bij een editie als die submap minstens één bestand of map bevat (niet in de prullenbak).
 - **Afgeschermd houden.** Deel de hoofdmap met de groep (Bewerker), algemene toegang **Beperkt**. Staat de hoofdmap of een submap op "Iedereen met de link", dan laat het script die link bewust weg (hoofdmap open = geen enkele link).
 - **Toegang loopt via de hoofdmap.** Elk camera-icoon opent de hoofdmap, nooit een submap. Een toegangsverzoek geldt daardoor altijd voor alle edities. De submap bepaalt alleen of het icoon er staat.
@@ -123,7 +124,7 @@ Zo blijft de URL gelijk. (De tijdtrigger voor het overzicht gebruikt altijd de l
 2. Kies in de editor **sortPhotos** en klik op **Uitvoeren**. Geef de gevraagde toestemming.
 3. Het script leest de datum uit de bestandsnaam (`…-PHOTO-2024-03-30-…` of `IMG-20240330-WA….jpg`) en verplaatst foto's, video's en gifs zo:
    - **Editie:** van de dag ervoor tot en met 2 maanden erna (`SORT_MONTHS_AFTER`), of tot de volgende editie begint.
-   - **Carnaval JJJJ:** vrijdag tot en met Aswoensdag. **Nieuwjaar JJJJ:** 31 december tot en met 2 januari, behalve als de jaarwisseling zelf een editie was. Deze gaan voor op de periode van een editie. De mappen worden vanzelf aangemaakt.
+   - **Carnaval:** vrijdag tot en met Aswoensdag. **Nieuwjaar:** 31 december tot en met 2 januari, behalve als de jaarwisseling zelf een editie was. Deze gaan voor op de periode van een editie. De mappen worden vanzelf aangemaakt.
    - Al het andere blijft in de export.
 4. Duurt het langer dan ruim 4 minuten, dan gaat het script na een minuut vanzelf verder. Bij **Uitvoeringen** (links) zie je per run hoeveel bestanden per map zijn verplaatst; de laatste run eindigt met "Klaar."
 5. Nog eens draaien kan geen kwaad: wat al verplaatst is, staat niet meer in de export.

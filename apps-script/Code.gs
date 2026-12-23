@@ -25,7 +25,7 @@ var DOC_ID = '1LFWarRifjg8zQ3d9AHoHcw9mGuT-SrhRXeVSyZ5_j94';
 var CACHE_SECONDS = 15;
 
 /**
- * Hoofdmap "HHD foto's" in Drive met een submap per editie, genaamd "Editie 07 · ..." (alleen het nummer telt).
+ * Hoofdmap "HHD foto's" in Drive met een submap per editie, genaamd "2021-11-06 · Editie 07" (alleen het nummer telt).
  * Het script geeft per editie de link naar die submap mee als er iets in staat; de foto's zelf nooit.
  * De map blijft afgeschermd: alleen wie in Drive toegang heeft, kan de link openen.
  * Leeg = geen foto-links. Overschrijfbaar via Script Properties met sleutel PHOTOS_FOLDER_ID.
@@ -227,6 +227,15 @@ function isOpenShared_(item) {
   return a === DriveApp.Access.ANYONE || a === DriveApp.Access.ANYONE_WITH_LINK;
 }
 
+/** Naam van een editiemap: een datum vooraan mag, alleen het nummer na "Editie" telt. Groep 2 is wat erachter staat. */
+var EDITION_FOLDER = /^\s*(?:\d{4}-\d{2}-\d{2}\s*·?\s*)?editie\s*0*(\d+)(?=\s|$|[·,:\-–—(])(.*)$/i;
+
+/** "2020-03-14 · Editie 06" of "Editie 06 · 14 mrt 2020" → 6; geen editiemap → 0. */
+function editionNumber_(name) {
+  var m = EDITION_FOLDER.exec(name);
+  return m ? Number(m[1]) : 0;
+}
+
 /**
  * Bouwt {editienummer: link}. Telt alleen submappen "Editie N" (N los geschreven, dus niet "Editie 1a"),
  * niet in de prullenbak, niet openbaar gedeeld, met minstens één bestand of map erin.
@@ -244,9 +253,8 @@ function buildPhotoLinks_(id) {
   while (it.hasNext()) {
     var f = it.next();
     var name = f.getName();
-    var m = /^\s*editie\s*0*(\d+)(?=\s|$|[·,:\-–—(])/i.exec(name);
-    if (!m) continue;
-    var n = Number(m[1]);
+    var n = editionNumber_(name);
+    if (!n) continue;
     var created = f.getDateCreated().getTime();
     var b = best[n];
     if (b && (b.created < created || (b.created === created && b.name <= name))) continue;
@@ -1036,23 +1044,79 @@ function editionFolders_(rootId) {
   var it = DriveApp.getFolderById(rootId).getFolders();
   while (it.hasNext()) {
     var f = it.next();
-    var m = /^\s*editie\s*0*(\d+)(?=\s|$|[·,:\-–—(])/i.exec(f.getName());
-    if (!m || f.isTrashed()) continue;
-    var n = Number(m[1]);
+    var n = editionNumber_(f.getName());
+    if (!n || f.isTrashed()) continue;
     if (!best[n] || f.getDateCreated() < best[n].getDateCreated()) best[n] = f;
   }
   return best;
 }
 
-/** Submap met precies deze naam; bestaat hij niet, dan wordt hij aangemaakt. */
+/** "Carnaval 2025" → "2025-03-02 · Carnaval 2025" (carnavalszondag), "Nieuwjaar 2025" → "2025-01-01 · Nieuwjaar 2025". Anders null. */
+function specialFolderName_(name) {
+  var m = /^\s*(?:\d{4}-\d{2}-\d{2}\s*·?\s*)?(carnaval|nieuwjaar)\s+(\d{4})\s*$/i.exec(name);
+  if (!m) return null;
+  if (m[1].toLowerCase() === 'nieuwjaar') return m[2] + '-01-01 · Nieuwjaar ' + m[2];
+  return new Date(carnivalSunday_(Number(m[2])) * 864e5).toISOString().slice(0, 10) + ' · Carnaval ' + m[2];
+}
+
+/** Editiemap met de datum vooraan. Zonder bekende datum alleen "Editie 24". Eigen tekst achter het nummer blijft staan. */
+function editionFolderName_(name, date) {
+  var m = EDITION_FOLDER.exec(name);
+  if (!m) return name;
+  var rest = m[2].replace(/^[\s·]+|\s+$/g, '');
+  if (parseDate(rest)) rest = '';
+  return (date ? date + ' · ' : '') + 'Editie ' + (m[1].length < 2 ? '0' : '') + m[1] + (rest ? ' · ' + rest : '');
+}
+
+/** {editienummer: YYYY-MM-DD}, ook voor geplande edities met een exacte datum of een jaarwisseling. */
+function editionDates_(data) {
+  var out = {};
+  data.planned.forEach(function (p) {
+    var ny = /^jaarwisseling\s+(\d{4})/i.exec(p.when || '');
+    var date = ny ? ny[1] + '-12-31' : parseDate(p.when);
+    if (date) out[p.n] = date;
+  });
+  data.events.forEach(function (e) { out[e.n] = e.date; });
+  return out;
+}
+
+/**
+ * Zet de datum vooraan in de namen van de editie-, carnaval- en nieuwjaarsmappen, zodat ze in Drive op volgorde staan.
+ * Handmatig starten; opnieuw draaien kan altijd, bijvoorbeeld als een geplande editie een datum krijgt. Links blijven werken.
+ */
+function renameFolders() {
+  var data = extractFromGrids(collectTableGrids_(DocumentApp.openById(getDocId_())));
+  if (!data.ok) throw new Error(data.error);
+  var rootId = getPhotosFolderId_();
+  if (!rootId) throw new Error('PHOTOS_FOLDER_ID is leeg: er is geen fotomap');
+  var dates = editionDates_(data), editions = editionFolders_(rootId), todo = [];
+  Object.keys(editions).forEach(function (n) {
+    todo.push({ folder: editions[n], name: editionFolderName_(editions[n].getName(), dates[n]) });
+  });
+  var it = DriveApp.getFolderById(rootId).getFolders();
+  while (it.hasNext()) {
+    var f = it.next();
+    var special = f.isTrashed() ? null : specialFolderName_(f.getName());
+    if (special) todo.push({ folder: f, name: special });
+  }
+  var changed = todo.filter(function (t) { return t.folder.getName() !== t.name; });
+  changed.forEach(function (t) { t.folder.setName(t.name); });
+  refreshPhotoLinks_();
+  var summary = changed.length + ' van de ' + todo.length + ' mappen hernoemd.';
+  console.log(summary);
+  return summary;
+}
+
+/** Submap voor carnaval of Nieuwjaar, met of zonder datum in de naam; bestaat hij niet, dan wordt hij aangemaakt. */
 function namedFolder_(rootId, name) {
   var root = DriveApp.getFolderById(rootId);
+  var full = specialFolderName_(name);
   var it = root.getFolders();
   while (it.hasNext()) {
     var f = it.next();
-    if (f.getName() === name && !f.isTrashed()) return f;
+    if (specialFolderName_(f.getName()) === full && !f.isTrashed()) return f;
   }
-  return root.createFolder(name);
+  return root.createFolder(full);
 }
 
 /**
