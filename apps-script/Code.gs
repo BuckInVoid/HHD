@@ -10,8 +10,12 @@
  *  "events":[{"n":1,"date":"2018-11-10","orgs":["Youp","Renee"],"dag":"...","avond":"...","type":"...",
  *             "photos":"https://drive.google.com/drive/folders/<id>"  (optioneel, alleen als de fotomap iets bevat)}],
  *  "planned":[{"n":22,"when":"...","orgs":["Dick","Bruno"],"thema":"...","status":"Gepland"}],
- *  "warnings":["..."]}
+ *  "warnings":["..."],
+ *  "build":"<versie van dit bestand>"}
  * Bij fout: {"ok":false,"error":"<korte melding>"}
+ *
+ * Toegang: het afgeschermde dashboard haalt de gegevens op met een sleutel (doPost, Script Property FEED_KEY).
+ * De oude open weg (doGet) blijft werken tot de Script Property OPEN_LINK op "nee" staat.
  *
  * Daarnaast vult updateOverview() (tijdtrigger, zie installTrigger) de tab
  * "Overzicht" in dezelfde doc met kerncijfers, ranglijsten en weetjes,
@@ -40,6 +44,9 @@ var PHOTOS_CACHE_SECONDS = 1800;
 
 /** Versie van het JSON-contract. */
 var CONTRACT_VERSION = 1;
+
+/** Versie van dit bestand. Ophogen bij elke wijziging: zo is te zien of de nieuwste code echt live staat. */
+var SCRIPT_BUILD = '2026-12-23.1';
 
 /** Titel van de tab die updateOverview automatisch vult. Wordt nooit als bron gelezen. */
 var OVERVIEW_TAB_TITLE = 'Overzicht';
@@ -102,13 +109,45 @@ var MONTHS = {
 /* Web-app ingang                                                       */
 /* ------------------------------------------------------------------ */
 
+/** Open weg zonder sleutel, voor het dashboard op GitHub Pages. Dicht zodra Script Property OPEN_LINK "nee" is. */
 function doGet(e) {
+  var open;
+  try {
+    open = String(PropertiesService.getScriptProperties().getProperty('OPEN_LINK') || 'ja').trim().toLowerCase() !== 'nee';
+  } catch (err) {
+    open = false; // instelling niet te lezen: liever dicht
+  }
+  return open ? respond_() : refuse_();
+}
+
+/** Weg met sleutel, voor het afgeschermde dashboard. Verwacht {"key":"..."}; zonder ingestelde FEED_KEY altijd dicht. */
+function doPost(e) {
+  var given, key;
+  try {
+    given = JSON.parse(e.postData.contents).key;
+    key = PropertiesService.getScriptProperties().getProperty('FEED_KEY');
+  } catch (err) {
+    return refuse_();
+  }
+  key = String(key || '').trim();
+  return key && typeof given === 'string' && given.trim() === key ? respond_() : refuse_();
+}
+
+function respond_() {
   var body;
   try {
     body = getPayloadCached_();
   } catch (err) {
     body = JSON.stringify({ ok: false, error: shortError_(err) });
   }
+  return json_(body);
+}
+
+function refuse_() {
+  return json_(JSON.stringify({ ok: false, error: 'geen toegang' }));
+}
+
+function json_(body) {
   return ContentService.createTextOutput(body)
     .setMimeType(ContentService.MimeType.JSON);
 }
@@ -116,7 +155,7 @@ function doGet(e) {
 function getPayloadCached_() {
   var docId = getDocId_();
   var cache = null;
-  var key = 'hhd-json-v' + CONTRACT_VERSION + '-' + docId;
+  var key = 'hhd-json-v' + CONTRACT_VERSION + '-' + SCRIPT_BUILD + '-' + docId;
   if (CACHE_SECONDS > 0) {
     try { cache = CacheService.getScriptCache(); } catch (e) { cache = null; }
     if (cache) {
@@ -163,7 +202,8 @@ function buildPayload_(docId) {
     docModified: result.docModified,
     events: result.events,
     planned: result.planned,
-    warnings: result.warnings
+    warnings: result.warnings,
+    build: SCRIPT_BUILD
   };
 }
 

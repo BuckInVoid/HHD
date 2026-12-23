@@ -273,7 +273,8 @@ test('doGet: tabs + child tabs, contract, alleen tabeldata', () => {
   const out = G.doGet({});
   assert.strictEqual(out.mime, 'application/json');
   const j = JSON.parse(out.body);
-  assert.deepStrictEqual(Object.keys(j), ['ok', 'version', 'generated', 'docModified', 'events', 'planned', 'warnings']);
+  assert.deepStrictEqual(Object.keys(j), ['ok', 'version', 'generated', 'docModified', 'events', 'planned', 'warnings', 'build']);
+  assert.strictEqual(j.build, G.SCRIPT_BUILD);
   assert.strictEqual(j.ok, true);
   assert.strictEqual(j.version, 1);
   assert.ok(!isNaN(Date.parse(j.generated)));
@@ -298,6 +299,35 @@ test('doGet: fallback naar getBody zonder Tabs-API, en foutpad', () => {
   j = JSON.parse(G.doGet({}).body);
   assert.deepStrictEqual(Object.keys(j), ['ok', 'error']);
   assert.strictEqual(j.ok, false);
+});
+
+// ---- Toegang: sleutel en open weg -------------------------------------------
+test('doPost: alleen met de juiste sleutel, dicht zonder ingestelde sleutel', () => {
+  for (const k of Object.keys(cacheStore)) delete cacheStore[k];
+  currentDoc = { getBody: () => makeBody([EVENTS, PLANNED]) };
+  const post = (contents) => JSON.parse(G.doPost({ postData: { contents } }).body);
+  const refused = { ok: false, error: 'geen toegang' };
+  const before = opened.length;
+  for (const c of ['{"key":""}', '{"key":"undefined"}', '{"key":"null"}', '{}']) assert.deepStrictEqual(post(c), refused, 'zonder FEED_KEY: ' + c);
+  propStore.FEED_KEY = 'geheim-123 ';
+  for (const c of ['{"key":"fout"}', '{"key":""}', '{"key":["geheim-123"]}', '{}', 'null', 'geen json', '']) assert.deepStrictEqual(post(c), refused, c);
+  assert.deepStrictEqual(JSON.parse(G.doPost(undefined).body), refused);
+  assert.deepStrictEqual(JSON.parse(G.doPost({}).body), refused);
+  assert.strictEqual(opened.length, before, 'zonder sleutel hoort de doc niet geopend te worden');
+  const j = post('{"key":"geheim-123"}');
+  assert.strictEqual(j.ok, true);
+  assert.strictEqual(j.events.length, 2);
+  delete propStore.FEED_KEY;
+});
+test('doGet: open tot OPEN_LINK op "nee" staat, ook als het antwoord nog in de cache zit', () => {
+  assert.strictEqual(JSON.parse(G.doGet({}).body).ok, true);
+  propStore.OPEN_LINK = ' Nee ';
+  propStore.FEED_KEY = 'x';
+  assert.deepStrictEqual(JSON.parse(G.doGet({}).body), { ok: false, error: 'geen toegang' });
+  assert.strictEqual(JSON.parse(G.doPost({ postData: { contents: '{"key":"x"}' } }).body).ok, true, 'met sleutel hoort open te blijven');
+  propStore.OPEN_LINK = 'ja';
+  assert.strictEqual(JSON.parse(G.doGet({}).body).ok, true);
+  delete propStore.OPEN_LINK; delete propStore.FEED_KEY;
 });
 
 // ---- Overzicht: echte voorbeelddata --------------------------------------

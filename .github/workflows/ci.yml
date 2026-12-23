@@ -1,6 +1,8 @@
 # CI/CD voor het HHD-dashboard.
 # - Bij elke pull request en elke push naar main: alle controles (Apps Script-tests + dashboard in een echte browser).
 # - Na geslaagde controles op main: automatisch live zetten via GitHub Pages ("Build and deployment" → Source: GitHub Actions).
+#   Dat stopt vanzelf zodra de repo privé is.
+# - Afgeschermde versie op Cloudflare: gaat pas live als de repo-variabele HHD_URL is ingevuld. Zie cloudflare/README.md.
 #   Handmatig opnieuw live zetten: Actions → "Controles en publiceren" → Run workflow (op main).
 name: Controles en publiceren
 
@@ -23,8 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Apps Script-tests
@@ -36,10 +38,26 @@ jobs:
       - name: Dashboard-tests
         run: node tests/dashboard.test.js
 
+  slot:
+    name: Controles wachtwoord
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Wrangler en Playwright installeren
+        run: |
+          npm install --no-save --no-package-lock wrangler@4.177.0 playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Tests van het wachtwoordslot
+        run: node tests/worker.test.js
+
   deploy:
     name: Live zetten
-    needs: test
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: [test, slot]
+    if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -63,3 +81,51 @@ jobs:
           path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  cloudflare:
+    name: Live zetten achter wachtwoord
+    needs: [test, slot]
+    # Zolang HHD_URL leeg is, gebeurt hier niets.
+    if: ${{ vars.HHD_URL != '' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: cloudflare
+      cancel-in-progress: false
+    env:
+      HHD_URL: ${{ vars.HHD_URL }}
+      HHD_PASSWORD: ${{ secrets.HHD_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Instellingen controleren
+        env:
+          HHD_FEED_KEY: ${{ secrets.HHD_FEED_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          fout=0
+          for naam in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID HHD_PASSWORD HHD_FEED_KEY; do
+            if [ -z "${!naam}" ]; then echo "::error::Secret $naam ontbreekt"; fout=1; fi
+          done
+          if [ -n "$HHD_PASSWORD" ] && [ "${#HHD_PASSWORD}" -lt 12 ]; then echo "::error::HHD_PASSWORD is te kort: gebruik minstens 12 tekens"; fout=1; fi
+          if [ -n "$HHD_FEED_KEY" ] && [ "${#HHD_FEED_KEY}" -lt 32 ]; then echo "::error::HHD_FEED_KEY is te kort: gebruik minstens 32 tekens"; fout=1; fi
+          exit $fout
+      - name: Site maken
+        run: node cloudflare/build.js "$HHD_URL"
+      - name: Wrangler installeren
+        run: npm install --no-save --no-package-lock wrangler@4.177.0
+      - name: Live zetten op Cloudflare
+        env:
+          HHD_FEED_KEY: ${{ secrets.HHD_FEED_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          trap 'rm -f "$RUNNER_TEMP/secrets.json"' EXIT
+          node -e 'require("fs").writeFileSync(process.argv[1], JSON.stringify({ SITE_PASSWORD: process.env.HHD_PASSWORD, FEED_KEY: process.env.HHD_FEED_KEY }), { mode: 0o600 })' "$RUNNER_TEMP/secrets.json"
+          npx wrangler deploy --config cloudflare/wrangler.jsonc --secrets-file "$RUNNER_TEMP/secrets.json" --var "BUILD_TIME:$(LC_ALL=C date -u '+%a, %d %b %Y %H:%M:%S GMT')" --message "${GITHUB_SHA::7}"
+      - name: Slot controleren
+        run: node cloudflare/check.js "$HHD_URL"
