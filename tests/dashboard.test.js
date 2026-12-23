@@ -84,6 +84,8 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
         // Elke editie plus de volgende als ster
         assert.strictEqual(await page.evaluate(() => document.querySelectorAll('#stars b').length), EV.length + 1);
         assert.strictEqual(await page.textContent('#end-t'), 'Tot editie 4!');
+        // Eén figuurtje op de brug per organisator (6 in deze gegevens)
+        assert.strictEqual(await page.evaluate(() => document.querySelectorAll('#crew > g').length), 6);
         // Een ster is echt aan te klikken en toont de rij
         await page.click('#stars b:nth-of-type(2)', { timeout: 3000 });
         assert(await page.evaluate(() => !!document.querySelector('#list .flash')), 'ster toont de rij niet');
