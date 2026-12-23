@@ -73,6 +73,17 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
   const browser = await chromium.launch();
   try {
     // ---- Zonder live gegevens: de ingebakken stand -----------------------
+    await test('sfeer: vuurwerk alleen als de volgende editie rond de jaarwisseling valt; stil bij minder beweging', async () => {
+      const Y = new Date().getFullYear() + 1;
+      for (const [when, ny] of [[`31 december ${Y}`, true], [`22 mei ${Y}`, false]]) {
+        const { page, errors } = await open(browser, { reply: r => r.fulfill({ contentType: 'application/json', body: live(EV, [{ n: 4, when, orgs: ['Bas'], thema: '', status: 'Gepland' }]) }) });
+        assert.deepStrictEqual(errors, []);
+        assert.strictEqual(await page.evaluate(() => getComputedStyle(document.querySelector('.fw')).display !== 'none'), ny, when);
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        assert.strictEqual(await page.evaluate(() => document.getAnimations().length), 0, 'beweging ondanks voorkeur');
+        await page.close();
+      }
+    });
     await test('laatst bekende stand: laadt zonder fouten, alle edities, hero en tegels', async () => {
       const { page, errors } = await open(browser);
       assert.deepStrictEqual(errors, []);
@@ -190,7 +201,7 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       }
     });
 
-    await test('visueel: jaartallen als tussenkop, kleurstip per lid, icoon per soort, patroon in hero', async () => {
+    await test('visueel: jaartallen als tussenkop, kleurstip per lid, icoon per soort, heuvels in hero', async () => {
       const { page, errors } = await open(browser, { width: 390 });
       assert.deepStrictEqual(errors, []);
       const r = await page.evaluate(() => {
@@ -200,7 +211,7 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
         return { yrs, listDots: ev1.querySelectorAll('.ini').length, who: ev1.querySelector('.who').textContent, dots: dots.length,
           dotsHidden: dots.every(i => i.getAttribute('aria-hidden') === 'true' && i.textContent === ''), colors: new Set(dots.map(d => d.style.background)).size,
           icon: !!ev1.querySelector('.t svg.ti'), fIcons: document.querySelectorAll('.fbtn svg.ti').length,
-          pattern: getComputedStyle(document.getElementById('hero'), '::after').backgroundImage.includes('radial-gradient') };
+          pattern: document.querySelectorAll('#hero .scene .hill').length === 3 };
       });
       assert.deepStrictEqual(r.yrs, ['Gepland', '2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019', '2018']);
       assert.strictEqual(new Set(r.yrs).size, r.yrs.length, 'jaartal dubbel');
@@ -209,7 +220,7 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       assert(r.dots > 0 && r.dotsHidden, 'stipjes bij organisatoren ontbreken of zijn niet verborgen');
       assert.strictEqual(r.colors, r.dots, 'twee leden met dezelfde kleur');
       assert(r.icon, 'geen icoon in soort'); assert.strictEqual(r.fIcons, 5);
-      assert(r.pattern, 'geen patroon in hero');
+      assert(r.pattern, 'geen heuvels in hero');
       await page.close();
     });
 

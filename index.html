@@ -26,9 +26,11 @@
 /* Layout: één kolom van kaarten op een rustig vlak, grid van 2 waar het past; cijfers groot, tekst klein. */
 :root{--bg:#f7f9fc;--card:#ffffff;--ink:#1c2733;--muted:#5a697e;--accent:#0a8f8a;--line:#e3e8ef;
 --sport:#22a05b;--uitje:#3b82f6;--feest:#f2792b;--creatief:#9b5de5;--mix:#8a94a3;
+--glass:rgba(255,255,255,.8);--edge:rgba(28,58,74,.09);--shadow:0 1px 2px rgba(20,50,66,.04),0 10px 30px -12px rgba(20,50,66,.16);
+--w1:rgba(10,160,150,.34);--w2:rgba(59,130,246,.26);--w3:rgba(242,150,70,.26);--w4:rgba(155,93,229,.13);--contour:rgba(8,104,110,.2);
 --display:"Bricolage Grotesque","Avenir Next","Segoe UI",sans-serif;--body:"IBM Plex Sans","Segoe UI",Roboto,sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#121815;--card:#1b2420;--ink:#e7eee9;--muted:#9aa9a1;--accent:#4fc9a4;--line:#2c3833;--sport:#4fbf78;--uitje:#5aa7e6;--feest:#f08f4c;--creatief:#b584dd;--mix:#9aa3ad}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#121815;--card:#1b2420;--ink:#e7eee9;--muted:#9aa9a1;--accent:#4fc9a4;--line:#2c3833;--sport:#4fbf78;--uitje:#5aa7e6;--feest:#f08f4c;--creatief:#b584dd;--mix:#9aa3ad}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#121815;--card:#1b2420;--ink:#e7eee9;--muted:#9aa9a1;--accent:#4fc9a4;--line:#2c3833;--sport:#4fbf78;--uitje:#5aa7e6;--feest:#f08f4c;--creatief:#b584dd;--mix:#9aa3ad;--glass:rgba(27,36,32,.8);--edge:rgba(220,255,240,.09);--shadow:0 12px 32px -14px rgba(0,0,0,.6);--w1:rgba(40,160,130,.34);--w2:rgba(50,110,190,.28);--w3:rgba(220,120,50,.16);--w4:rgba(130,80,200,.14);--contour:rgba(150,235,205,.12)}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#121815;--card:#1b2420;--ink:#e7eee9;--muted:#9aa9a1;--accent:#4fc9a4;--line:#2c3833;--sport:#4fbf78;--uitje:#5aa7e6;--feest:#f08f4c;--creatief:#b584dd;--mix:#9aa3ad;--glass:rgba(27,36,32,.8);--edge:rgba(220,255,240,.09);--shadow:0 12px 32px -14px rgba(0,0,0,.6);--w1:rgba(40,160,130,.34);--w2:rgba(50,110,190,.28);--w3:rgba(220,120,50,.16);--w4:rgba(130,80,200,.14);--contour:rgba(150,235,205,.12)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -36,7 +38,20 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--body
 main{max-width:2000px;margin:0 auto;padding:28px clamp(16px,1.6vw,32px) 56px;display:flex;flex-direction:column;gap:16px}
 h1,h2{font-family:var(--display);text-wrap:balance;margin:0}
 h2{font-size:18px;font-weight:700;margin-bottom:12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card{background:var(--glass);border:1px solid var(--edge);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+/* Sfeer: vaste achtergrond met zachte kleurvlekken en vervaagde hoogtelijnen. Kaarten zijn licht doorschijnend, zodat de kleur er iets doorheen komt. */
+.sky{position:fixed;z-index:-1;top:0;left:0;width:100%;height:100vh;height:100lvh;overflow:hidden;pointer-events:none}
+.sky i{position:absolute;inset:-12%;background:radial-gradient(48% 52% at 12% 8%,var(--w1),transparent),radial-gradient(46% 56% at 92% 14%,var(--w2),transparent),radial-gradient(44% 50% at 84% 96%,var(--w3),transparent),radial-gradient(46% 46% at 8% 98%,var(--w4),transparent);animation:drift 40s ease-in-out infinite alternate}
+/* De lijnen scrollen mee weg, zodat ze niet achter de lijst blijven hangen */
+.lines{position:absolute;z-index:-1;top:0;left:0;width:100%;height:860px;overflow:hidden;pointer-events:none}
+.lines svg{position:absolute;top:0;right:0;width:max(100%,1100px);height:auto;fill:none;stroke:var(--contour);stroke-width:1.2;-webkit-mask-image:radial-gradient(75% 95% at 88% 0,#000 30%,transparent);mask-image:radial-gradient(75% 95% at 88% 0,#000 30%,transparent)}
+@media (max-width:899.98px){.lines svg{opacity:.6}}
+@keyframes drift{from{transform:translate3d(-3%,-2%,0) scale(1)}to{transform:translate3d(3%,3%,0) scale(1.08)}}
+/* Bij openen schuiven de blokken één keer rustig in beeld */
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+.top>*,.layout>*{animation:rise .5s cubic-bezier(.2,.7,.3,1) backwards}
+.top>:nth-child(n+2){animation-delay:.07s}.layout>*{animation-delay:.14s}
+@media print{.sky,.lines{display:none}}
 .top,.colL,.colR{display:flex;flex-direction:column;gap:16px;min-width:0}
 .layout{display:flex;flex-direction:column;gap:16px}
 /* Desktop: hero en kerncijfers over de volle breedte, daaronder lijst links en grafieken rechts */
@@ -67,6 +82,8 @@ button{font:inherit;color:inherit}
 </style>
 </head>
 <body>
+<div class="sky" aria-hidden="true"><i></i></div>
+<div class="lines" aria-hidden="true"><svg viewBox="0 0 1400 600"><path d="M1402,626Q1412,621 1428,598Q1444,576 1444,542Q1444,509 1444,475Q1444,442 1444,408Q1444,374 1444,341Q1444,307 1444,274Q1444,240 1444,206Q1444,173 1444,139Q1444,106 1444,72Q1444,38 1444,5Q1444,-29 1418,-34Q1391,-40 1359,-40Q1327,-40 1296,-40Q1264,-40 1232,-40Q1200,-40 1168,-40Q1137,-40 1105,-40Q1073,-40 1041,-40Q1009,-40 978,-40Q946,-40 914,-40Q882,-40 850,-40Q819,-40 787,-40Q755,-40 723,-40Q691,-40 660,-40Q628,-40 596,-40Q564,-40 532,-40Q501,-40 469,-40Q437,-40 405,-40Q373,-40 342,-40Q310,-40 278,-40Q246,-40 214,-40Q183,-40 151,-40Q119,-40 87,-40Q55,-40 24,-40Q-8,-40 -24,-23Q-40,-6 -40,27Q-40,61 -40,94Q-40,128 -40,162Q-40,195 -13,206Q13,217 34,218Q55,218 87,221Q119,224 151,229Q183,235 204,242Q225,248 246,259Q267,270 287,288Q307,307 313,330Q319,352 314,375Q310,398 299,420Q287,442 267,463Q246,484 246,503Q246,521 278,520Q310,518 342,515Q373,513 405,515Q437,517 469,520Q501,523 532,525Q564,528 596,529Q628,531 649,532Q670,533 702,534Q734,535 766,533Q797,532 819,530Q840,527 872,521Q903,515 925,508Q946,501 967,491Q988,481 1009,466Q1031,452 1052,440Q1073,428 1096,435Q1118,442 1123,475Q1127,509 1127,542Q1127,576 1134,598Q1141,621 1170,626Q1200,632 1232,632Q1264,632 1296,632Q1327,632 1359,632Q1391,632 1402,626ZM1354,601Q1359,598 1383,587Q1406,576 1425,565Q1444,554 1444,520Q1444,486 1444,453Q1444,419 1444,386Q1444,352 1444,318Q1444,285 1444,251Q1444,218 1444,184Q1444,150 1444,117Q1444,83 1428,63Q1412,42 1401,29Q1390,16 1371,-6Q1352,-29 1329,-34Q1306,-40 1274,-40Q1243,-40 1211,-40Q1179,-40 1147,-40Q1115,-40 1084,-40Q1052,-40 1020,-40Q988,-40 956,-40Q925,-40 903,-32Q882,-25 850,-16Q819,-8 797,-4Q776,0 755,-15Q734,-29 713,-34Q691,-40 660,-40Q628,-40 596,-40Q564,-40 532,-40Q501,-40 469,-40Q437,-40 405,-40Q373,-40 342,-40Q310,-40 278,-40Q246,-40 214,-40Q183,-40 151,-40Q119,-40 87,-40Q55,-40 24,-40Q-8,-40 -24,-23Q-40,-6 -40,27Q-40,61 -40,94Q-40,128 -24,147Q-8,165 13,172Q34,179 66,184Q98,190 119,193Q140,197 172,203Q204,209 225,215Q246,220 273,230Q300,240 321,251Q342,262 358,276Q373,290 384,321Q394,352 396,374Q398,397 411,419Q424,442 447,453Q470,464 496,470Q522,475 554,478Q585,482 614,484Q642,486 667,489Q691,492 723,494Q755,497 787,497Q819,496 846,491Q874,486 899,478Q925,469 946,456Q967,443 982,431Q998,419 1014,407Q1031,394 1052,384Q1073,374 1101,374Q1128,374 1144,386Q1161,397 1170,419Q1180,442 1184,475Q1188,509 1194,536Q1200,562 1214,580Q1227,598 1256,607Q1285,615 1317,609Q1349,603 1354,601ZM470,241Q482,240 502,226Q522,211 532,190Q543,168 554,142Q564,115 574,88Q584,61 589,38Q593,16 580,-6Q566,-29 544,-34Q522,-40 490,-40Q458,-40 426,-40Q395,-40 363,-40Q331,-40 299,-40Q267,-40 236,-40Q204,-40 172,-40Q140,-40 108,-40Q77,-40 45,-40Q13,-40 -13,-34Q-40,-29 -40,5Q-40,38 -35,68Q-29,98 -14,113Q2,128 26,139Q50,150 74,157Q98,163 125,168Q153,173 178,177Q204,182 235,189Q266,195 288,201Q310,207 331,213Q352,218 384,227Q416,235 437,238Q458,241 470,241ZM1350,558Q1373,554 1398,542Q1423,531 1434,509Q1444,486 1444,453Q1444,419 1444,386Q1444,352 1444,318Q1444,285 1444,251Q1444,218 1444,184Q1444,150 1428,132Q1412,113 1402,97Q1391,81 1375,60Q1360,38 1344,21Q1327,3 1309,-13Q1290,-29 1266,-34Q1243,-40 1211,-40Q1179,-40 1147,-40Q1115,-40 1084,-40Q1052,-40 1020,-40Q988,-40 967,-28Q946,-16 925,-7Q903,1 882,14Q861,26 844,44Q827,61 814,83Q801,106 788,124Q776,143 761,158Q747,173 730,185Q713,197 691,209Q670,220 649,230Q628,240 596,251Q565,262 543,271Q522,280 511,293Q499,307 490,341Q481,374 499,397Q517,419 541,426Q564,433 585,438Q607,442 638,447Q670,452 702,458Q734,463 755,465Q776,467 804,465Q833,464 857,458Q882,453 903,443Q925,433 946,418Q967,403 985,389Q1003,374 1022,363Q1042,352 1068,345Q1094,339 1126,343Q1158,348 1175,361Q1192,374 1202,397Q1212,419 1218,442Q1223,464 1233,492Q1243,519 1260,537Q1277,554 1302,558Q1327,563 1350,558ZM421,174Q426,173 446,162Q466,150 481,128Q496,106 501,83Q505,61 496,38Q486,16 471,5Q456,-6 432,-18Q408,-29 380,-34Q352,-40 320,-40Q289,-40 257,-40Q225,-40 193,-40Q161,-40 130,-40Q98,-40 66,-40Q34,-40 15,-23Q-4,-6 -9,16Q-13,38 -4,61Q5,83 20,96Q34,109 55,119Q77,129 108,137Q140,146 161,149Q183,153 214,158Q246,163 277,168Q307,173 330,175Q352,178 384,177Q416,176 421,174ZM1376,516Q1404,509 1424,498Q1444,486 1444,453Q1444,419 1444,386Q1444,352 1444,318Q1444,285 1444,251Q1444,218 1428,200Q1412,182 1402,163Q1391,145 1380,125Q1369,106 1354,83Q1339,61 1323,42Q1306,24 1287,9Q1268,-6 1245,-17Q1221,-29 1200,-34Q1179,-40 1147,-40Q1115,-40 1090,-34Q1064,-29 1037,-22Q1009,-15 988,-8Q967,-1 946,9Q925,20 903,36Q882,52 870,68Q857,83 844,106Q831,128 815,150Q800,173 788,184Q776,196 755,212Q734,227 713,243Q691,258 675,271Q658,285 643,302Q628,319 621,347Q614,374 631,388Q649,401 670,410Q692,419 723,427Q755,434 787,436Q819,437 850,429Q882,422 903,410Q925,398 940,386Q956,374 972,362Q988,350 1009,339Q1031,328 1062,321Q1094,314 1126,316Q1158,318 1179,327Q1200,336 1215,355Q1230,374 1238,397Q1246,419 1255,445Q1264,471 1279,490Q1294,509 1321,516Q1349,523 1376,516ZM356,133Q382,128 399,116Q416,104 416,72Q416,41 404,28Q391,16 372,4Q352,-8 329,-18Q306,-29 276,-34Q246,-40 214,-40Q183,-40 151,-40Q119,-40 96,-34Q74,-29 54,-8Q34,12 34,32Q34,51 46,67Q57,83 77,95Q98,106 130,115Q161,123 183,127Q204,130 236,133Q267,136 299,137Q331,138 356,133ZM1359,486Q1370,486 1397,475Q1425,464 1434,442Q1444,419 1444,386Q1444,352 1444,318Q1444,285 1428,265Q1412,246 1402,231Q1391,216 1380,194Q1369,173 1358,150Q1348,128 1336,106Q1323,83 1304,61Q1285,39 1271,27Q1256,16 1233,5Q1210,-6 1184,-12Q1158,-17 1126,-16Q1094,-15 1070,-11Q1046,-6 1017,3Q988,12 967,23Q946,34 928,47Q911,61 897,80Q882,99 872,119Q861,139 850,157Q840,175 820,196Q800,218 786,229Q772,240 753,256Q734,272 718,290Q702,307 704,341Q706,374 725,386Q745,397 771,402Q797,407 829,402Q861,398 882,388Q903,377 921,365Q938,352 954,341Q969,330 992,318Q1014,307 1044,301Q1073,294 1105,293Q1137,292 1168,297Q1200,302 1221,316Q1242,330 1253,350Q1264,370 1272,395Q1280,419 1292,442Q1304,464 1326,475Q1347,486 1359,486ZM315,86Q320,83 325,69Q331,55 315,36Q300,16 277,5Q255,-6 229,-12Q204,-18 172,-16Q140,-14 119,-3Q98,8 97,34Q97,61 116,72Q134,83 158,89Q183,95 214,97Q246,99 278,94Q310,88 315,86ZM1391,442Q1392,442 1413,421Q1433,400 1439,376Q1444,352 1428,331Q1412,309 1400,297Q1389,285 1371,262Q1352,240 1345,218Q1338,195 1332,173Q1326,150 1316,127Q1306,104 1290,83Q1274,61 1258,47Q1243,34 1221,23Q1200,13 1168,7Q1137,1 1105,3Q1073,6 1052,11Q1030,16 1004,27Q978,38 962,50Q946,61 928,83Q909,106 899,128Q888,150 877,173Q867,195 853,213Q840,230 821,246Q803,262 789,275Q776,288 771,320Q767,352 793,360Q819,369 848,360Q878,352 895,341Q912,330 929,318Q946,307 972,296Q999,285 1025,280Q1052,275 1084,273Q1115,271 1147,272Q1179,273 1211,278Q1243,283 1262,295Q1281,307 1291,330Q1300,352 1306,374Q1312,397 1330,419Q1347,442 1369,442Q1391,442 1391,442ZM1241,244Q1260,240 1274,229Q1288,218 1291,184Q1295,150 1286,128Q1278,106 1260,84Q1243,62 1225,50Q1207,38 1182,30Q1158,22 1126,21Q1094,21 1062,28Q1031,35 1009,46Q988,56 972,70Q956,83 942,106Q928,128 921,150Q915,173 911,206Q908,240 937,249Q967,257 999,256Q1031,254 1062,253Q1094,252 1126,251Q1158,250 1190,249Q1221,247 1241,244ZM1208,220Q1216,218 1233,206Q1250,195 1254,162Q1258,128 1245,106Q1231,83 1216,71Q1200,59 1168,49Q1137,39 1120,39Q1103,38 1077,43Q1052,48 1031,58Q1009,68 990,87Q970,106 961,128Q953,150 960,179Q967,208 988,217Q1009,227 1041,229Q1073,232 1105,231Q1137,231 1168,226Q1200,222 1208,220ZM1175,200Q1192,195 1207,182Q1221,169 1221,144Q1221,118 1207,101Q1193,83 1167,72Q1141,61 1117,60Q1094,59 1073,65Q1052,71 1031,85Q1009,99 999,123Q988,147 991,160Q993,173 1012,187Q1031,201 1062,206Q1094,210 1126,208Q1158,205 1175,200ZM1139,178Q1163,173 1174,150Q1186,128 1172,112Q1158,96 1126,90Q1094,85 1071,95Q1047,106 1039,128Q1031,150 1041,162Q1052,174 1084,179Q1115,184 1139,178Z"/></svg></div>
 <main>
 <aside class="card rail" aria-label="Tijdlijn">
   <h2>Tijdlijn</h2>
@@ -74,8 +91,9 @@ button{font:inherit;color:inherit}
 </aside>
 
 <style>
-header h1{font-size:clamp(30px,6vw,46px);font-weight:700;line-height:1.05}
+header h1{font-size:clamp(38px,6vw,56px);font-weight:700;line-height:1;letter-spacing:-.03em}
 header p{margin:8px 0 0;max-width:60ch}
+header .muted{color:color-mix(in srgb,var(--muted) 55%,var(--ink))}
 @media (min-width:900px){header p{max-width:none}}
 .hline{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;column-gap:24px}
 #h-status{font-size:13px;margin-top:4px}
@@ -90,10 +108,21 @@ header p{margin:8px 0 0;max-width:60ch}
 </header>
 
 <style>
-.hero{position:relative;overflow:hidden;border-radius:18px;padding:20px;color:#fff;background:linear-gradient(135deg,#077570,#0b5f7c);display:grid;grid-template-columns:1fr auto;gap:8px 20px;align-items:center}
-:root[data-theme="dark"] .hero{background:linear-gradient(135deg,#17705f,#1d5670)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .hero{background:linear-gradient(135deg,#17705f,#1d5670)}}
-.hero::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(rgba(255,255,255,.22) 1.2px,transparent 1.6px);background-size:16px 16px;-webkit-mask-image:linear-gradient(100deg,transparent 35%,#000 95%);mask-image:linear-gradient(100deg,transparent 35%,#000 95%)}
+.hero{position:relative;overflow:hidden;border-radius:18px;padding:20px;color:#fff;background:linear-gradient(120deg,#08716d,#0b5a78 62%,#2c4a80);box-shadow:0 18px 40px -20px rgba(8,80,100,.65);display:grid;grid-template-columns:1fr auto;gap:8px 20px;align-items:center}
+:root[data-theme="dark"] .hero{background:linear-gradient(120deg,#145f52,#174c63 62%,#2b3f6b)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .hero{background:linear-gradient(120deg,#145f52,#174c63 62%,#2b3f6b)}}
+/* Heuvels onderin de banner; vuurwerk erboven als de volgende editie rond de jaarwisseling valt */
+.hero>.scene{position:absolute;z-index:0;inset:0;width:100%;height:100%;pointer-events:none}
+.scene .hill{fill:#04323f}
+.fw{display:none;fill:none;stroke-width:2;stroke-linecap:round}
+.hero.ny .fw{display:block}
+.fw g{opacity:.38;transform-box:fill-box;transform-origin:center;animation:burst 4.5s var(--d) 3 cubic-bezier(.1,.7,.3,1) backwards,settle 2s calc(var(--d) + 13.5s)}
+/* Smaller scherm: minder pijlen, en naast de tekst in plaats van erachter */
+@media (max-width:1279.98px){.fw g:nth-child(4){display:none}}
+@media (max-width:899.98px){.fw g:nth-child(odd){display:none}.fw g:nth-child(4){display:inline;translate:375px -72px}.fw g:nth-child(2){translate:340px -10px}}
+@media (max-width:480px){.fw g:nth-child(4){translate:530px -78px}.fw g:nth-child(2){translate:490px -20px}}
+@keyframes burst{0%{opacity:0;transform:scale(.05)}12%{opacity:.95}45%{opacity:.6;transform:scale(1)}80%,100%{opacity:0;transform:scale(1.06) translateY(4px)}}
+@keyframes settle{from{opacity:0}}
 .hero>*{position:relative;z-index:1}
 .hero .kicker{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
 .hero h2{font-size:clamp(24px,5vw,34px);line-height:1.1;margin:4px 0 6px}
@@ -132,6 +161,12 @@ header p{margin:8px 0 0;max-width:60ch}
 </style>
 <div class="top">
 <section class="hero" id="hero" aria-labelledby="hero-title" hidden>
+  <svg class="scene" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 1400 240">
+    <path class="hill" opacity=".22" d="M0 176C150 120 270 128 420 160S700 190 860 138S1180 84 1400 134V240H0Z"/>
+    <path class="hill" opacity=".26" d="M0 204C180 214 300 150 480 166S780 226 980 182S1260 140 1400 172V240H0Z"/>
+    <path class="hill" opacity=".32" d="M0 226C220 190 380 214 600 216S1000 236 1160 210S1330 196 1400 206V240H0Z"/>
+  </svg>
+  <svg class="scene fw" aria-hidden="true" preserveAspectRatio="xMaxYMin slice" viewBox="0 0 1400 240"><g stroke="#ffd28a" style="--d:0.4s"><path d="M1037 83L1070 90M1025 87L1048 101M1027 99L1048 126M1015 95L1024 120M1009 105L1008 139M1003 95L993 119M991 98L968 124M993 86L970 99M982 82L948 87M991 74L966 69M986 63L957 45M998 63L982 43M1001 51L990 19M1010 59L1011 33M1020 52L1032 20M1022 64L1039 44M1034 64L1064 48M1028 75L1054 71"/></g><g stroke="#9be8d8" style="--d:1.5s"><path d="M867 65L889 69M859 69L872 79M858 78L868 97M850 73L850 90M842 78L833 98M840 69L827 80M832 66L811 71M838 59L821 56M835 51L818 37M844 51L836 36M849 44L849 22M854 51L861 35M863 50L880 36M861 59L877 54"/></g><g stroke="#ffb3a1" style="--d:2.3s"><path d="M1149 123L1168 126M1142 126L1153 136M1139 134L1145 152M1132 129L1130 143M1124 131L1112 145M1125 123L1111 127M1120 116L1101 113M1127 113L1116 103M1130 105L1124 87M1137 110L1139 96M1145 108L1157 94M1144 116L1158 112"/></g><g stroke="#c9b8ff" style="--d:3.1s"><path d="M737 114L752 117M731 117L740 125M729 123L733 138M723 120L720 131M716 121L706 132M717 114L705 118M712 109L697 106M718 106L709 98M720 100L716 85M726 103L729 92M733 102L743 91M732 109L744 105"/></g></svg>
   <div>
     <div class="kicker" id="hero-kicker">Volgende editie</div>
     <h2 id="hero-title"></h2>
@@ -147,7 +182,7 @@ header p{margin:8px 0 0;max-width:60ch}
 
 <style>
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-.tile{background:color-mix(in srgb,var(--accent) 7%,var(--card));border:1px solid color-mix(in srgb,var(--accent) 18%,var(--line));border-radius:14px;padding:16px}
+.tile{background:linear-gradient(160deg,var(--glass),color-mix(in srgb,var(--accent) 13%,var(--glass)));border:1px solid var(--edge);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
 .tile b{display:block;font:700 40px/1 var(--display);color:var(--accent)}
 .tile span{display:block;margin-top:6px;font-size:13px;color:var(--muted)}
 </style>
@@ -603,6 +638,7 @@ $("hero-title").textContent=p.orgs.join(" + ")||"Organisatoren nog niet bekend";
 $("hero-kicker").textContent=`Volgende editie · ${p.n}`;
 $("hero-meta").textContent=[noThema(p.thema)?"":p.thema,p.when].filter(Boolean).join(" · ")||"Datum nog niet bekend";
 const w=parseWhen(p.when),cd=$("hero-cd");
+const md=w&&w.d?w.d.toISOString().slice(5,10):"";h.classList.toggle("ny",md==="12-31"||md==="01-01");
 calPick=w&&w.d&&w.exact?{p,d:w.d}:null;$("hero-cal").hidden=!calPick;
 let big=null,small="",word=false;
 if(w&&w.d){if(w.exact){const n=days(today,+w.d);if(n>1){big=String(n);small="dagen te gaan"}else if(n===1){big="Morgen";word=true}else if(n<=0){big="Vandaag!";word=true}}
