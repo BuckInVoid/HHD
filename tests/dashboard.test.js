@@ -392,6 +392,39 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       await page.close();
     });
 
+    await test('agenda op Android: opent Google Agenda ingevuld, bestand blijft als tweede keuze', async () => {
+      const ua = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36';
+      const ctx = await browser.newContext({ userAgent: ua, viewport: { width: 390, height: 800 } });
+      await ctx.route(/script\.google\.com|fonts\./, r => r.abort());
+      await ctx.route(/calendar\.google\.com/, r => r.fulfill({ contentType: 'text/html', body: 'agenda' }));
+      const page = await ctx.newPage(); let downloads = 0; page.on('download', () => downloads++);
+      await page.goto(URL);
+      await page.evaluate(() => { PLANNED = [{ n: 40, when: '22-24 mei 2099', orgs: ['Renée', 'Bas'], thema: '', status: 'Gepland' }, { n: 41, when: '1 juni 2099', orgs: ['Luc'], thema: '', status: 'Gepland' }]; renderHero(); renderList(); });
+      for (const [knop, n, dates, tekst] of [['#hero-cal', 40, '20990522/20990525', 'HHD editie 40 · Renée + Bas'], ['#hero-after .cal2', 41, '20990601/20990602', 'HHD editie 41 · Luc'], ['#ed-41 button.t', 41, '20990601/20990602', 'HHD editie 41 · Luc']]) {
+        const [pop] = await Promise.all([page.waitForEvent('popup'), page.click(knop)]);
+        await pop.waitForURL(/calendar\.google/);
+        const u = new globalThis.URL(pop.url()), q = k => u.searchParams.get(k);
+        assert.strictEqual(u.origin + u.pathname, 'https://calendar.google.com/calendar/render');
+        assert.deepStrictEqual([q('action'), q('dates'), q('text')], ['TEMPLATE', dates, tekst]);
+        await pop.close();
+        assert.strictEqual(downloads, 0, 'er hoort niets vanzelf te downloaden');
+        assert.strictEqual(await page.locator('.calnote').count(), 1);
+        const [dl] = await Promise.all([page.waitForEvent('download'), page.click('.calnote .dl')]);
+        assert.strictEqual(dl.suggestedFilename(), `hhd-editie-${n}.ics`);
+        assert.strictEqual(await page.locator('.calnote').count(), 0); downloads = 0;
+      }
+      await ctx.close();
+    });
+
+    await test('weetjes: op desktop onderaan rechts, op smaller scherm onder de lijst, nooit dubbel', async () => {
+      const { page } = await open(browser, { width: 1440 });
+      const waar = () => page.evaluate(() => { const f = document.querySelectorAll('#factcard'), c = f[0]; return [f.length, c.parentElement.className, c.previousElementSibling.querySelector('h2').textContent]; });
+      assert.deepStrictEqual(await waar(), [1, 'colR', 'Wie organiseerde wanneer']);
+      for (const width of [1279, 390]) { await page.setViewportSize({ width, height: 900 }); await page.waitForFunction(() => document.querySelector('.colL #factcard')); assert.deepStrictEqual(await waar(), [1, 'colL', 'Alle edities']); }
+      await page.setViewportSize({ width: 1280, height: 900 }); await page.waitForFunction(() => document.querySelector('.colR #factcard'));
+      await page.close();
+    });
+
     await test('agenda als app op het beginscherm: knop zichtbaar, opent het deelmenu', async () => {
       const page = await browser.newPage();
       await page.addInitScript(() => { Object.defineProperty(navigator, 'standalone', { value: true }); navigator.canShare = () => true; navigator.share = async d => { window.__gedeeld = d.files[0].name; }; });

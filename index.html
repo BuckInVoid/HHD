@@ -248,6 +248,12 @@ button.t::after{content:"";position:absolute;inset:-12px}
 button.t:hover{filter:brightness(1.15)}
 .ev button.t:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
 .jub{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;font-size:11px;font-weight:600;font-style:normal;white-space:nowrap;color:color-mix(in srgb,var(--accent) 60%,var(--ink));background:color-mix(in srgb,var(--accent) 16%,transparent)}
+/* Android: na het openen van Google Agenda blijft onderin de uitweg voor andere agenda-apps staan */
+.calnote{position:fixed;z-index:5;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:460px;margin:0 auto;display:flex;align-items:center;gap:4px;padding:4px 4px 4px 14px;border-radius:12px;font-size:14px;line-height:1.35;color:var(--card);background:var(--ink);box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.calnote span{flex:1}
+.calnote button{all:unset;box-sizing:border-box;flex:none;min-width:44px;min-height:44px;padding:0 10px;display:flex;align-items:center;justify-content:center;font-weight:600;cursor:pointer}
+.calnote .dl{text-decoration:underline;text-underline-offset:3px}
+.calnote button:focus-visible{outline:2px solid currentColor;outline-offset:-4px;border-radius:10px}
 .chip{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;background:color-mix(in srgb,currentColor 14%,transparent);white-space:nowrap}
 </style>
 <section class="card listcard">
@@ -258,7 +264,7 @@ button.t:hover{filter:brightness(1.15)}
   <p class="muted" id="ph-note" style="margin:-8px 0 12px;font-size:12px" hidden>Het camera-icoon opent de fotomap in Google Drive. Kies daar de editie. Toegang vraag je één keer aan en geldt voor alle edities.</p>
   <ul id="list" aria-label="Edities: eerst gepland, daarna geweest met de nieuwste bovenaan"></ul>
 </section>
-<section class="card">
+<section class="card" id="factcard">
   <h2>Weetjes</h2>
   <ul id="facts" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px"></ul>
 </section>
@@ -557,17 +563,29 @@ if((m=t.match(/([a-z]+)\.?\s+(\d{4})/))&&mi(m[1])>=0)return{d:mk(+m[2],mi(m[1]),
 return null}
 // Agenda-bestand (.ics) voor een geplande editie: hele dag, bij "22-24 mei 2027" meerdere dagen.
 const icsDay=d=>d.toISOString().slice(0,10).replace(/-/g,"");
-function icsFor(p,d){const extra=extraDays(p,d);
+function icsFor(p,d){
 const esc=t=>t.replace(/[\\;,]/g,"\\$&").replace(/\s+/g," ");
 // Regels mogen hooguit 75 bytes zijn; langere gaan verder op een regel die met een spatie begint.
 const fold=l=>{let out="",n=0;for(const c of l){const b=new TextEncoder().encode(c).length;if(n+b>74){out+="\r\n ";n=1}out+=c;n+=b}return out};
 return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//HHD//Dashboard//NL","BEGIN:VEVENT",`UID:hhd-editie-${p.n}@buckinvoid.github.io`,`DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g,"")}`,
-`DTSTART;VALUE=DATE:${icsDay(d)}`,`DTEND;VALUE=DATE:${icsDay(new Date(+d+(1+extra)*864e5))}`,"SUMMARY:"+esc(`HHD editie ${p.n}`+(p.orgs.length?` · ${p.orgs.join(" + ")}`:"")),
-"DESCRIPTION:"+esc("Kijk op het dashboard of de datum nog klopt: https://buckinvoid.github.io/HHD/"),"TRANSP:TRANSPARENT","END:VEVENT","END:VCALENDAR",""].map(fold).join("\r\n")}
+`DTSTART;VALUE=DATE:${icsDay(d)}`,`DTEND;VALUE=DATE:${icsDay(calEnd(p,d))}`,"SUMMARY:"+esc(calTitle(p)),
+"DESCRIPTION:"+esc(CAL_NOTE),"TRANSP:TRANSPARENT","END:VEVENT","END:VCALENDAR",""].map(fold).join("\r\n")}
+// Google Agenda-link met dezelfde gegevens. Op Android opent die de app direct met de afspraak ingevuld (alleen "render" doet dat, "eventedit" niet).
+const CAL_NOTE="Kijk op het dashboard of de datum nog klopt: https://buckinvoid.github.io/HHD/";
+const calTitle=p=>`HHD editie ${p.n}`+(p.orgs.length?` · ${p.orgs.join(" + ")}`:"");
+const calEnd=(p,d)=>new Date(+d+(1+extraDays(p,d))*864e5);
+const googleCal=(p,d)=>"https://calendar.google.com/calendar/render?"+new URLSearchParams({action:"TEMPLATE",text:calTitle(p),dates:`${icsDay(d)}/${icsDay(calEnd(p,d))}`,details:CAL_NOTE,crm:"AVAILABLE"});
+// Een website kan niet zien welke agenda-app iemand gebruikt, alleen of het een Android-toestel is.
+const isAndroid=/Android/i.test(navigator.userAgent);
 let calPick=null;
 // Als app op het beginscherm van een iPhone doet een download vaak niets; daar openen we het deelmenu met het bestand.
 const standalone=()=>navigator.standalone===true||matchMedia("(display-mode:standalone)").matches;
-async function addToCal({p,d}){const name=`hhd-editie-${p.n}.ics`,file=new File([icsFor(p,d)],name,{type:"text/calendar"});
+function addToCal(x){if(!isAndroid)return saveIcs(x);
+const a=el("a",{href:googleCal(x.p,x.d),target:"_blank",rel:"noopener"});document.body.append(a);a.click();a.remove();
+document.querySelector(".calnote")?.remove();
+const note=el("div",{class:"calnote",role:"status"},el("span",{},"Geen Google Agenda?"),el("button",{class:"dl",type:"button",onclick(){note.remove();saveIcs(x)}},"Download bestand"),el("button",{type:"button","aria-label":"Melding sluiten",onclick(){note.remove()}},"✕"));
+document.body.append(note)}
+async function saveIcs({p,d}){const name=`hhd-editie-${p.n}.ics`,file=new File([icsFor(p,d)],name,{type:"text/calendar"});
 if(standalone()&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==="AbortError")return}}
 const u=URL.createObjectURL(file),a=el("a",{href:u,download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)}
 $("hero-cal").addEventListener("click",()=>{if(calPick)addToCal(calPick)});
@@ -613,6 +631,8 @@ TYPES.forEach(([t])=>["legend","legend2"].forEach(id=>$(id).append(el("span",{},
 {const wide=matchMedia("(min-width:900px)"),folds=[...document.querySelectorAll(".fold")];
 const set=()=>folds.forEach(f=>{f.open=wide.matches||"open" in f.dataset;f.querySelector("summary").tabIndex=wide.matches?-1:0});set();wide.addEventListener("change",set);
 $("hcard").addEventListener("toggle",()=>drawTimeline())}
+// Weetjes: met twee kolommen onderaan rechts, waar ruimte over is; anders direct onder de lijst.
+{const two=matchMedia("(min-width:1280px)"),put=()=>document.querySelector(two.matches?".colR":".colL").append($("factcard"));put();two.addEventListener("change",put)}
 addEventListener("resize",()=>{drawTimeline();drawVTimeline()});
 addEventListener("claude:export",e=>e.detail.setRows("#list",EV.map(x=>({"#":String(x.n),Datum:fmt(x.d),Organisatoren:x.orgs.join(", "),Overdag:x.dag,"'s Avonds":x.avond,Soort:x.type}))));
 
