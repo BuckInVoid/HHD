@@ -93,7 +93,7 @@ Zo blijft de URL gelijk. (De tijdtrigger voor het overzicht gebruikt altijd de l
 - `CACHE_SECONDS` (standaard 15) bepaalt hoe lang een antwoord wordt hergebruikt. Dat spaart quotum.
 - **Rechten (scopes):** voor de doc alleen `https://www.googleapis.com/auth/documents` (plus `script.scriptapp` voor de trigger, zie hieronder). De variant `documents.readonly` zou mooier zijn, maar `DocumentApp.openById` accepteert volgens de documentatie van Google alleen de volledige `documents`-scope. Wil je het toch proberen: zet `documents.readonly` in `appsscript.json`. Geeft de URL dan een autorisatiefout, zet de scope terug.
 - **`docModified` is standaard `null`.** Wil je de wijzigingsdatum van de doc: zet `USE_DRIVE_MODIFIED = true`. Het recht `drive` staat al aan voor de foto's.
-- **Rechten (scopes) voor de foto's:** `https://www.googleapis.com/auth/drive` (schrijven is nodig voor **sortPhotos**, dat bestanden verplaatst). Na het plakken van de nieuwe `appsscript.json` moet je één keer opnieuw autoriseren (voer bijvoorbeeld **installTrigger** uit) en een nieuwe versie implementeren. Tot dan faalt de trigger met een autorisatiefout. Let op: dit recht geeft het script toegang tot jouw hele Drive; het verplaatst alleen foto's en video's uit de exportmap naar de editiemappen. De code geeft alleen mapnummers en maplinks door, nooit namen of inhoud van foto's.
+- **Rechten (scopes) voor de foto's:** `https://www.googleapis.com/auth/drive` (schrijven is nodig voor **sortPhotos**, dat bestanden verplaatst). Na het plakken van de nieuwe `appsscript.json` moet je één keer opnieuw autoriseren (voer bijvoorbeeld **installTrigger** uit) en een nieuwe versie implementeren. Tot dan faalt de trigger met een autorisatiefout. Let op: dit recht geeft het script toegang tot jouw hele Drive; het verplaatst alleen foto's en video's uit de exportmap naar de mappen in HHD foto's. De code geeft alleen mapnummers en maplinks door, nooit namen of inhoud van foto's.
 
 - **Rechten (scopes) voor het overzicht:** daarnaast `https://www.googleapis.com/auth/script.scriptapp`, nodig om de tijdtrigger aan te maken.
 - **Interval aanpassen:** zet `TRIGGER_MINUTES` bovenaan `Code.gs` op 1, 5, 10, 15 of 30 (andere waarden staat Google niet toe) en voer **installTrigger** opnieuw uit. Elk uur: vervang in `installTrigger` `.everyMinutes(TRIGGER_MINUTES)` door `.everyHours(1)` en voer het opnieuw uit. `installTrigger` verwijdert eerst de oude trigger, er komt er dus nooit meer dan één.
@@ -121,8 +121,11 @@ Zo blijft de URL gelijk. (De tijdtrigger voor het overzicht gebruikt altijd de l
 
 1. Pak de WhatsApp-export uit op je pc en upload de uitgepakte map naar de Drive-map **HHD Export** (Gmail-account).
 2. Kies in de editor **sortPhotos** en klik op **Uitvoeren**. Geef de gevraagde toestemming.
-3. Het script zoekt foto's, video's en gifs waarvan de datum in de bestandsnaam (`…-PHOTO-2024-03-30-…` of `IMG-20240330-WA….jpg`) binnen 1 dag van een editie valt, en verplaatst ze naar de map **Editie NN** in HHD foto's. Al het andere blijft in de export.
-4. Duurt het langer dan ruim 4 minuten, dan gaat het script na een minuut vanzelf verder. Bij **Uitvoeringen** (links) zie je per run hoeveel bestanden per editie zijn verplaatst; de laatste run eindigt met "Klaar."
+3. Het script leest de datum uit de bestandsnaam (`…-PHOTO-2024-03-30-…` of `IMG-20240330-WA….jpg`) en verplaatst foto's, video's en gifs zo:
+   - **Editie:** van de dag ervoor tot en met 2 maanden erna (`SORT_MONTHS_AFTER`), of tot de volgende editie begint.
+   - **Carnaval JJJJ:** vrijdag tot en met Aswoensdag. **Nieuwjaar JJJJ:** 31 december tot en met 2 januari, behalve als de jaarwisseling zelf een editie was. Deze gaan voor op de periode van een editie. De mappen worden vanzelf aangemaakt.
+   - Al het andere blijft in de export.
+4. Duurt het langer dan ruim 4 minuten, dan gaat het script na een minuut vanzelf verder. Bij **Uitvoeringen** (links) zie je per run hoeveel bestanden per map zijn verplaatst; de laatste run eindigt met "Klaar."
 5. Nog eens draaien kan geen kwaad: wat al verplaatst is, staat niet meer in de export.
 
 Loop de editiemappen zelf even door voordat je ze deelt: het script sorteert op datum, niet op inhoud.

@@ -665,15 +665,36 @@ test('mediaDateFromName: iPhone en Android, alleen foto/video/gif', () => {
   assert.strictEqual(G.mediaDateFromName('_chat.txt'), null);
   assert.strictEqual(G.mediaDateFromName('00013251-PHOTO-2024-02-30-19-14-19.jpg'), null);
 });
-test('sortTargets: venster ±1 dag, dichtstbijzijnde editie wint', () => {
-  const t = plain(G.sortTargets([{ n: 13, date: '2023-12-31' }, { n: 14, date: '2024-01-02' }], 1));
-  assert.strictEqual(t['2023-12-30'], 13);
-  assert.strictEqual(t['2023-12-31'], 13);
-  assert.strictEqual(t['2024-01-01'], 13); // gelijke afstand: eerdere editie
-  assert.strictEqual(t['2024-01-02'], 14);
-  assert.strictEqual(t['2024-01-03'], 14);
-  assert.strictEqual(Object.keys(t).length, 5);
-  assert.deepStrictEqual(plain(G.sortTargets([{ n: 1, date: '2018-11-10' }], 0)), { '2018-11-10': 1 });
+test('sortTarget: dag ervoor t/m 2 maanden erna, volgende editie kapt af', () => {
+  const ev = [{ n: 13, date: '2023-12-31' }, { n: 14, date: '2024-03-30' }, { n: 15, date: '2024-04-20' }];
+  const at = (iso) => plain(G.sortTarget(iso, ev));
+  assert.strictEqual(at('2023-12-29'), null);
+  assert.deepStrictEqual(at('2023-12-30'), { n: 13 });
+  assert.deepStrictEqual(at('2024-02-29'), { n: 13 }); // 31 dec + 2 maanden = laatste dag van februari
+  assert.strictEqual(at('2024-03-01'), null);
+  assert.deepStrictEqual(at('2024-04-03'), { n: 14 });
+  assert.deepStrictEqual(at('2024-04-18'), { n: 14 });
+  assert.deepStrictEqual(at('2024-04-19'), { n: 15 }); // dag voor de volgende editie
+  assert.deepStrictEqual(at('2024-06-20'), { n: 15 });
+  assert.strictEqual(at('2024-06-21'), null);
+});
+test('sortTarget: carnaval en Nieuwjaar in een eigen map, behalve als dat de editie zelf is', () => {
+  const ev = [{ n: 7, date: '2021-11-06' }, { n: 13, date: '2023-12-31' }, { n: 16, date: '2025-01-11' }];
+  const at = (iso) => plain(G.sortTarget(iso, ev));
+  assert.deepStrictEqual(at('2021-12-30'), { n: 7 });
+  assert.deepStrictEqual(at('2021-12-31'), { name: 'Nieuwjaar 2022' });
+  assert.deepStrictEqual(at('2022-01-02'), { name: 'Nieuwjaar 2022' });
+  assert.deepStrictEqual(at('2022-01-03'), { n: 7 });
+  assert.deepStrictEqual(at('2024-01-02'), { n: 13 });
+  // Carnavalszondag: 23-2-2020, 27-2-2022, 11-2-2024, 2-3-2025, 15-2-2026.
+  for (const sunday of ['2020-02-23', '2022-02-27', '2024-02-11', '2025-03-02', '2026-02-15']) {
+    assert.strictEqual(G.carnivalSunday_(Number(sunday.slice(0, 4))), G.isoToDayNumber_(sunday));
+  }
+  assert.deepStrictEqual(at('2025-02-27'), { n: 16 });
+  assert.deepStrictEqual(at('2025-02-28'), { name: 'Carnaval 2025' });
+  assert.deepStrictEqual(at('2025-03-05'), { name: 'Carnaval 2025' });
+  assert.deepStrictEqual(at('2025-03-06'), { n: 16 });
+  assert.deepStrictEqual(plain(G.sortTarget('2025-03-02', [{ n: 1, date: '2025-03-01' }])), { n: 1 });
 });
 
 // ---- sortPhotos: met nagebootste Drive ---------------------------------------
@@ -687,12 +708,8 @@ function sortFixture(eventRows) {
       getSharingAccess: () => 'PRIVATE',
       getFolders: () => iter(f.subs),
       getFiles: () => iter(f.files.slice()),
-      // Zoals Drive: ruime treffers (elk bestand met een van de gevraagde woorden), als momentopname.
-      searchFiles: (q) => {
-        queries.push(q);
-        const terms = Array.from(q.matchAll(/title contains '([^']+)'/g), (m) => m[1].slice(0, 4));
-        return iter(f.files.filter((x) => terms.some((t) => x.name.includes(t))));
-      }
+      searchFiles: (q) => { queries.push(q); return iter(f.files.slice()); },
+      createFolder: (name2) => { const c = mkFolder('NEW ' + name2, name2); f.subs.push(c); return c; }
     };
     (files || []).forEach((name2, k) => f.files.push({
       name: name2, getName: () => name2, getId: () => id + '/' + k, isTrashed: () => false,
@@ -709,15 +726,15 @@ function sortFixture(eventRows) {
   return fx;
 }
 const names = (f) => f.files.map((x) => x.name).sort();
-test('sortPhotos: verplaatst alleen foto/video met exacte datum, iPhone en Android, uit map en submap', () => {
+test('sortPhotos: verplaatst alleen foto/video op datum, iPhone en Android, uit map en submap', () => {
   const fx = sortFixture(EVENTS);
   const ev = G.extractFromGrids([EVENTS, PLANNED]).events;
   const e1 = ev[0], iso = e1.date, compact = iso.replace(/-/g, '');
-  const other = iso.slice(0, 4) + '-07-15'; // zelfde jaar, andere dag: ruime treffer van de zoekopdracht
-  assert.ok(!ev.some((e) => Math.abs(G.isoToDayNumber_(e.date) - G.isoToDayNumber_(other)) <= 1), 'testdatum buiten elk venster');
+  const other = iso.slice(0, 4) + '-07-15'; // zelfde jaar, buiten elke periode
+  assert.strictEqual(G.sortTarget(other, ev), null, 'testdatum buiten elke periode');
   const sub = fx.reg(fx.mkFolder('SUB', 'WhatsApp Chat', [
     '00000001-PHOTO-' + iso + '-19-14-19.jpg', 'IMG-' + compact + '-WA0012.jpg', '00000002-STICKER-' + iso + '-10-00-00.webp',
-    '00000003-PHOTO-' + other + '-10-00-00.jpg', '_chat.txt'
+    '00000003-PHOTO-' + other + '-10-00-00.jpg', '00000005-PHOTO-2025-03-03-10-00-00.jpg', '00000006-PHOTO-2025-03-04-10-00-00.jpg', '_chat.txt'
   ]));
   const exp = fx.reg(fx.mkFolder('EXP', 'HHD Export', ['00000004-VIDEO-' + iso + '-23-00-00.mp4'], [sub]));
   const dest = fx.reg(fx.mkFolder('ED', 'Editie ' + (e1.n < 10 ? '0' : '') + e1.n + ' \u00b7 test', []));
@@ -728,10 +745,13 @@ test('sortPhotos: verplaatst alleen foto/video met exacte datum, iPhone en Andro
   try {
     lockState.free = true;
     const out = G.sortPhotos();
-    assert.ok(/^3 bestanden verplaatst\. /.test(out) && /Klaar\.$/.test(out), out);
+    assert.ok(/^5 bestanden verplaatst\. Carnaval 2025: 2 \| Editie /.test(out) && /Klaar\.$/.test(out), out);
     assert.deepStrictEqual(names(dest), ['00000001-PHOTO-' + iso + '-19-14-19.jpg', '00000004-VIDEO-' + iso + '-23-00-00.mp4', 'IMG-' + compact + '-WA0012.jpg']);
     assert.deepStrictEqual(names(sub), ['00000002-STICKER-' + iso + '-10-00-00.webp', '00000003-PHOTO-' + other + '-10-00-00.jpg', '_chat.txt']);
-    assert.ok(fx.queries.every((q) => /^\(title contains '\d{4}-\d\d-\d\d' or title contains '\d{8}'\) and trashed = false$/.test(q)), fx.queries[0]);
+    const carnival = fx.byId.PHOTOS.subs.filter((f) => f.getName() === 'Carnaval 2025');
+    assert.strictEqual(carnival.length, 1, 'map maar één keer aangemaakt');
+    assert.strictEqual(carnival[0].files.length, 2);
+    assert.ok(fx.queries.every((q) => q === 'trashed = false'));
     assert.strictEqual(triggers.filter((t) => t.getHandlerFunction() === 'sortPhotos').length, 0);
     assert.ok(/^0 bestanden verplaatst\. Klaar\.$/.test(G.sortPhotos()), 'tweede keer niets meer');
     // Fotomap binnen de exportmap: wat al in een editiemap staat, wordt niet meegeteld of opnieuw verplaatst.
