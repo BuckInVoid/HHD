@@ -133,13 +133,14 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       await page.close();
     });
 
-    await test('veel geplande edities: hero noemt er twee plus een aantal, lijst toont ze allemaal', async () => {
+    await test('veel geplande edities: hero toont ze naast elkaar in één rij, lijst toont ze allemaal', async () => {
       const pl = [22, 23, 24, 25, 26, 27, 28, 29, 30, 31].map((n, i) => ({ n, when: i ? '' : '22 mei 2099', orgs: ['Anne', 'Bas'], thema: '', status: 'Gepland' }));
       const { page, errors } = await open(browser, { reply: r => r.fulfill({ contentType: 'application/json', body: live(EV, pl) }) });
       assert.deepStrictEqual(errors, []);
-      const r = await page.evaluate(() => ({ after: document.querySelectorAll('#hero-after>div').length, more: document.getElementById('hero-after').textContent, rows: document.querySelectorAll('#list .ev.next').length }));
-      assert.strictEqual(r.after, 3, 'regels onder de hero');
-      assert(/nog 7 geplande edities/.test(r.more), r.more);
+      const r = await page.evaluate(() => ({ after: document.querySelectorAll('#hero-after .nx').length, tops: new Set([...document.querySelectorAll('#hero-after .nx')].map(x => Math.round(x.getBoundingClientRect().top))).size, high: document.getElementById('hero-after').offsetHeight, rows: document.querySelectorAll('#list .ev.next').length }));
+      assert.strictEqual(r.after, 9, 'edities na de eerstvolgende');
+      assert.strictEqual(r.tops, 1, 'edities staan niet op één rij');
+      assert(r.high < 90, `strook te hoog: ${r.high}px`);
       assert.strictEqual(r.rows, 10);
       await page.close();
     });
@@ -201,8 +202,7 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
           icon: !!ev1.querySelector('.t svg.ti'), fIcons: document.querySelectorAll('.fbtn svg.ti').length,
           pattern: getComputedStyle(document.getElementById('hero'), '::after').backgroundImage.includes('radial-gradient') };
       });
-      assert.strictEqual(r.yrs[0], '2018');
-      assert(r.yrs.includes('2019') && r.yrs[r.yrs.length - 1] === 'Gepland', 'jaartallen: ' + r.yrs.join(','));
+      assert.deepStrictEqual(r.yrs, ['Gepland', '2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019', '2018']);
       assert.strictEqual(new Set(r.yrs).size, r.yrs.length, 'jaartal dubbel');
       assert.strictEqual(r.listDots, 0, 'geen stipjes in de lijst (rustiger)');
       assert.strictEqual(r.who, 'Organisatoren: Youp + Renée');
@@ -360,7 +360,8 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       const pl = [{ n: 4, when: '22 mei 2099', orgs: ['Bas'], thema: '', status: 'Gepland' }, { n: 5, when: '23 mei 2099', orgs: ['Luc'], thema: '', status: 'Gepland' }, { n: 6, when: '', orgs: ['Anne'], thema: '', status: 'Gepland' }, { n: 7, when: '1 mei 2020', orgs: ['Anne'], thema: '', status: 'Gepland' }];
       for (const width of [390, 1440]) {
         const { page, errors } = await open(browser, { width, reply: r => r.fulfill({ contentType: 'application/json', body: live(EV, pl) }) });
-        assert.deepStrictEqual(await page.$$eval('.ev.next .t', t => t.map(x => x.tagName)), ['BUTTON', 'BUTTON', 'SPAN', 'SPAN']);
+        assert.deepStrictEqual(await page.$$eval('.ev.next .t', t => t.map(x => x.tagName)), ['BUTTON', 'BUTTON', 'SPAN']);
+        assert.strictEqual(await page.locator('#ed-7:not(.next) button').count(), 0, 'voorbije editie hoort geen agendaknop te hebben');
         const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#ed-5 button.t')]);
         assert.strictEqual(dl.suggestedFilename(), 'hhd-editie-5.ics');
         assert(fs.readFileSync(await dl.path(), 'utf8').includes('DTSTART;VALUE=DATE:20990523'));
@@ -373,8 +374,17 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       const pl = [{ n: 4, when: '22 mei 2099', orgs: ['Bas'], thema: '', status: 'Gepland' }, { n: 5, when: '23 mei 2099', orgs: ['Rach', 'Bradley'], thema: '', status: 'Gepland' }, { n: 6, when: '', orgs: ['Anne'], thema: '', status: 'Gepland' }];
       const { page, errors } = await open(browser, { width: 390, reply: r => r.fulfill({ contentType: 'application/json', body: live(EV, pl) }) });
       assert.deepStrictEqual(await page.$$eval('#hero-after .cal2', b => b.map(x => x.getAttribute('aria-label'))), ['Zet editie 5 in je agenda']);
-      const beside = await page.evaluate(() => { const b = document.querySelector('.cal2').getBoundingClientRect(), t = document.querySelector('.nx span').getBoundingClientRect(); return b.left >= t.right && b.top < t.bottom && b.bottom > t.top; });
-      assert(beside, 'icoon staat niet naast de tekst');
+      const h = await page.evaluate(() => document.getElementById('hero-after').offsetHeight);
+      assert(h < 60, `strook te hoog op mobiel: ${h}px`);
+      assert.strictEqual(await page.locator('.nx:visible').count(), 1, 'rest hoort dicht te beginnen');
+      await page.click('.more');
+      const ov = await page.evaluate(() => { const b = [...document.querySelectorAll('#hero-strip>*')].map(x => x.getBoundingClientRect()); return [b[1].right <= document.getElementById('hero-strip').getBoundingClientRect().right + 1, b[2].top >= b[0].bottom, b[0].width > 200]; });
+      assert.deepStrictEqual(ov, [true, true, true], 'eerste rij klopt niet na uitklappen');
+      await page.evaluate(() => renderHero());
+      assert.strictEqual(await page.locator('.nx:visible').count(), 2, 'uitklappen of verversen');
+      assert.strictEqual(await page.getAttribute('.more', 'aria-expanded'), 'true');
+      await page.click('#hero-after .nx:last-child .go');
+      assert.strictEqual(await page.getAttribute('.ev.flash', 'id'), 'ed-6', 'tik hoort de rij te tonen');
       const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#hero-after .cal2')]);
       const t = fs.readFileSync(await dl.path(), 'utf8');
       assert(t.includes('DTSTART;VALUE=DATE:20990523') && t.includes('SUMMARY:HHD editie 5 · Rach + Bradley'), t);
@@ -432,6 +442,57 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       assert.strictEqual(await vis(), all);
       assert.deepStrictEqual(errors, []);
       await page.close();
+    });
+
+    await test('volgorde: gepland oplopend bovenaan, daaronder geweest van nieuw naar oud', async () => {
+      for (const width of [390, 1440]) {
+        const { page } = await open(browser, { width });
+        await page.clock.setFixedTime(new Date('2026-12-31T23:00:00')); await page.evaluate(() => tick());
+        const nrs = () => page.$$eval('#list .ev', e => e.map(x => +x.id.slice(3)));
+        const down = n => Array.from({ length: n }, (_, i) => n - i);
+        assert.deepStrictEqual(await nrs(), [22, 23, 24, 25, 26, 27, 28, 29, 30, 31, ...down(21)]);
+        // Dag na de datum: editie 22 schuift vanzelf door, zonder herladen.
+        await page.clock.setFixedTime(new Date('2027-01-01T00:05:00')); await page.evaluate(() => tick());
+        assert.deepStrictEqual(await nrs(), [23, 24, 25, 26, 27, 28, 29, 30, 31, ...down(22)]);
+        assert.strictEqual(await page.locator('#ed-22.next').count(), 0);
+        assert(/31 dec/.test(await page.textContent('#ed-22')) && /Nieuwjaarseditie/.test(await page.textContent('#ed-22')), await page.textContent('#ed-22'));
+        assert(/editie 22 nog aan te vullen/.test(await page.textContent('#count')), await page.textContent('#count'));
+        assert(/23/.test(await page.textContent('#hero-kicker')), 'hero hoort de volgende editie te tonen');
+        await page.close();
+      }
+    });
+
+    await test('voorbij: meerdaagse editie pas na de laatste dag, maand pas na die maand, aangevuld document wint', async () => {
+      const pl = [{ n: 4, when: '22-24 mei 2027', orgs: ['Bas'], thema: '', status: 'Gepland' }, { n: 5, when: 'mei 2027', orgs: ['Luc'], thema: '', status: 'Gepland' }, { n: 6, when: '', orgs: ['Anne'], thema: '', status: 'Gepland' }];
+      let ev = EV;
+      const { page, errors } = await open(browser, { reply: r => r.fulfill({ contentType: 'application/json', body: live(ev, pl) }) });
+      const at = async d => { await page.clock.setFixedTime(new Date(d + 'T12:00:00')); await page.evaluate(() => tick()); return page.$$eval('#list .ev.next', e => e.map(x => +x.id.slice(3))); };
+      assert.deepStrictEqual(await at('2027-05-24'), [4, 5, 6]);
+      assert.deepStrictEqual(await at('2027-05-25'), [5, 6]);
+      assert.deepStrictEqual(await at('2027-06-01'), [6]);
+      ev = [...EV, { n: 4, date: '2027-05-22', orgs: ['Bas'], dag: 'Kanoën', avond: '', type: 'Sportief' }];
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await page.waitForFunction(() => /Kanoën/.test(document.getElementById('ed-4').textContent), null, { timeout: 3000 });
+      assert.strictEqual(await page.locator('[id="ed-4"]').count(), 1, 'editie dubbel');
+      assert.deepStrictEqual(errors, []);
+      await page.close();
+    });
+
+    await test('foto-links: elk camera-icoon van alle edities en de terugblik opent echt de hoofdmap', async () => {
+      const sub = 'https://drive.google.com/drive/folders/1N_P2gtCSFvDHBMXli2DClcDoWM5nHwnS';
+      const all = [...html.matchAll(/^\[(\d+),"(\d{4}-\d{2}-\d{2})"/gm)].map(m => ({ n: +m[1], date: m[2], orgs: ['Bas'], dag: 'x', avond: 'y', type: 'Mix', photos: sub }));
+      for (const width of [390, 1440]) {
+        const { page } = await open(browser, { width, reply: r => r.fulfill({ contentType: 'application/json', body: live(all, []) }) });
+        await page.clock.setFixedTime(new Date('2026-12-22T12:00:00')); await page.evaluate(() => renderHero());
+        await page.context().route(/drive\.google\.com/, r => r.fulfill({ contentType: 'text/html', body: 'drive' }));
+        const icons = page.locator('.ph'), n = await icons.count();
+        assert.strictEqual(n, all.length + 1);
+        for (let i = 0; i < n; i++) {
+          const [p] = await Promise.all([page.waitForEvent('popup'), icons.nth(i).click()]);
+          await p.waitForURL(/drive/); assert.strictEqual(p.url(), ROOT, `icoon ${i}`); await p.close();
+        }
+        await page.close();
+      }
     });
 
     await test('alle jaren tegelijk in- en uitklappen', async () => {
