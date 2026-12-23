@@ -133,13 +133,14 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       await page.close();
     });
 
-    await test('veel geplande edities: hero noemt er twee plus een aantal, lijst toont ze allemaal', async () => {
+    await test('veel geplande edities: hero toont ze naast elkaar in één rij, lijst toont ze allemaal', async () => {
       const pl = [22, 23, 24, 25, 26, 27, 28, 29, 30, 31].map((n, i) => ({ n, when: i ? '' : '22 mei 2099', orgs: ['Anne', 'Bas'], thema: '', status: 'Gepland' }));
       const { page, errors } = await open(browser, { reply: r => r.fulfill({ contentType: 'application/json', body: live(EV, pl) }) });
       assert.deepStrictEqual(errors, []);
-      const r = await page.evaluate(() => ({ after: document.querySelectorAll('#hero-after>div').length, more: document.getElementById('hero-after').textContent, rows: document.querySelectorAll('#list .ev.next').length }));
-      assert.strictEqual(r.after, 3, 'regels onder de hero');
-      assert(/nog 7 geplande edities/.test(r.more), r.more);
+      const r = await page.evaluate(() => ({ after: document.querySelectorAll('#hero-after .nx').length, tops: new Set([...document.querySelectorAll('#hero-after .nx')].map(x => Math.round(x.getBoundingClientRect().top))).size, high: document.getElementById('hero-after').offsetHeight, rows: document.querySelectorAll('#list .ev.next').length }));
+      assert.strictEqual(r.after, 9, 'edities na de eerstvolgende');
+      assert.strictEqual(r.tops, 1, 'edities staan niet op één rij');
+      assert(r.high < 90, `strook te hoog: ${r.high}px`);
       assert.strictEqual(r.rows, 10);
       await page.close();
     });
@@ -373,8 +374,10 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       const pl = [{ n: 4, when: '22 mei 2099', orgs: ['Bas'], thema: '', status: 'Gepland' }, { n: 5, when: '23 mei 2099', orgs: ['Rach', 'Bradley'], thema: '', status: 'Gepland' }, { n: 6, when: '', orgs: ['Anne'], thema: '', status: 'Gepland' }];
       const { page, errors } = await open(browser, { width: 390, reply: r => r.fulfill({ contentType: 'application/json', body: live(EV, pl) }) });
       assert.deepStrictEqual(await page.$$eval('#hero-after .cal2', b => b.map(x => x.getAttribute('aria-label'))), ['Zet editie 5 in je agenda']);
-      const beside = await page.evaluate(() => { const b = document.querySelector('.cal2').getBoundingClientRect(), t = document.querySelector('.nx span').getBoundingClientRect(); return b.left >= t.right && b.top < t.bottom && b.bottom > t.top; });
-      assert(beside, 'icoon staat niet naast de tekst');
+      const h = await page.evaluate(() => document.getElementById('hero-after').offsetHeight);
+      assert(h < 45, `strook te hoog op mobiel: ${h}px`);
+      await page.click('#hero-after .nx:last-child .go');
+      assert.strictEqual(await page.getAttribute('.ev.flash', 'id'), 'ed-6', 'tik hoort de rij te tonen');
       const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#hero-after .cal2')]);
       const t = fs.readFileSync(await dl.path(), 'utf8');
       assert(t.includes('DTSTART;VALUE=DATE:20990523') && t.includes('SUMMARY:HHD editie 5 · Rach + Bradley'), t);
