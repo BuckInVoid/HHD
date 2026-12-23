@@ -712,6 +712,8 @@ const dataKey=x=>JSON.stringify([x.events.map(e=>[e.n,+e.d,e.orgs,e.dag,e.avond,
 async function loadLive(){const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),FETCH_TIMEOUT);
 try{// Eenvoudige GET zonder eigen headers: geen CORS-preflight, die Apps Script niet ondersteunt.
 const r=await fetch(DATA_URL,{cache:"no-store",signal:ctl.signal});
+// Achter het wachtwoord (DATA_URL op de eigen site): login verlopen of wachtwoord gewijzigd. Bewaarde gegevens weg en terug naar het inlogscherm.
+if(r.status===401&&DATA_URL.startsWith("/")){try{localStorage.removeItem(LAST_KEY)}catch{/* geen opslag */}location.reload()}
 if(!r.ok)throw new Error("HTTP "+r.status);
 const j=await r.json();
 if(!j||j.ok!==true||j.version!==1)throw new Error("bron meldt fout: "+(j&&typeof j.error==="string"?j.error:"onbekend"));

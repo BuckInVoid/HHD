@@ -25,6 +25,7 @@ Daarnaast houdt het script in de doc zelf een **overzicht** bij (kerncijfers, wi
 - **De doc blijft privé.** Het delen van de doc verandert niet.
 - Het script draait onder jouw account en geeft **alleen** de inhoud van de tabellen *Alle evenementen* en *Geplande edities* terug. Andere tekst, de tab *Overzicht* en de tab *Grafieken* worden niet meegestuurd.
 - **Wie de web-app-URL heeft, kan die twee tabellen lezen.** Het dashboard gebruikt die URL, dus iedereen die het dashboard kan openen, kan ze ook zien. Zet in die twee tabellen dus niets wat niet openbaar mag.
+- **Dichtzetten kan.** Met scripteigenschap `FEED_KEY` geeft het script de gegevens ook aan het afgeschermde dashboard. Staat `OPEN_LINK` op `nee`, dan werkt alleen die weg nog. Zie [cloudflare/README.md](../cloudflare/README.md).
 
 ## Eenmalig installeren (ongeveer 10 minuten)
 
@@ -70,6 +71,8 @@ Voor het aanpassen van de **doc** hoef je niets te doen. Dit is alleen nodig als
 1. **Implementeren → Implementaties beheren**.
 2. Klik bij je web-app op het potlood (**Bewerken**).
 3. Kies bij **Versie** de optie **Nieuwe versie** en klik op **Implementeren**.
+
+Hoog bij een codewijziging ook `SCRIPT_BUILD` op. In het antwoord van de URL zie je achteraan bij `build` welke versie echt draait.
 
 Zo blijft de URL gelijk. (De tijdtrigger voor het overzicht gebruikt altijd de laatst opgeslagen code; daarvoor is geen nieuwe versie nodig. Is `TRIGGER_MINUTES` gewijzigd, voer dan **installTrigger** opnieuw uit.) Kies **niet** opnieuw "Nieuwe implementatie", want dan krijg je een nieuwe URL en moet `index.html` ook worden aangepast.
 

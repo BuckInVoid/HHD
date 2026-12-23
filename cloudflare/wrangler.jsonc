@@ -1,0 +1,22 @@
+{
+  // Instellingen van de Cloudflare Worker. Zie README.md in deze map.
+  "name": "hhd",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // Voorbeeld-adressen per versie staan bewust uit: elk extra adres is een extra deur.
+  "preview_urls": false,
+  "assets": {
+    "directory": "../_worker_site",
+    "binding": "ASSETS",
+    // Onmisbaar: zonder dit geeft Cloudflare de bestanden zonder wachtwoord.
+    "run_worker_first": true
+  },
+  "secrets": { "required": ["SITE_PASSWORD", "FEED_KEY"] },
+  "vars": {
+    // Zelfde adres als DATA_URL in index.html (de tests bewaken dat).
+    "FEED_URL": "https://script.google.com/macros/s/AKfycbxWZDfSsoHDw8XLPSkV-s8-LmeQGf0uTCDNWxZ7tyehGH1Bc4MtGmtCa4klxsPQJkfhlw/exec"
+  },
+  // Hooguit 10 inlogpogingen per minuut per internetadres.
+  "ratelimits": [{ "name": "LOGIN_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }]
+}
