@@ -25,7 +25,7 @@ var DOC_ID = '1LFWarRifjg8zQ3d9AHoHcw9mGuT-SrhRXeVSyZ5_j94';
 var CACHE_SECONDS = 15;
 
 /**
- * Hoofdmap "HHD foto's" in Drive met een submap per editie, genaamd "Editie 07 · ..." (alleen het nummer telt).
+ * Hoofdmap "HHD foto's" in Drive met een submap per editie, genaamd "2021-11-06 · Editie 07" (alleen het nummer telt).
  * Het script geeft per editie de link naar die submap mee als er iets in staat; de foto's zelf nooit.
  * De map blijft afgeschermd: alleen wie in Drive toegang heeft, kan de link openen.
  * Leeg = geen foto-links. Overschrijfbaar via Script Properties met sleutel PHOTOS_FOLDER_ID.
@@ -227,6 +227,15 @@ function isOpenShared_(item) {
   return a === DriveApp.Access.ANYONE || a === DriveApp.Access.ANYONE_WITH_LINK;
 }
 
+/** Naam van een editiemap: een datum vooraan mag, alleen het nummer na "Editie" telt. Groep 2 is wat erachter staat. */
+var EDITION_FOLDER = /^\s*(?:\d{4}-\d{2}-\d{2}\s*·?\s*)?editie\s*0*(\d+)(?=\s|$|[·,:\-–—(])(.*)$/i;
+
+/** "2020-03-14 · Editie 06" of "Editie 06 · 14 mrt 2020" → 6; geen editiemap → 0. */
+function editionNumber_(name) {
+  var m = EDITION_FOLDER.exec(name);
+  return m ? Number(m[1]) : 0;
+}
+
 /**
  * Bouwt {editienummer: link}. Telt alleen submappen "Editie N" (N los geschreven, dus niet "Editie 1a"),
  * niet in de prullenbak, niet openbaar gedeeld, met minstens één bestand of map erin.
@@ -244,9 +253,8 @@ function buildPhotoLinks_(id) {
   while (it.hasNext()) {
     var f = it.next();
     var name = f.getName();
-    var m = /^\s*editie\s*0*(\d+)(?=\s|$|[·,:\-–—(])/i.exec(name);
-    if (!m) continue;
-    var n = Number(m[1]);
+    var n = editionNumber_(name);
+    if (!n) continue;
     var created = f.getDateCreated().getTime();
     var b = best[n];
     if (b && (b.created < created || (b.created === created && b.name <= name))) continue;
@@ -941,8 +949,8 @@ function installTrigger() {
 /** Map met de (uitgepakte) WhatsApp-export. Overschrijfbaar via Script Property EXPORT_FOLDER_ID. */
 var EXPORT_FOLDER_ID = '1GXs8C6WevwPoEpU8rEteVhxizojInrIW';
 
-/** Aantal dagen voor en na de editiedatum dat een foto of video nog bij die editie hoort. */
-var SORT_WINDOW_DAYS = 1;
+/** Een foto of video hoort bij een editie vanaf de dag ervoor tot en met zoveel maanden erna. */
+var SORT_MONTHS_AFTER = 2;
 
 /** Na zoveel seconden stopt een run en plant hij zichzelf opnieuw in (Apps Script stopt hard na 6 minuten). */
 var SORT_TIME_BUDGET_SECONDS = 270;
@@ -961,25 +969,49 @@ function mediaDateFromName(name) {
   return isoDate_(Number(m[1]), Number(m[2]), Number(m[3]));
 }
 
+/** Zelfde dag, zoveel maanden later. Bestaat die dag niet (31 dec + 2 maanden), dan de laatste dag van die maand. */
+function addMonths_(iso, months) {
+  var p = String(iso).split('-');
+  var total = Number(p[0]) * 12 + Number(p[1]) - 1 + months;
+  var y = Math.floor(total / 12), mo = total % 12 + 1;
+  for (var d = Number(p[2]); d > 27; d--) {
+    var out = isoDate_(y, mo, d);
+    if (out) return out;
+  }
+  return isoDate_(y, mo, Number(p[2]));
+}
+
+/** Dagnummer van carnavalszondag: zeven weken voor Pasen (gregoriaanse paasformule). */
+function carnivalSunday_(year) {
+  var a = year % 19, b = Math.floor(year / 100), c = year % 100;
+  var h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  var l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - c % 4) % 7;
+  var q = h + l - 7 * Math.floor((a + 11 * h + 22 * l) / 451) + 114;
+  return isoToDayNumber_(isoDate_(year, Math.floor(q / 31), q % 31 + 1)) - 49;
+}
+
 /**
- * {YYYY-MM-DD: editienummer} voor elke dag binnen het venster rond een editie.
- * Valt een dag in het venster van twee edities, dan wint de dichtstbijzijnde (bij gelijke afstand de eerdere).
+ * Map waar een foto of video van deze dag hoort: {n: editienummer}, {name: 'Carnaval 2025'} of null (blijft in de export).
+ * 1. De dag voor, van en na een editie: altijd die editie.
+ * 2. Carnaval (vrijdag t/m woensdag) en Nieuwjaar (31 dec t/m 2 jan) krijgen een eigen map, ook binnen de periode van
+ *    een editie. Was de jaarwisseling zelf een editie, dan blijft alles bij die editie.
+ * 3. Anders de laatste editie die hooguit SORT_MONTHS_AFTER maanden eerder was. Een periode stopt dus zodra de volgende begint.
  */
-function sortTargets(events, windowDays) {
-  var w = Math.max(0, Number(windowDays) || 0);
-  var best = {};
+function sortTarget(iso, events) {
+  var day = isoToDayNumber_(iso), near = null, period = null;
+  var year = Number(iso.slice(0, 4)), md = iso.slice(5);
+  var newYear = md === '12-31' ? year + 1 : (md === '01-01' || md === '01-02' ? year : 0);
   (events || []).forEach(function (e) {
-    var base = isoToDayNumber_(e.date);
-    for (var d = -w; d <= w; d++) {
-      var iso = new Date((base + d) * 864e5).toISOString().slice(0, 10);
-      var b = best[iso];
-      var dist = Math.abs(d);
-      if (!b || dist < b.dist || (dist === b.dist && e.n < b.n)) best[iso] = { n: e.n, dist: dist };
-    }
+    var diff = day - isoToDayNumber_(e.date);
+    if (Math.abs(diff) <= 1 && (!near || Math.abs(diff) < near.dist)) near = { n: e.n, dist: Math.abs(diff) };
+    if (diff >= -1 && iso <= addMonths_(e.date, SORT_MONTHS_AFTER) && (!period || e.date > period.date)) period = e;
+    if (newYear && (e.date === (newYear - 1) + '-12-31' || e.date === newYear + '-01-01')) newYear = 0;
   });
-  var out = {};
-  for (var k in best) out[k] = best[k].n;
-  return out;
+  if (near) return { n: near.n };
+  if (newYear) return { name: 'Nieuwjaar ' + newYear };
+  var carnival = day - carnivalSunday_(year);
+  if (carnival >= -2 && carnival <= 3) return { name: 'Carnaval ' + year };
+  return period ? { n: period.n } : null;
 }
 
 function getExportFolderId_() {
@@ -1012,18 +1044,85 @@ function editionFolders_(rootId) {
   var it = DriveApp.getFolderById(rootId).getFolders();
   while (it.hasNext()) {
     var f = it.next();
-    var m = /^\s*editie\s*0*(\d+)(?=\s|$|[·,:\-–—(])/i.exec(f.getName());
-    if (!m || f.isTrashed()) continue;
-    var n = Number(m[1]);
+    var n = editionNumber_(f.getName());
+    if (!n || f.isTrashed()) continue;
     if (!best[n] || f.getDateCreated() < best[n].getDateCreated()) best[n] = f;
   }
   return best;
 }
 
+/** "Carnaval 2025" → "2025-03-02 · Carnaval 2025" (carnavalszondag), "Nieuwjaar 2025" → "2025-01-01 · Nieuwjaar 2025". Anders null. */
+function specialFolderName_(name) {
+  var m = /^\s*(?:\d{4}-\d{2}-\d{2}\s*·?\s*)?(carnaval|nieuwjaar)\s+(\d{4})\s*$/i.exec(name);
+  if (!m) return null;
+  if (m[1].toLowerCase() === 'nieuwjaar') return m[2] + '-01-01 · Nieuwjaar ' + m[2];
+  return new Date(carnivalSunday_(Number(m[2])) * 864e5).toISOString().slice(0, 10) + ' · Carnaval ' + m[2];
+}
+
+/** Editiemap met de datum vooraan. Zonder bekende datum alleen "Editie 24". Eigen tekst achter het nummer blijft staan. */
+function editionFolderName_(name, date) {
+  var m = EDITION_FOLDER.exec(name);
+  if (!m) return name;
+  var rest = m[2].replace(/^[\s·]+|\s+$/g, '');
+  if (parseDate(rest)) rest = '';
+  return (date ? date + ' · ' : '') + 'Editie ' + (m[1].length < 2 ? '0' : '') + m[1] + (rest ? ' · ' + rest : '');
+}
+
+/** {editienummer: YYYY-MM-DD}, ook voor geplande edities met een exacte datum of een jaarwisseling. */
+function editionDates_(data) {
+  var out = {};
+  data.planned.forEach(function (p) {
+    var ny = /^jaarwisseling\s+(\d{4})/i.exec(p.when || '');
+    var date = ny ? ny[1] + '-12-31' : parseDate(p.when);
+    if (date) out[p.n] = date;
+  });
+  data.events.forEach(function (e) { out[e.n] = e.date; });
+  return out;
+}
+
 /**
- * Verplaatst foto's en video's uit de exportmap naar de map van de editie op wiens dag (± SORT_WINDOW_DAYS)
- * ze in de groep zijn gestuurd. De datum komt uit de bestandsnaam, niet uit de bestandsdatum.
- * Wat niet past, blijft in de export. Veilig om opnieuw te draaien: verplaatste bestanden staan er niet meer.
+ * Zet de datum vooraan in de namen van de editie-, carnaval- en nieuwjaarsmappen, zodat ze in Drive op volgorde staan.
+ * Handmatig starten; opnieuw draaien kan altijd, bijvoorbeeld als een geplande editie een datum krijgt. Links blijven werken.
+ */
+function renameFolders() {
+  var data = extractFromGrids(collectTableGrids_(DocumentApp.openById(getDocId_())));
+  if (!data.ok) throw new Error(data.error);
+  var rootId = getPhotosFolderId_();
+  if (!rootId) throw new Error('PHOTOS_FOLDER_ID is leeg: er is geen fotomap');
+  var dates = editionDates_(data), editions = editionFolders_(rootId), todo = [];
+  Object.keys(editions).forEach(function (n) {
+    todo.push({ folder: editions[n], name: editionFolderName_(editions[n].getName(), dates[n]) });
+  });
+  var it = DriveApp.getFolderById(rootId).getFolders();
+  while (it.hasNext()) {
+    var f = it.next();
+    var special = f.isTrashed() ? null : specialFolderName_(f.getName());
+    if (special) todo.push({ folder: f, name: special });
+  }
+  var changed = todo.filter(function (t) { return t.folder.getName() !== t.name; });
+  changed.forEach(function (t) { t.folder.setName(t.name); });
+  refreshPhotoLinks_();
+  var summary = changed.length + ' van de ' + todo.length + ' mappen hernoemd.';
+  console.log(summary);
+  return summary;
+}
+
+/** Submap voor carnaval of Nieuwjaar, met of zonder datum in de naam; bestaat hij niet, dan wordt hij aangemaakt. */
+function namedFolder_(rootId, name) {
+  var root = DriveApp.getFolderById(rootId);
+  var full = specialFolderName_(name);
+  var it = root.getFolders();
+  while (it.hasNext()) {
+    var f = it.next();
+    if (specialFolderName_(f.getName()) === full && !f.isTrashed()) return f;
+  }
+  return root.createFolder(full);
+}
+
+/**
+ * Verplaatst foto's en video's uit de exportmap naar de map die sortTarget aanwijst. De datum komt uit de bestandsnaam
+ * (moment van versturen in de groep), niet uit de bestandsdatum. Wat nergens past, blijft in de export.
+ * Veilig om opnieuw te draaien: verplaatste bestanden staan er niet meer.
  * Duurt het langer dan SORT_TIME_BUDGET_SECONDS, dan plant hij zichzelf over een minuut opnieuw in.
  */
 function sortPhotos() {
@@ -1040,47 +1139,42 @@ function sortPhotos() {
     var data = extractFromGrids(collectTableGrids_(doc));
     if (!data.ok) throw new Error(data.error);
 
-    var targets = sortTargets(data.events, SORT_WINDOW_DAYS);
     var photosId = getPhotosFolderId_(), exportId = getExportFolderId_();
     if (!photosId) throw new Error('PHOTOS_FOLDER_ID is leeg: er is geen fotomap om naar te sorteren');
     if (photosId === exportId) throw new Error('Exportmap en fotomap zijn dezelfde map: niets verplaatst');
     var folders = editionFolders_(photosId);
     var sources = exportFolders_(exportId, photosId);
-    var moved = {}, missing = {}, seen = {}, total = 0, done = true;
-    var overTime = function () { return (Date.now() - start) / 1000 > SORT_TIME_BUDGET_SECONDS; };
+    var moved = {}, missing = {}, special = {}, total = 0, done = true;
+    var overTime = function (share) { return (Date.now() - start) / 1000 > SORT_TIME_BUDGET_SECONDS * (share || 1); };
 
-    var dates = Object.keys(targets).sort();
-    for (var i = 0; i < dates.length && done; i++) {
-      var iso = dates[i], n = targets[iso], dest = folders[n];
-      // "title contains" zoekt op woorddelen en geeft ook andere datums terug; de naam wordt daarna exact gecontroleerd.
-      // Twee schrijfwijzen: iPhone "…-PHOTO-2024-03-30-…" en Android "IMG-20240330-WA…".
-      var query = "(title contains '" + iso + "' or title contains '" + iso.replace(/-/g, '') + "') and trashed = false";
-      for (var s = 0; s < sources.length && done; s++) {
+    for (var s = 0; s < sources.length && done; s++) {
+      // Eerst de hele map uitlezen, dan pas verplaatsen: verplaatsen tijdens het bladeren kan bestanden laten overslaan.
+      // Uitlezen krijgt hooguit de helft van de tijd, zodat elke run ook echt iets verplaatst.
+      var batch = [];
+      var it = sources[s].searchFiles('trashed = false');
+      while (it.hasNext()) {
+        if (overTime(0.5)) { done = false; break; }
+        var file = it.next();
+        var iso = mediaDateFromName(file.getName());
+        var target = iso && sortTarget(iso, data.events);
+        if (!target) continue;
+        if (target.n && !folders[target.n]) { missing[target.n] = (missing[target.n] || 0) + 1; continue; }
+        batch.push({ file: file, target: target });
+      }
+      for (var b = 0; b < batch.length; b++) {
         if (overTime()) { done = false; break; }
-        // Eerst de hele zoekopdracht uitlezen, dan pas verplaatsen: verplaatsen tijdens het bladeren kan resultaten laten overslaan.
-        var batch = [];
-        var it = sources[s].searchFiles(query);
-        while (it.hasNext()) {
-          if (overTime()) { done = false; break; }
-          var file = it.next();
-          if (mediaDateFromName(file.getName()) !== iso) continue;
-          var id = file.getId();
-          if (seen[id]) continue;
-          seen[id] = true;
-          if (!dest) { missing[n] = (missing[n] || 0) + 1; continue; }
-          batch.push(file);
-        }
-        for (var b = 0; b < batch.length; b++) {
-          if (overTime()) { done = false; break; }
-          batch[b].moveTo(dest);
-          moved[n] = (moved[n] || 0) + 1;
-          total++;
-        }
+        var t = batch[b].target;
+        var label = t.name || 'Editie ' + t.n;
+        var dest = t.name ? (special[t.name] || (special[t.name] = namedFolder_(photosId, t.name))) : folders[t.n];
+        batch[b].file.moveTo(dest);
+        moved[label] = (moved[label] || 0) + 1;
+        total++;
       }
     }
 
-    var lines = Object.keys(moved).sort(function (a, b) { return a - b; })
-      .map(function (k) { return 'Editie ' + k + ': ' + moved[k]; });
+    var labelKey = function (label) { return label.replace(/^Editie (\d)$/, 'Editie 0$1'); };
+    var lines = Object.keys(moved).sort(function (a, b) { return labelKey(a) < labelKey(b) ? -1 : 1; })
+      .map(function (k) { return k + ': ' + moved[k]; });
     Object.keys(missing).forEach(function (k) {
       lines.push('Editie ' + k + ': ' + missing[k] + ' bestanden gevonden, maar geen map "Editie ' + k + '" in de fotomap');
     });
@@ -1093,6 +1187,353 @@ function sortPhotos() {
     var summary = total + ' bestanden verplaatst. ' + lines.join(' | ');
     console.log(summary);
     if (total) refreshPhotoLinks_();
+    return summary;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Voorselectie: vermoedelijke memes en screenshots apart zetten        */
+/* ------------------------------------------------------------------ */
+
+/** Submap in elke editie-, carnaval- en nieuwjaarsmap waar markSuspects de verdachte bestanden in zet. */
+var CHECK_FOLDER_NAME = 'Te controleren';
+
+/** Foto's die binnen zoveel seconden na elkaar in de groep zijn gezet, horen bij dezelfde reeks. */
+var SERIES_GAP_SECONDS = 120;
+
+/** Een reeks van zoveel foto's of video's is vrijwel altijd van een echt moment en blijft staan. */
+var SERIES_MIN = 5;
+
+/** Moment van versturen in seconden, uit "…-PHOTO-2024-03-30-19-14-19.jpg". Staat er geen tijd in de naam, dan null. */
+function mediaTimeFromName_(name) {
+  var m = /(?:^|-)(?:PHOTO|VIDEO)-(\d{4})-(\d{2})-(\d{2})-(\d{2})-(\d{2})-(\d{2})/i.exec(String(name || ''));
+  return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]) / 1000 : null;
+}
+
+/** Heeft deze foto het formaat van een screenshot, meme of uitsnede? Telefooncamera's maken 4:3 of 16:9. */
+function looksLikeScreenshot(width, height) {
+  var a = Math.min(width, height), b = Math.max(width, height);
+  if (!a) return false; // afmetingen onbekend: niet verdacht maken
+  if (a < 700) return true;
+  if (a === 750 && b === 1334) return true; // schermformaat iPhone 6, 7, 8 en SE
+  return Math.abs(b - a * 4 / 3) > 2 && Math.abs(b - a * 16 / 9) > 2;
+}
+
+/**
+ * Kiest uit de bestanden van één map [{id, name, width, height}] je moet nakijken.
+ * Gifs altijd. Foto's met een afwijkend formaat, behalve in een reeks van SERIES_MIN of meer. Video's nooit.
+ */
+function pickSuspects(files) {
+  var timed = [], series = {};
+  files.forEach(function (f) {
+    var time = mediaTimeFromName_(f.name);
+    if (time !== null) timed.push({ id: f.id, time: time });
+  });
+  timed.sort(function (a, b) { return a.time - b.time; });
+  for (var i = 0; i < timed.length;) {
+    var j = i + 1;
+    while (j < timed.length && timed[j].time - timed[j - 1].time <= SERIES_GAP_SECONDS) j++;
+    for (var k = i; k < j; k++) series[timed[k].id] = j - i;
+    i = j;
+  }
+  return files.filter(function (f) {
+    if (!mediaDateFromName(f.name)) return false; // zelf toegevoegd bestand: afblijven
+    if (/(?:^|-)GIF-\d{4}-/i.test(f.name)) return true;
+    if (/(?:^|-)VIDEO-\d{4}-|^VID-/i.test(f.name)) return false;
+    return (series[f.id] || 1) < SERIES_MIN && looksLikeScreenshot(f.width, f.height);
+  });
+}
+
+/** Alle bestanden direct in een map, met afmetingen. Gebruikt de geavanceerde Drive-service (staat in appsscript.json). */
+function listMedia_(folderId) {
+  if (typeof Drive === 'undefined') throw new Error('Drive-service ontbreekt: plak ook de nieuwe appsscript.json');
+  var out = [], token = null;
+  do {
+    var page = Drive.Files.list({
+      q: "'" + folderId + "' in parents and trashed = false and mimeType != 'application/vnd.google-apps.folder'",
+      fields: 'nextPageToken, files(id, name, imageMediaMetadata(width, height))',
+      pageSize: 1000,
+      pageToken: token
+    });
+    (page.files || []).forEach(function (f) {
+      var size = f.imageMediaMetadata || {};
+      out.push({ id: f.id, name: f.name, width: size.width || 0, height: size.height || 0 });
+    });
+    token = page.nextPageToken;
+  } while (token);
+  return out;
+}
+
+/** De editie-, carnaval- en nieuwjaarsmappen in de fotomap, op naam. */
+function albumFolders_() {
+  var rootId = getPhotosFolderId_();
+  if (!rootId) throw new Error('PHOTOS_FOLDER_ID is leeg: er is geen fotomap');
+  var out = [], it = DriveApp.getFolderById(rootId).getFolders();
+  while (it.hasNext()) {
+    var f = it.next();
+    if (!f.isTrashed() && (editionNumber_(f.getName()) || specialFolderName_(f.getName()))) out.push(f);
+  }
+  return out.sort(function (a, b) { return a.getName() < b.getName() ? -1 : 1; });
+}
+
+/** De submap "Te controleren" van een map, of null. */
+function checkFolder_(album) {
+  var it = album.getFolders();
+  while (it.hasNext()) {
+    var f = it.next();
+    if (f.getName() === CHECK_FOLDER_NAME && !f.isTrashed()) return f;
+  }
+  return null;
+}
+
+/**
+ * Loopt alle mappen langs met work(album, overTime) → {moved, done}. Plant zichzelf na SORT_TIME_BUDGET_SECONDS
+ * opnieuw in onder de naam handler, net als sortPhotos.
+ */
+function forEachAlbum_(handler, work) {
+  var start = Date.now();
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return 'overgeslagen (andere run bezig)';
+  try {
+    ScriptApp.getProjectTriggers().forEach(function (t) {
+      if (t.getHandlerFunction() === handler) ScriptApp.deleteTrigger(t);
+    });
+    var overTime = function () { return (Date.now() - start) / 1000 > SORT_TIME_BUDGET_SECONDS; };
+    var albums = albumFolders_(), lines = [], total = 0, done = true;
+    for (var i = 0; i < albums.length && done; i++) {
+      var r = work(albums[i], overTime);
+      if (r.moved) lines.push(albums[i].getName() + ': ' + r.moved);
+      total += r.moved;
+      done = r.done;
+    }
+    if (!done) ScriptApp.newTrigger(handler).timeBased().after(60 * 1000).create();
+    lines.push(done ? 'Klaar.' : 'Nog niet klaar: gaat over een minuut vanzelf verder.');
+    var summary = total + ' bestanden verplaatst. ' + lines.join(' | ');
+    console.log(summary);
+    return summary;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Zet vermoedelijke memes en screenshots per map in de submap "Te controleren". Verwijdert niets.
+ * Eenmalig handmatig starten. Na returnChecked niet opnieuw draaien: dan worden goedgekeurde foto's weer apart gezet.
+ */
+function markSuspects() {
+  return forEachAlbum_('markSuspects', function (album, overTime) {
+    var suspects = pickSuspects(listMedia_(album.getId())), moved = 0;
+    if (!suspects.length) return { moved: 0, done: true };
+    var dest = checkFolder_(album) || album.createFolder(CHECK_FOLDER_NAME);
+    for (; moved < suspects.length; moved++) {
+      if (overTime()) return { moved: moved, done: false };
+      DriveApp.getFileById(suspects[moved].id).moveTo(dest);
+    }
+    return { moved: moved, done: true };
+  });
+}
+
+/**
+ * Na het nakijken: zet alles wat nog in "Te controleren" staat terug in de map erboven.
+ * De lege submap gaat naar de prullenbak; bestanden worden nooit verwijderd.
+ */
+function returnChecked() {
+  return forEachAlbum_('returnChecked', function (album, overTime) {
+    var sub = checkFolder_(album), files = [], moved = 0;
+    if (!sub) return { moved: 0, done: true };
+    var it = sub.getFiles();
+    while (it.hasNext()) {
+      var f = it.next();
+      if (!f.isTrashed()) files.push(f);
+    }
+    for (; moved < files.length; moved++) {
+      if (overTime()) return { moved: moved, done: false };
+      files[moved].moveTo(album);
+    }
+    if (!hasContent_(sub)) sub.setTrashed(true);
+    return { moved: moved, done: true };
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Fotocontrole: voorbeelden klaarzetten en gevoelige foto's weghalen   */
+/* ------------------------------------------------------------------ */
+
+/** Map buiten de fotomap waar alleen de eigenaar bij kan. */
+var PRIVATE_FOLDER_ID = '1YQrNK6_ETOTTukoYVZW_XK4fyXhZUX9w';
+
+/** Submap van de privémap met de zips vol voorbeelden. Mag na de controle weg. */
+var PREVIEW_FOLDER_NAME = 'Voorbeelden (tijdelijk)';
+
+/** Een zip wordt weggeschreven zodra er zoveel bytes in zitten (de Drive-koppeling van Claude leest tot 10 MB). */
+var PREVIEW_ZIP_BYTES = 7000000;
+
+/** Zoveel voorbeelden tegelijk ophalen. */
+var PREVIEW_BATCH = 30;
+
+/** Zo lang kijkt movePrivate elke 10 minuten of er een nieuwe lijst in de privémap staat. */
+var MOVE_PRIVATE_HOURS = 48;
+
+/** Verwijdert de tijdtriggers van één functie. */
+function dropTriggers_(handler) {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === handler) ScriptApp.deleteTrigger(t);
+  });
+}
+
+/**
+ * Eén keer handmatig starten. Haalt eerst weg wat al op een lijst staat, zet daarna verkleinde voorbeelden van alle
+ * foto's en video's klaar in de privémap en kijkt 48 uur lang elke 10 minuten of er een nieuwe lijst is.
+ */
+function startPhotoCheck() {
+  var props = PropertiesService.getScriptProperties();
+  props.deleteProperty('PREVIEW_CURSOR');
+  props.setProperty('MOVE_PRIVATE_UNTIL', String(Date.now() + MOVE_PRIVATE_HOURS * 36e5));
+  dropTriggers_('movePrivate');
+  ScriptApp.newTrigger('movePrivate').timeBased().everyMinutes(10).create();
+  return movePrivate() + ' ' + makePreviews();
+}
+
+/** Staat dit bestand ergens onder de fotomap? */
+function isInPhotos_(file, rootId) {
+  var level = [file];
+  for (var depth = 0; depth < 4 && level.length; depth++) {
+    var next = [];
+    for (var i = 0; i < level.length; i++) {
+      var it = level[i].getParents();
+      while (it.hasNext()) {
+        var p = it.next();
+        if (p.getId() === rootId) return true;
+        next.push(p);
+      }
+    }
+    level = next;
+  }
+  return false;
+}
+
+/**
+ * Verplaatst de bestanden uit "verplaats-….txt" (één bestands-ID per regel) in de privémap naar die privémap.
+ * Alleen bestanden die nu in de fotomap staan; al het andere wordt overgeslagen. Verwijdert niets.
+ * Een verwerkte lijst heet daarna "klaar-…".
+ */
+function movePrivate() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return 'overgeslagen (andere run bezig)';
+  try {
+    var until = Number(PropertiesService.getScriptProperties().getProperty('MOVE_PRIVATE_UNTIL') || 0);
+    if (Date.now() > until) dropTriggers_('movePrivate');
+    var rootId = getPhotosFolderId_(), dest = DriveApp.getFolderById(PRIVATE_FOLDER_ID);
+    if (!rootId) throw new Error('PHOTOS_FOLDER_ID is leeg: er is geen fotomap');
+    var lists = [], it = dest.getFiles(), moved = 0, skipped = 0;
+    while (it.hasNext()) {
+      var f = it.next();
+      if (/^verplaats-.*\.txt$/.test(f.getName()) && !f.isTrashed()) lists.push(f);
+    }
+    lists.forEach(function (list) {
+      list.getBlob().getDataAsString().split(/\s+/).filter(String).forEach(function (id) {
+        try {
+          var file = DriveApp.getFileById(id);
+          if (!isInPhotos_(file, rootId)) { skipped++; return; }
+          file.moveTo(dest);
+          moved++;
+        } catch (err) {
+          skipped++;
+          console.warn('Niet verplaatst: ' + id + ' (' + shortError_(err) + ')');
+        }
+      });
+      list.setName(list.getName().replace(/^verplaats-/, 'klaar-'));
+    });
+    var summary = moved + ' gevoelige bestanden naar de privémap verplaatst, ' + skipped + ' overgeslagen.';
+    if (lists.length) console.log(summary);
+    return summary;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Alle foto's en video's in de mappen en in "Te controleren", op id, zodat hervatten ook na verplaatsen klopt. */
+function previewFiles_() {
+  var out = [];
+  albumFolders_().forEach(function (album) {
+    [album, checkFolder_(album)].forEach(function (folder) {
+      if (!folder) return;
+      var token = null;
+      do {
+        var page = Drive.Files.list({
+          q: "'" + folder.getId() + "' in parents and trashed = false and (mimeType contains 'image/' or mimeType contains 'video/')",
+          fields: 'nextPageToken, files(id, name, mimeType, thumbnailLink)',
+          pageSize: 1000,
+          pageToken: token
+        });
+        (page.files || []).forEach(function (f) {
+          out.push({ id: f.id, name: f.name, type: f.mimeType, link: f.thumbnailLink || '', folder: album.getName(), check: folder !== album });
+        });
+        token = page.nextPageToken;
+      } while (token);
+    });
+  });
+  return out.sort(function (a, b) { return a.id < b.id ? -1 : 1; });
+}
+
+/**
+ * Zet van elk bestand een verkleind voorbeeld (van een video één beeld) in zips in de privémap, met index.json erbij.
+ * Aan de foto's zelf verandert niets. Gaat na SORT_TIME_BUDGET_SECONDS vanzelf verder.
+ */
+function makePreviews() {
+  if (typeof Drive === 'undefined') throw new Error('Drive-service ontbreekt: plak ook de nieuwe appsscript.json');
+  var start = Date.now();
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) {
+    dropTriggers_('makePreviews');
+    ScriptApp.newTrigger('makePreviews').timeBased().after(60 * 1000).create();
+    return 'overgeslagen (andere run bezig), gaat over een minuut vanzelf verder';
+  }
+  try {
+    dropTriggers_('makePreviews');
+    var props = PropertiesService.getScriptProperties();
+    var cursor = props.getProperty('PREVIEW_CURSOR') || '';
+    var parent = DriveApp.getFolderById(PRIVATE_FOLDER_ID), found = parent.getFoldersByName(PREVIEW_FOLDER_NAME);
+    var dest = found.hasNext() ? found.next() : parent.createFolder(PREVIEW_FOLDER_NAME);
+    var all = previewFiles_(), todo = all.filter(function (f) { return f.id > cursor; });
+    var auth = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() };
+    var blobs = [], index = [], bytes = 0, count = 0, i = 0;
+
+    var flush = function () {
+      if (!index.length) return;
+      blobs.push(Utilities.newBlob(JSON.stringify(index), 'application/json', 'index.json'));
+      dest.createFile(Utilities.zip(blobs, 'voorbeelden-' + index[0].id + '.zip'));
+      props.setProperty('PREVIEW_CURSOR', index[index.length - 1].id);
+      count += index.length;
+      blobs = []; index = []; bytes = 0;
+    };
+    while (i < todo.length && (Date.now() - start) / 1000 < SORT_TIME_BUDGET_SECONDS) {
+      var batch = todo.slice(i, i + PREVIEW_BATCH);
+      var linked = batch.filter(function (f) { return f.link; });
+      var replies = linked.length ? UrlFetchApp.fetchAll(linked.map(function (f) {
+        return { url: f.link.replace(/=s\d+$/, '=s640'), headers: auth, muteHttpExceptions: true };
+      })) : [];
+      linked.forEach(function (f, k) {
+        if (replies[k].getResponseCode() !== 200) return;
+        var blob = replies[k].getBlob().setName(f.id + '.jpg');
+        bytes += blob.getBytes().length;
+        blobs.push(blob);
+        f.ok = true;
+      });
+      batch.forEach(function (f) {
+        index.push({ id: f.id, name: f.name, type: f.type, folder: f.folder, check: f.check, ok: !!f.ok });
+      });
+      i += batch.length;
+      if (bytes >= PREVIEW_ZIP_BYTES) flush();
+    }
+    flush();
+    var done = i >= todo.length;
+    if (!done) ScriptApp.newTrigger('makePreviews').timeBased().after(60 * 1000).create();
+    var summary = 'Voorbeelden klaargezet: ' + count + ', nog te doen: ' + (todo.length - i) + ' van ' + all.length + '. ' +
+      (done ? 'Klaar.' : 'Gaat over een minuut vanzelf verder.');
+    console.log(summary);
     return summary;
   } finally {
     lock.releaseLock();

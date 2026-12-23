@@ -93,7 +93,7 @@ Zo blijft de URL gelijk. (De tijdtrigger voor het overzicht gebruikt altijd de l
 - `CACHE_SECONDS` (standaard 15) bepaalt hoe lang een antwoord wordt hergebruikt. Dat spaart quotum.
 - **Rechten (scopes):** voor de doc alleen `https://www.googleapis.com/auth/documents` (plus `script.scriptapp` voor de trigger, zie hieronder). De variant `documents.readonly` zou mooier zijn, maar `DocumentApp.openById` accepteert volgens de documentatie van Google alleen de volledige `documents`-scope. Wil je het toch proberen: zet `documents.readonly` in `appsscript.json`. Geeft de URL dan een autorisatiefout, zet de scope terug.
 - **`docModified` is standaard `null`.** Wil je de wijzigingsdatum van de doc: zet `USE_DRIVE_MODIFIED = true`. Het recht `drive` staat al aan voor de foto's.
-- **Rechten (scopes) voor de foto's:** `https://www.googleapis.com/auth/drive` (schrijven is nodig voor **sortPhotos**, dat bestanden verplaatst). Na het plakken van de nieuwe `appsscript.json` moet je één keer opnieuw autoriseren (voer bijvoorbeeld **installTrigger** uit) en een nieuwe versie implementeren. Tot dan faalt de trigger met een autorisatiefout. Let op: dit recht geeft het script toegang tot jouw hele Drive; het verplaatst alleen foto's en video's uit de exportmap naar de editiemappen. De code geeft alleen mapnummers en maplinks door, nooit namen of inhoud van foto's.
+- **Rechten (scopes) voor de foto's:** `https://www.googleapis.com/auth/drive` (schrijven is nodig voor **sortPhotos**, dat bestanden verplaatst). Na het plakken van de nieuwe `appsscript.json` moet je één keer opnieuw autoriseren (voer bijvoorbeeld **installTrigger** uit) en een nieuwe versie implementeren. Tot dan faalt de trigger met een autorisatiefout. Let op: dit recht geeft het script toegang tot jouw hele Drive; het verplaatst alleen foto's en video's uit de exportmap naar de mappen in HHD foto's, en binnen die mappen van en naar **Te controleren**. De code geeft alleen mapnummers en maplinks door, nooit namen of inhoud van foto's.
 
 - **Rechten (scopes) voor het overzicht:** daarnaast `https://www.googleapis.com/auth/script.scriptapp`, nodig om de tijdtrigger aan te maken.
 - **Interval aanpassen:** zet `TRIGGER_MINUTES` bovenaan `Code.gs` op 1, 5, 10, 15 of 30 (andere waarden staat Google niet toe) en voer **installTrigger** opnieuw uit. Elk uur: vervang in `installTrigger` `.everyMinutes(TRIGGER_MINUTES)` door `.everyHours(1)` en voer het opnieuw uit. `installTrigger` verwijdert eerst de oude trigger, er komt er dus nooit meer dan één.
@@ -109,7 +109,8 @@ Zo blijft de URL gelijk. (De tijdtrigger voor het overzicht gebruikt altijd de l
 
 ## Foto's per editie
 
-- Hoofdmap **HHD foto's** in Drive, met een submap per editie: `Editie 07 · 3 okt 2026`. Alleen het nummer na "Editie" telt (los geschreven: `Editie 1a` telt niet).
+- Hoofdmap **HHD foto's** in Drive, met een submap per editie: `2021-11-06 · Editie 07`. Alleen het nummer na "Editie" telt (los geschreven: `Editie 1a` telt niet). Zonder datum vooraan werkt het ook.
+- **Datum vooraan zetten:** voer **renameFolders** uit. Dat hernoemt de mappen van edities, carnaval en Nieuwjaar, zodat ze op volgorde staan. Draai het opnieuw als een geplande editie een datum krijgt.
 - Het dashboard toont een camera-icoon bij een editie als die submap minstens één bestand of map bevat (niet in de prullenbak).
 - **Afgeschermd houden.** Deel de hoofdmap met de groep (Bewerker), algemene toegang **Beperkt**. Staat de hoofdmap of een submap op "Iedereen met de link", dan laat het script die link bewust weg (hoofdmap open = geen enkele link).
 - **Toegang loopt via de hoofdmap.** Elk camera-icoon opent de hoofdmap, nooit een submap. Een toegangsverzoek geldt daardoor altijd voor alle edities. De submap bepaalt alleen of het icoon er staat.
@@ -121,8 +122,31 @@ Zo blijft de URL gelijk. (De tijdtrigger voor het overzicht gebruikt altijd de l
 
 1. Pak de WhatsApp-export uit op je pc en upload de uitgepakte map naar de Drive-map **HHD Export** (Gmail-account).
 2. Kies in de editor **sortPhotos** en klik op **Uitvoeren**. Geef de gevraagde toestemming.
-3. Het script zoekt foto's, video's en gifs waarvan de datum in de bestandsnaam (`…-PHOTO-2024-03-30-…` of `IMG-20240330-WA….jpg`) binnen 1 dag van een editie valt, en verplaatst ze naar de map **Editie NN** in HHD foto's. Al het andere blijft in de export.
-4. Duurt het langer dan ruim 4 minuten, dan gaat het script na een minuut vanzelf verder. Bij **Uitvoeringen** (links) zie je per run hoeveel bestanden per editie zijn verplaatst; de laatste run eindigt met "Klaar."
+3. Het script leest de datum uit de bestandsnaam (`…-PHOTO-2024-03-30-…` of `IMG-20240330-WA….jpg`) en verplaatst foto's, video's en gifs zo:
+   - **Editie:** van de dag ervoor tot en met 2 maanden erna (`SORT_MONTHS_AFTER`), of tot de volgende editie begint.
+   - **Carnaval:** vrijdag tot en met Aswoensdag. **Nieuwjaar:** 31 december tot en met 2 januari, behalve als de jaarwisseling zelf een editie was. Deze gaan voor op de periode van een editie. De mappen worden vanzelf aangemaakt.
+   - Al het andere blijft in de export.
+4. Duurt het langer dan ruim 4 minuten, dan gaat het script na een minuut vanzelf verder. Bij **Uitvoeringen** (links) zie je per run hoeveel bestanden per map zijn verplaatst; de laatste run eindigt met "Klaar."
 5. Nog eens draaien kan geen kwaad: wat al verplaatst is, staat niet meer in de export.
 
 Loop de editiemappen zelf even door voordat je ze deelt: het script sorteert op datum, niet op inhoud.
+
+## Memes en screenshots voorselecteren (markSuspects)
+
+1. Plak `Code.gs` én `appsscript.json` (die zet de Drive-service aan, nodig om de afmetingen van foto's te lezen).
+2. Voer **markSuspects** één keer uit. In elke editie-, carnaval- en nieuwjaarsmap komt een submap **Te controleren** met de verdachte bestanden. Er wordt niets verwijderd.
+3. Loop die submappen na en verwijder zelf wat weg mag.
+4. Voer daarna **returnChecked** uit: wat er nog staat, gaat terug naar de map erboven en de lege submap verdwijnt. Draai **markSuspects** daarna niet opnieuw.
+
+Verdacht is: elke gif, en elke foto die niet het formaat van een telefooncamera heeft (4:3 of 16:9), klein is (korte kant onder 700 pixels) of precies een iPhone-scherm is (750 × 1334). Foto's in een reeks van 5 of meer binnen 2 minuten van elkaar blijven staan, net als video's. Het script kijkt niet naar de inhoud: een meme op cameraformaat mist het, en een bijgesneden echte foto zet het soms ten onrechte apart.
+
+De submap erft de rechten van de map erboven. Kijk dus na voordat je de hoofdmap deelt.
+
+## Alle foto's laten controleren (startPhotoCheck)
+
+Voer **startPhotoCheck** één keer uit en geef de nieuwe toestemming (verbinding met een externe service: alleen om de verkleinde voorbeelden bij Google zelf op te halen). Het script:
+
+- verplaatst bestanden die op een lijst `verplaats-….txt` in de privémap staan naar die privémap, buiten de gedeelde fotomap. Het kijkt 48 uur lang elke 10 minuten of er een nieuwe lijst is (**movePrivate**). Alleen bestanden uit de fotomap worden verplaatst, er wordt niets verwijderd;
+- zet verkleinde voorbeelden van alle foto's en video's in zips in de privémap, in **Voorbeelden (tijdelijk)** (**makePreviews**). Die map mag na de controle weg.
+
+`PRIVATE_FOLDER_ID` is de privémap. Deel die nooit.

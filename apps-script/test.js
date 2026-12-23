@@ -545,7 +545,7 @@ test('foto-links: alleen mappen "Editie N" met inhoud, nummer telt, gecachet, fo
   photoFolders = [
     { name: 'Editie 01 · 10 nov 2018', id: 'A1', files: 3 },
     { name: 'editie 2', id: 'B2', files: 0 },
-    { name: 'Editie 12 extra', id: 'C3', files: 1 },
+    { name: '2023-10-21 · Editie 12', id: 'C3', files: 1 },
     { name: 'Losse foto\'s', id: 'D4', files: 5 },
     { name: 'Editie 123', id: 'E5', files: 1 }
   ];
@@ -619,6 +619,8 @@ test('appsscript.json: scopes', () => {
   assert.ok(m.oauthScopes.includes('https://www.googleapis.com/auth/documents'));
   assert.ok(m.oauthScopes.includes('https://www.googleapis.com/auth/script.scriptapp'));
   assert.ok(m.oauthScopes.includes('https://www.googleapis.com/auth/drive'), 'nodig voor de fotomappen en sortPhotos');
+  assert.ok(m.oauthScopes.includes('https://www.googleapis.com/auth/script.external_request'), 'nodig voor makePreviews');
+  assert.deepStrictEqual(m.dependencies.enabledAdvancedServices, [{ userSymbol: 'Drive', serviceId: 'drive', version: 'v3' }]);
 });
 
 // ---- Leden ------------------------------------------------------------------
@@ -665,15 +667,36 @@ test('mediaDateFromName: iPhone en Android, alleen foto/video/gif', () => {
   assert.strictEqual(G.mediaDateFromName('_chat.txt'), null);
   assert.strictEqual(G.mediaDateFromName('00013251-PHOTO-2024-02-30-19-14-19.jpg'), null);
 });
-test('sortTargets: venster ±1 dag, dichtstbijzijnde editie wint', () => {
-  const t = plain(G.sortTargets([{ n: 13, date: '2023-12-31' }, { n: 14, date: '2024-01-02' }], 1));
-  assert.strictEqual(t['2023-12-30'], 13);
-  assert.strictEqual(t['2023-12-31'], 13);
-  assert.strictEqual(t['2024-01-01'], 13); // gelijke afstand: eerdere editie
-  assert.strictEqual(t['2024-01-02'], 14);
-  assert.strictEqual(t['2024-01-03'], 14);
-  assert.strictEqual(Object.keys(t).length, 5);
-  assert.deepStrictEqual(plain(G.sortTargets([{ n: 1, date: '2018-11-10' }], 0)), { '2018-11-10': 1 });
+test('sortTarget: dag ervoor t/m 2 maanden erna, volgende editie kapt af', () => {
+  const ev = [{ n: 13, date: '2023-12-31' }, { n: 14, date: '2024-03-30' }, { n: 15, date: '2024-04-20' }];
+  const at = (iso) => plain(G.sortTarget(iso, ev));
+  assert.strictEqual(at('2023-12-29'), null);
+  assert.deepStrictEqual(at('2023-12-30'), { n: 13 });
+  assert.deepStrictEqual(at('2024-02-29'), { n: 13 }); // 31 dec + 2 maanden = laatste dag van februari
+  assert.strictEqual(at('2024-03-01'), null);
+  assert.deepStrictEqual(at('2024-04-03'), { n: 14 });
+  assert.deepStrictEqual(at('2024-04-18'), { n: 14 });
+  assert.deepStrictEqual(at('2024-04-19'), { n: 15 }); // dag voor de volgende editie
+  assert.deepStrictEqual(at('2024-06-20'), { n: 15 });
+  assert.strictEqual(at('2024-06-21'), null);
+});
+test('sortTarget: carnaval en Nieuwjaar in een eigen map, behalve als dat de editie zelf is', () => {
+  const ev = [{ n: 7, date: '2021-11-06' }, { n: 13, date: '2023-12-31' }, { n: 16, date: '2025-01-11' }];
+  const at = (iso) => plain(G.sortTarget(iso, ev));
+  assert.deepStrictEqual(at('2021-12-30'), { n: 7 });
+  assert.deepStrictEqual(at('2021-12-31'), { name: 'Nieuwjaar 2022' });
+  assert.deepStrictEqual(at('2022-01-02'), { name: 'Nieuwjaar 2022' });
+  assert.deepStrictEqual(at('2022-01-03'), { n: 7 });
+  assert.deepStrictEqual(at('2024-01-02'), { n: 13 });
+  // Carnavalszondag: 23-2-2020, 27-2-2022, 11-2-2024, 2-3-2025, 15-2-2026.
+  for (const sunday of ['2020-02-23', '2022-02-27', '2024-02-11', '2025-03-02', '2026-02-15']) {
+    assert.strictEqual(G.carnivalSunday_(Number(sunday.slice(0, 4))), G.isoToDayNumber_(sunday));
+  }
+  assert.deepStrictEqual(at('2025-02-27'), { n: 16 });
+  assert.deepStrictEqual(at('2025-02-28'), { name: 'Carnaval 2025' });
+  assert.deepStrictEqual(at('2025-03-05'), { name: 'Carnaval 2025' });
+  assert.deepStrictEqual(at('2025-03-06'), { n: 16 });
+  assert.deepStrictEqual(plain(G.sortTarget('2025-03-02', [{ n: 1, date: '2025-03-01' }])), { n: 1 });
 });
 
 // ---- sortPhotos: met nagebootste Drive ---------------------------------------
@@ -683,16 +706,12 @@ function sortFixture(eventRows) {
   const mkFolder = (id, name, files, subs) => {
     const f = {
       id, files: [], subs: subs || [],
-      getId: () => id, getName: () => name, isTrashed: () => false, getDateCreated: () => new Date(0),
+      getId: () => id, getName: () => name, setName: (v) => { name = v; f.renames = (f.renames || 0) + 1; }, isTrashed: () => false, getDateCreated: () => new Date(0),
       getSharingAccess: () => 'PRIVATE',
       getFolders: () => iter(f.subs),
       getFiles: () => iter(f.files.slice()),
-      // Zoals Drive: ruime treffers (elk bestand met een van de gevraagde woorden), als momentopname.
-      searchFiles: (q) => {
-        queries.push(q);
-        const terms = Array.from(q.matchAll(/title contains '([^']+)'/g), (m) => m[1].slice(0, 4));
-        return iter(f.files.filter((x) => terms.some((t) => x.name.includes(t))));
-      }
+      searchFiles: (q) => { queries.push(q); return iter(f.files.slice()); },
+      createFolder: (name2) => { const c = mkFolder('NEW ' + name2, name2); f.subs.push(c); return c; }
     };
     (files || []).forEach((name2, k) => f.files.push({
       name: name2, getName: () => name2, getId: () => id + '/' + k, isTrashed: () => false,
@@ -709,15 +728,15 @@ function sortFixture(eventRows) {
   return fx;
 }
 const names = (f) => f.files.map((x) => x.name).sort();
-test('sortPhotos: verplaatst alleen foto/video met exacte datum, iPhone en Android, uit map en submap', () => {
+test('sortPhotos: verplaatst alleen foto/video op datum, iPhone en Android, uit map en submap', () => {
   const fx = sortFixture(EVENTS);
   const ev = G.extractFromGrids([EVENTS, PLANNED]).events;
   const e1 = ev[0], iso = e1.date, compact = iso.replace(/-/g, '');
-  const other = iso.slice(0, 4) + '-07-15'; // zelfde jaar, andere dag: ruime treffer van de zoekopdracht
-  assert.ok(!ev.some((e) => Math.abs(G.isoToDayNumber_(e.date) - G.isoToDayNumber_(other)) <= 1), 'testdatum buiten elk venster');
+  const other = iso.slice(0, 4) + '-07-15'; // zelfde jaar, buiten elke periode
+  assert.strictEqual(G.sortTarget(other, ev), null, 'testdatum buiten elke periode');
   const sub = fx.reg(fx.mkFolder('SUB', 'WhatsApp Chat', [
     '00000001-PHOTO-' + iso + '-19-14-19.jpg', 'IMG-' + compact + '-WA0012.jpg', '00000002-STICKER-' + iso + '-10-00-00.webp',
-    '00000003-PHOTO-' + other + '-10-00-00.jpg', '_chat.txt'
+    '00000003-PHOTO-' + other + '-10-00-00.jpg', '00000005-PHOTO-2025-03-03-10-00-00.jpg', '00000006-PHOTO-2025-03-04-10-00-00.jpg', '_chat.txt'
   ]));
   const exp = fx.reg(fx.mkFolder('EXP', 'HHD Export', ['00000004-VIDEO-' + iso + '-23-00-00.mp4'], [sub]));
   const dest = fx.reg(fx.mkFolder('ED', 'Editie ' + (e1.n < 10 ? '0' : '') + e1.n + ' \u00b7 test', []));
@@ -728,10 +747,13 @@ test('sortPhotos: verplaatst alleen foto/video met exacte datum, iPhone en Andro
   try {
     lockState.free = true;
     const out = G.sortPhotos();
-    assert.ok(/^3 bestanden verplaatst\. /.test(out) && /Klaar\.$/.test(out), out);
+    assert.ok(/^5 bestanden verplaatst\. Carnaval 2025: 2 \| Editie /.test(out) && /Klaar\.$/.test(out), out);
     assert.deepStrictEqual(names(dest), ['00000001-PHOTO-' + iso + '-19-14-19.jpg', '00000004-VIDEO-' + iso + '-23-00-00.mp4', 'IMG-' + compact + '-WA0012.jpg']);
     assert.deepStrictEqual(names(sub), ['00000002-STICKER-' + iso + '-10-00-00.webp', '00000003-PHOTO-' + other + '-10-00-00.jpg', '_chat.txt']);
-    assert.ok(fx.queries.every((q) => /^\(title contains '\d{4}-\d\d-\d\d' or title contains '\d{8}'\) and trashed = false$/.test(q)), fx.queries[0]);
+    const carnival = fx.byId.PHOTOS.subs.filter((f) => f.getName() === '2025-03-02 · Carnaval 2025');
+    assert.strictEqual(carnival.length, 1, 'map maar één keer aangemaakt');
+    assert.strictEqual(carnival[0].files.length, 2);
+    assert.ok(fx.queries.every((q) => q === 'trashed = false'));
     assert.strictEqual(triggers.filter((t) => t.getHandlerFunction() === 'sortPhotos').length, 0);
     assert.ok(/^0 bestanden verplaatst\. Klaar\.$/.test(G.sortPhotos()), 'tweede keer niets meer');
     // Fotomap binnen de exportmap: wat al in een editiemap staat, wordt niet meegeteld of opnieuw verplaatst.
@@ -749,6 +771,171 @@ test('sortPhotos: verplaatst alleen foto/video met exacte datum, iPhone en Andro
     for (const [k, v] of [['PHOTOS_FOLDER_ID', saved.p], ['EXPORT_FOLDER_ID', saved.e]]) { if (v === undefined) delete propStore[k]; else propStore[k] = v; }
     currentDoc = null;
     for (const k of Object.keys(cacheStore)) delete cacheStore[k];
+  }
+});
+
+test('mapnamen: datum vooraan, oude datum weg, eigen tekst blijft, nummer blijft herkenbaar', () => {
+  assert.strictEqual(G.editionFolderName_('Editie 06 · 14 mrt 2020', '2020-03-14'), '2020-03-14 · Editie 06');
+  assert.strictEqual(G.editionFolderName_('2020-03-14 · Editie 06', '2020-03-14'), '2020-03-14 · Editie 06');
+  assert.strictEqual(G.editionFolderName_('Editie 6 · Bowlen', '2020-03-14'), '2020-03-14 · Editie 06 · Bowlen');
+  assert.strictEqual(G.editionFolderName_('Editie 24', undefined), 'Editie 24');
+  assert.strictEqual(G.editionNumber_('2020-03-14 · Editie 06'), 6);
+  assert.strictEqual(G.editionNumber_('Editie 06 · 14 mrt 2020'), 6);
+  assert.strictEqual(G.editionNumber_('2025-03-02 · Carnaval 2025'), 0);
+  assert.strictEqual(G.editionNumber_('Editie 1a'), 0);
+  assert.strictEqual(G.specialFolderName_('Carnaval 2026'), '2026-02-15 · Carnaval 2026');
+  assert.strictEqual(G.specialFolderName_('2025-01-01 · Nieuwjaar 2025'), '2025-01-01 · Nieuwjaar 2025');
+  assert.strictEqual(G.specialFolderName_('Vakantie 2025'), null);
+  assert.deepStrictEqual(plain(G.editionDates_({
+    events: [{ n: 21, date: '2026-10-03' }],
+    planned: [{ n: 22, when: 'Jaarwisseling 2026/2027' }, { n: 23, when: '22 mei 2027' }, { n: 24, when: '' }]
+  })), { 21: '2026-10-03', 22: '2026-12-31', 23: '2027-05-22' });
+});
+test('renameFolders: hernoemt een keer, laat andere mappen met rust', () => {
+  const fx = sortFixture(EVENTS);
+  const e1 = G.extractFromGrids([EVENTS, PLANNED]).events[0];
+  const subs = ['Editie 0' + e1.n + ' · 1 jan 2001', 'Carnaval 2025', 'Nieuwjaar 2020', 'Overig'].map((n, i) => fx.mkFolder('F' + i, n));
+  fx.reg(fx.mkFolder('PHOTOS', "HHD foto's", [], subs));
+  const saved = { get: G.DriveApp.getFolderById, p: propStore.PHOTOS_FOLDER_ID };
+  G.DriveApp.getFolderById = fx.getFolderById;
+  propStore.PHOTOS_FOLDER_ID = 'PHOTOS';
+  try {
+    assert.strictEqual(G.renameFolders(), '3 van de 3 mappen hernoemd.');
+    assert.deepStrictEqual(subs.map((f) => f.getName()), [e1.date + ' · Editie 0' + e1.n, '2025-03-02 · Carnaval 2025', '2020-01-01 · Nieuwjaar 2020', 'Overig']);
+    assert.strictEqual(G.renameFolders(), '0 van de 3 mappen hernoemd.');
+    assert.strictEqual(G.namedFolder_('PHOTOS', 'Carnaval 2025'), subs[1], 'bestaande map met datum wordt hergebruikt');
+  } finally {
+    G.DriveApp.getFolderById = saved.get;
+    if (saved.p === undefined) delete propStore.PHOTOS_FOLDER_ID; else propStore.PHOTOS_FOLDER_ID = saved.p;
+    currentDoc = null;
+    for (const k of Object.keys(cacheStore)) delete cacheStore[k];
+  }
+});
+
+test('looksLikeScreenshot: cameraformaten blijven, schermen, uitsneden en kleine plaatjes niet', () => {
+  for (const [w, h] of [[1536, 2048], [2048, 1536], [899, 1599], [1152, 2048], [768, 1024], [0, 0]]) assert.strictEqual(G.looksLikeScreenshot(w, h), false, w + 'x' + h);
+  for (const [w, h] of [[720, 1600], [946, 2048], [1582, 1582], [512, 389], [750, 1334], [1071, 1908], [1365, 2048]]) assert.strictEqual(G.looksLikeScreenshot(w, h), true, w + 'x' + h);
+});
+test('pickSuspects: gifs altijd, reeksen en video nooit, eigen bestanden met rust', () => {
+  const f = (name, width, height) => ({ id: name, name, width, height });
+  const series = (day, n) => Array.from({ length: n }, (_, i) => f('0000010' + i + '-PHOTO-' + day + '-12-0' + i + '-00.jpg', 720, 1600));
+  const picked = (files) => plain(G.pickSuspects(files)).map((x) => x.id);
+  assert.deepStrictEqual(picked(series('2024-03-30', 5)), []);
+  assert.strictEqual(picked(series('2024-03-30', 4)).length, 4);
+  assert.deepStrictEqual(picked([
+    f('00000001-GIF-2024-03-30-10-00-00.mp4', 0, 0), f('00000002-VIDEO-2024-03-30-11-00-00.mp4', 0, 0), f('groepsfoto.jpg', 720, 1600),
+    f('00000003-PHOTO-2024-03-30-13-00-00.jpg', 1536, 2048), f('00000004-PHOTO-2024-03-30-14-00-00.jpg', 720, 1600), f('IMG-20240330-WA0001.jpg', 500, 500)
+  ]), ['00000001-GIF-2024-03-30-10-00-00.mp4', '00000004-PHOTO-2024-03-30-14-00-00.jpg', 'IMG-20240330-WA0001.jpg']);
+});
+test('markSuspects en returnChecked: apart zetten, hervatten en terugzetten', () => {
+  const fx = sortFixture(EVENTS);
+  const shot = '00000001-PHOTO-2025-03-02-10-00-00.jpg', gif = '00000002-GIF-2025-03-02-11-00-00.mp4', real = '00000003-PHOTO-2025-03-02-12-00-00.jpg';
+  const album = fx.reg(fx.mkFolder('A', '2025-03-02 · Carnaval 2025', [shot, gif, real]));
+  const other = fx.reg(fx.mkFolder('B', 'Overig', ['00000009-GIF-2025-03-02-11-00-00.mp4']));
+  fx.reg(fx.mkFolder('PHOTOS', "HHD foto's", [], [album, other]));
+  const all = album.files.concat(other.files);
+  const saved = { get: G.DriveApp.getFolderById, p: propStore.PHOTOS_FOLDER_ID, budget: G.SORT_TIME_BUDGET_SECONDS };
+  G.DriveApp.getFolderById = fx.getFolderById;
+  G.DriveApp.getFileById = (id) => all.find((x) => x.getId() === id);
+  propStore.PHOTOS_FOLDER_ID = 'PHOTOS';
+  const pending = (h) => triggers.filter((t) => t.getHandlerFunction() === h).length;
+  try {
+    lockState.free = true;
+    assert.throws(() => G.markSuspects(), /appsscript\.json/);
+    // Twee pagina's, zodat ook het bladeren getest is.
+    G.Drive = { Files: { list: (o) => {
+      const id = /^'(\w+)' in parents/.exec(o.q)[1], i = Number(o.pageToken || 0), x = fx.byId[id].files[i];
+      return { files: x ? [{ id: x.getId(), name: x.name, imageMediaMetadata: x.name === shot ? { width: 720, height: 1600 } : x.name === real ? { width: 1536, height: 2048 } : undefined }] : [], nextPageToken: i + 1 < fx.byId[id].files.length ? String(i + 1) : undefined };
+    } } };
+    G.SORT_TIME_BUDGET_SECONDS = -1;
+    assert.ok(/^0 bestanden.*Nog niet klaar/.test(G.markSuspects()));
+    assert.strictEqual(pending('markSuspects'), 1);
+    G.SORT_TIME_BUDGET_SECONDS = saved.budget;
+    assert.strictEqual(G.markSuspects(), '2 bestanden verplaatst. 2025-03-02 · Carnaval 2025: 2 | Klaar.');
+    assert.strictEqual(pending('markSuspects'), 0);
+    assert.deepStrictEqual(names(album), [real]);
+    assert.strictEqual(album.subs.length, 1, 'submap maar één keer aangemaakt');
+    const sub = album.subs[0];
+    assert.strictEqual(sub.getName(), 'Te controleren');
+    assert.deepStrictEqual(names(sub), [shot, gif]);
+    assert.strictEqual(other.files.length, 1, 'andere mappen blijven met rust');
+    let trashed = 0;
+    sub.setTrashed = () => { trashed++; };
+    assert.strictEqual(G.returnChecked(), '2 bestanden verplaatst. 2025-03-02 · Carnaval 2025: 2 | Klaar.');
+    assert.deepStrictEqual(names(album), [shot, gif, real]);
+    assert.strictEqual(trashed, 1);
+  } finally {
+    G.DriveApp.getFolderById = saved.get;
+    delete G.DriveApp.getFileById; delete G.Drive;
+    G.SORT_TIME_BUDGET_SECONDS = saved.budget;
+    if (saved.p === undefined) delete propStore.PHOTOS_FOLDER_ID; else propStore.PHOTOS_FOLDER_ID = saved.p;
+    currentDoc = null;
+  }
+});
+
+test('startPhotoCheck: lijst verplaatsen (alleen uit de fotomap) en voorbeelden in zips, met hervatten', () => {
+  const iter = (arr) => { let i = 0; return { hasNext: () => i < arr.length, next: () => arr[i++] }; };
+  const fx = sortFixture(EVENTS);
+  const album = fx.reg(fx.mkFolder('A', '2025-03-02 · Carnaval 2025', ['a.jpg', 'b.jpg', 'c.mp4', 'd.jpg']));
+  const checkSub = fx.reg(fx.mkFolder('AC', 'Te controleren', ['e.jpg']));
+  album.subs.push(checkSub);
+  const root = fx.reg(fx.mkFolder('PHOTOS', "HHD foto's", [], [album]));
+  const outside = fx.reg(fx.mkFolder('DOCS', 'Belasting', ['geheim.pdf']));
+  const priv = fx.reg(fx.mkFolder(G.PRIVATE_FOLDER_ID, 'privé', ['verplaats-1.txt', 'notitie.txt']));
+  checkSub.getParents = () => iter([album]); album.getParents = () => iter([root]); root.getParents = () => iter([]);
+  outside.getParents = () => iter([]);
+  const every = [album, checkSub, outside, priv].flatMap((f) => f.files);
+  every.forEach((x) => { x.getParents = () => iter([x.parent]); });
+  const list = priv.files[0];
+  let listName = list.name;
+  list.getName = () => listName; list.setName = (v) => { listName = v; };
+  list.getBlob = () => ({ getDataAsString: () => 'A/1\nAC/0\nDOCS/0\nbestaatniet\n' });
+  priv.getFoldersByName = (n) => iter(priv.subs.filter((f) => f.getName() === n));
+  const zips = [], create = priv.createFolder;
+  priv.createFolder = (n) => { const f = create(n); f.createFile = (z) => zips.push(z); return f; };
+  const saved = { get: G.DriveApp.getFolderById, file: G.DriveApp.getFileById, p: propStore.PHOTOS_FOLDER_ID, size: G.PREVIEW_ZIP_BYTES, batch: G.PREVIEW_BATCH, budget: G.SORT_TIME_BUDGET_SECONDS };
+  G.DriveApp.getFolderById = fx.getFolderById;
+  G.DriveApp.getFileById = (id) => { const f = every.find((x) => x.getId() === id); if (!f) throw new Error('niet gevonden'); return f; };
+  propStore.PHOTOS_FOLDER_ID = 'PHOTOS';
+  const urls = [];
+  G.ScriptApp.getOAuthToken = () => 'T';
+  G.Utilities.newBlob = (data, type, name) => ({ data, name });
+  G.Utilities.zip = (blobs, name) => ({ name, blobs });
+  G.UrlFetchApp = { fetchAll: (rs) => rs.map((r) => {
+    assert.strictEqual(r.headers.Authorization, 'Bearer T'); urls.push(r.url);
+    return { getResponseCode: () => (/d\.jpg/.test(r.url) ? 404 : 200), getBlob: () => ({ setName(n) { this.name = n; return this; }, getBytes: () => [1, 2, 3] }) };
+  }) };
+  G.Drive = { Files: { list: (o) => ({ files: fx.byId[/^'([^']+)'/.exec(o.q)[1]].files.map((x) => ({ id: x.getId(), name: x.name, mimeType: 'image/jpeg', thumbnailLink: 'https://lh3/' + x.name + '=s220' })) }) } };
+  const pending = (h) => triggers.filter((t) => t.getHandlerFunction() === h).length;
+  try {
+    lockState.free = true;
+    G.PREVIEW_BATCH = 1; G.PREVIEW_ZIP_BYTES = 6;
+    const out = G.startPhotoCheck();
+    assert.ok(/^2 gevoelige bestanden naar de privémap verplaatst, 2 overgeslagen\. Voorbeelden klaargezet: 3, nog te doen: 0 van 3\. Klaar\.$/.test(out), out);
+    assert.deepStrictEqual(names(priv), ['b.jpg', 'e.jpg', 'notitie.txt', 'verplaats-1.txt']);
+    assert.strictEqual(listName, 'klaar-1.txt');
+    assert.deepStrictEqual(names(outside), ['geheim.pdf'], 'buiten de fotomap blijft alles staan');
+    assert.ok(urls.every((u) => /=s640$/.test(u)));
+    assert.strictEqual(zips.length, 2);
+    assert.deepStrictEqual(zips.flatMap((z) => JSON.parse(z.blobs[z.blobs.length - 1].data)).map((x) => [x.id, x.ok]), [['A/0', true], ['A/2', true], ['A/3', false]]);
+    assert.strictEqual(pending('movePrivate'), 1);
+    assert.strictEqual(pending('makePreviews'), 0);
+    // Geen tijd: niets kwijt, plant zichzelf in, en gaat daarna verder vanaf de cursor.
+    propStore.PREVIEW_CURSOR = 'A/0'; zips.length = 0; G.SORT_TIME_BUDGET_SECONDS = -1;
+    assert.ok(/nog te doen: 2 van 3/.test(G.makePreviews()));
+    assert.strictEqual(pending('makePreviews'), 1);
+    G.SORT_TIME_BUDGET_SECONDS = saved.budget;
+    assert.ok(/klaargezet: 2, nog te doen: 0/.test(G.makePreviews()));
+    assert.strictEqual(pending('makePreviews'), 0);
+    propStore.MOVE_PRIVATE_UNTIL = '1';
+    G.movePrivate();
+    assert.strictEqual(pending('movePrivate'), 0, 'stopt na 48 uur');
+  } finally {
+    G.DriveApp.getFolderById = saved.get; G.DriveApp.getFileById = saved.file;
+    G.PREVIEW_ZIP_BYTES = saved.size; G.PREVIEW_BATCH = saved.batch; G.SORT_TIME_BUDGET_SECONDS = saved.budget;
+    delete G.Drive; delete G.UrlFetchApp; delete propStore.PREVIEW_CURSOR; delete propStore.MOVE_PRIVATE_UNTIL;
+    if (saved.p === undefined) delete propStore.PHOTOS_FOLDER_ID; else propStore.PHOTOS_FOLDER_ID = saved.p;
+    currentDoc = null;
   }
 });
 
