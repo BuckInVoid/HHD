@@ -619,6 +619,7 @@ test('appsscript.json: scopes', () => {
   assert.ok(m.oauthScopes.includes('https://www.googleapis.com/auth/documents'));
   assert.ok(m.oauthScopes.includes('https://www.googleapis.com/auth/script.scriptapp'));
   assert.ok(m.oauthScopes.includes('https://www.googleapis.com/auth/drive'), 'nodig voor de fotomappen en sortPhotos');
+  assert.ok(m.oauthScopes.includes('https://www.googleapis.com/auth/script.external_request'), 'nodig voor makePreviews');
   assert.deepStrictEqual(m.dependencies.enabledAdvancedServices, [{ userSymbol: 'Drive', serviceId: 'drive', version: 'v3' }]);
 });
 
@@ -867,6 +868,72 @@ test('markSuspects en returnChecked: apart zetten, hervatten en terugzetten', ()
     G.DriveApp.getFolderById = saved.get;
     delete G.DriveApp.getFileById; delete G.Drive;
     G.SORT_TIME_BUDGET_SECONDS = saved.budget;
+    if (saved.p === undefined) delete propStore.PHOTOS_FOLDER_ID; else propStore.PHOTOS_FOLDER_ID = saved.p;
+    currentDoc = null;
+  }
+});
+
+test('startPhotoCheck: lijst verplaatsen (alleen uit de fotomap) en voorbeelden in zips, met hervatten', () => {
+  const iter = (arr) => { let i = 0; return { hasNext: () => i < arr.length, next: () => arr[i++] }; };
+  const fx = sortFixture(EVENTS);
+  const album = fx.reg(fx.mkFolder('A', '2025-03-02 · Carnaval 2025', ['a.jpg', 'b.jpg', 'c.mp4', 'd.jpg']));
+  const checkSub = fx.reg(fx.mkFolder('AC', 'Te controleren', ['e.jpg']));
+  album.subs.push(checkSub);
+  const root = fx.reg(fx.mkFolder('PHOTOS', "HHD foto's", [], [album]));
+  const outside = fx.reg(fx.mkFolder('DOCS', 'Belasting', ['geheim.pdf']));
+  const priv = fx.reg(fx.mkFolder(G.PRIVATE_FOLDER_ID, 'privé', ['verplaats-1.txt', 'notitie.txt']));
+  checkSub.getParents = () => iter([album]); album.getParents = () => iter([root]); root.getParents = () => iter([]);
+  outside.getParents = () => iter([]);
+  const every = [album, checkSub, outside, priv].flatMap((f) => f.files);
+  every.forEach((x) => { x.getParents = () => iter([x.parent]); });
+  const list = priv.files[0];
+  let listName = list.name;
+  list.getName = () => listName; list.setName = (v) => { listName = v; };
+  list.getBlob = () => ({ getDataAsString: () => 'A/1\nAC/0\nDOCS/0\nbestaatniet\n' });
+  priv.getFoldersByName = (n) => iter(priv.subs.filter((f) => f.getName() === n));
+  const zips = [], create = priv.createFolder;
+  priv.createFolder = (n) => { const f = create(n); f.createFile = (z) => zips.push(z); return f; };
+  const saved = { get: G.DriveApp.getFolderById, file: G.DriveApp.getFileById, p: propStore.PHOTOS_FOLDER_ID, size: G.PREVIEW_ZIP_BYTES, batch: G.PREVIEW_BATCH, budget: G.SORT_TIME_BUDGET_SECONDS };
+  G.DriveApp.getFolderById = fx.getFolderById;
+  G.DriveApp.getFileById = (id) => { const f = every.find((x) => x.getId() === id); if (!f) throw new Error('niet gevonden'); return f; };
+  propStore.PHOTOS_FOLDER_ID = 'PHOTOS';
+  const urls = [];
+  G.ScriptApp.getOAuthToken = () => 'T';
+  G.Utilities.newBlob = (data, type, name) => ({ data, name });
+  G.Utilities.zip = (blobs, name) => ({ name, blobs });
+  G.UrlFetchApp = { fetchAll: (rs) => rs.map((r) => {
+    assert.strictEqual(r.headers.Authorization, 'Bearer T'); urls.push(r.url);
+    return { getResponseCode: () => (/d\.jpg/.test(r.url) ? 404 : 200), getBlob: () => ({ setName(n) { this.name = n; return this; }, getBytes: () => [1, 2, 3] }) };
+  }) };
+  G.Drive = { Files: { list: (o) => ({ files: fx.byId[/^'([^']+)'/.exec(o.q)[1]].files.map((x) => ({ id: x.getId(), name: x.name, mimeType: 'image/jpeg', thumbnailLink: 'https://lh3/' + x.name + '=s220' })) }) } };
+  const pending = (h) => triggers.filter((t) => t.getHandlerFunction() === h).length;
+  try {
+    lockState.free = true;
+    G.PREVIEW_BATCH = 1; G.PREVIEW_ZIP_BYTES = 6;
+    const out = G.startPhotoCheck();
+    assert.ok(/^2 gevoelige bestanden naar de privémap verplaatst, 2 overgeslagen\. Voorbeelden klaargezet: 3, nog te doen: 0 van 3\. Klaar\.$/.test(out), out);
+    assert.deepStrictEqual(names(priv), ['b.jpg', 'e.jpg', 'notitie.txt', 'verplaats-1.txt']);
+    assert.strictEqual(listName, 'klaar-1.txt');
+    assert.deepStrictEqual(names(outside), ['geheim.pdf'], 'buiten de fotomap blijft alles staan');
+    assert.ok(urls.every((u) => /=s640$/.test(u)));
+    assert.strictEqual(zips.length, 2);
+    assert.deepStrictEqual(zips.flatMap((z) => JSON.parse(z.blobs[z.blobs.length - 1].data)).map((x) => [x.id, x.ok]), [['A/0', true], ['A/2', true], ['A/3', false]]);
+    assert.strictEqual(pending('movePrivate'), 1);
+    assert.strictEqual(pending('makePreviews'), 0);
+    // Geen tijd: niets kwijt, plant zichzelf in, en gaat daarna verder vanaf de cursor.
+    propStore.PREVIEW_CURSOR = 'A/0'; zips.length = 0; G.SORT_TIME_BUDGET_SECONDS = -1;
+    assert.ok(/nog te doen: 2 van 3/.test(G.makePreviews()));
+    assert.strictEqual(pending('makePreviews'), 1);
+    G.SORT_TIME_BUDGET_SECONDS = saved.budget;
+    assert.ok(/klaargezet: 2, nog te doen: 0/.test(G.makePreviews()));
+    assert.strictEqual(pending('makePreviews'), 0);
+    propStore.MOVE_PRIVATE_UNTIL = '1';
+    G.movePrivate();
+    assert.strictEqual(pending('movePrivate'), 0, 'stopt na 48 uur');
+  } finally {
+    G.DriveApp.getFolderById = saved.get; G.DriveApp.getFileById = saved.file;
+    G.PREVIEW_ZIP_BYTES = saved.size; G.PREVIEW_BATCH = saved.batch; G.SORT_TIME_BUDGET_SECONDS = saved.budget;
+    delete G.Drive; delete G.UrlFetchApp; delete propStore.PREVIEW_CURSOR; delete propStore.MOVE_PRIVATE_UNTIL;
     if (saved.p === undefined) delete propStore.PHOTOS_FOLDER_ID; else propStore.PHOTOS_FOLDER_ID = saved.p;
     currentDoc = null;
   }

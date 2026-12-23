@@ -141,3 +141,12 @@ Loop de editiemappen zelf even door voordat je ze deelt: het script sorteert op 
 Verdacht is: elke gif, en elke foto die niet het formaat van een telefooncamera heeft (4:3 of 16:9), klein is (korte kant onder 700 pixels) of precies een iPhone-scherm is (750 × 1334). Foto's in een reeks van 5 of meer binnen 2 minuten van elkaar blijven staan, net als video's. Het script kijkt niet naar de inhoud: een meme op cameraformaat mist het, en een bijgesneden echte foto zet het soms ten onrechte apart.
 
 De submap erft de rechten van de map erboven. Kijk dus na voordat je de hoofdmap deelt.
+
+## Alle foto's laten controleren (startPhotoCheck)
+
+Voer **startPhotoCheck** één keer uit en geef de nieuwe toestemming (verbinding met een externe service: alleen om de verkleinde voorbeelden bij Google zelf op te halen). Het script:
+
+- verplaatst bestanden die op een lijst `verplaats-….txt` in de privémap staan naar die privémap, buiten de gedeelde fotomap. Het kijkt 48 uur lang elke 10 minuten of er een nieuwe lijst is (**movePrivate**). Alleen bestanden uit de fotomap worden verplaatst, er wordt niets verwijderd;
+- zet verkleinde voorbeelden van alle foto's en video's in zips in de privémap, in **Voorbeelden (tijdelijk)** (**makePreviews**). Die map mag na de controle weg.
+
+`PRIVATE_FOLDER_ID` is de privémap. Deel die nooit.
