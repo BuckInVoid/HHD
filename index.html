@@ -108,19 +108,22 @@ header p{margin:8px 0 0;max-width:60ch}
 .cal svg{flex:none;opacity:.9}
 .cal:hover{background:rgba(255,255,255,.14)}
 .cal:focus-visible{outline:2px solid #fff;outline-offset:-3px;border-radius:12px}
-/* Edities daarna: naast elkaar in één strook. Smal scherm: één regel per editie, opzij vegen, de rand vervaagt zolang er meer is. Breed: alles past, namen breken af. */
+/* Edities daarna. Breed: allemaal naast elkaar, namen breken af. Smal: alleen de eerstvolgende met een knop "+8"; die klapt de rest uit in twee kolommen. */
 .hero .after{grid-column:1/-1;margin:4px 0 -4px;min-width:0}
-.strip{display:flex;gap:8px;margin:0 -20px;padding:2px 20px;scroll-padding:0 20px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;--l:0px;--r:0px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent)}
-.strip::-webkit-scrollbar{display:none}
-.nx{flex:none;display:flex;scroll-snap-align:start;border-radius:10px;background:rgba(255,255,255,.14)}
-.nx button{all:unset;box-sizing:border-box;cursor:pointer;border-radius:10px;transition:background .15s}
-.nx button:hover{background:rgba(255,255,255,.14)}
-.nx button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
-.nx .go{flex:1;min-width:0;padding:9px 12px;font-size:13px;line-height:1.35;white-space:nowrap}
-.nx .go b{margin-right:7px}
+.strip{display:flex;flex-wrap:wrap;gap:8px}
+.nx{display:flex;min-width:0;border-radius:10px;background:rgba(255,255,255,.14)}
+.nx button,.more{all:unset;box-sizing:border-box;cursor:pointer;border-radius:10px;transition:background .15s}
+.nx button:hover,.more:hover{background:rgba(255,255,255,.14)}
+.nx button:focus-visible,.more:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+.nx .go{flex:1;min-width:0;padding:9px 12px;font-size:13px;line-height:1.35}
+.nx .go b{margin-right:7px;white-space:nowrap}
 .nx .cal2{flex:none;display:flex;align-items:center;justify-content:center;width:44px;border-left:1px solid rgba(255,255,255,.2);border-radius:0 10px 10px 0}
 .cal2 .ti{width:16px;height:16px;margin:0}
-@media (min-width:900px){.nx{flex:1 1 auto;min-width:84px}.nx .go b,.nx .go span{display:block;margin:0}.nx .go span{white-space:normal}}
+.more{flex:none;display:flex;align-items:center;gap:7px;min-width:44px;min-height:36px;padding:0 12px;font-size:13px;font-weight:600;background:rgba(255,255,255,.14)}
+.more::after{content:"";width:6px;height:6px;margin-top:-3px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:rotate(45deg)}
+.more[aria-expanded="true"]::after{transform:rotate(-135deg);margin-top:3px}
+@media (max-width:899.98px){.nx.first{flex:1 0 calc(100% - 64px)}.more{width:56px;padding:0 10px}.nx .go{padding:9px 10px}.nx.first .go span:not(.yy){display:inline-block}.nx .cal2{width:40px}.nx:not(.first){flex:0 0 calc(50% - 4px)}.strip:not(.open) .nx:not(.first),.nx .yy{display:none}}
+@media (min-width:900px){.strip{flex-wrap:nowrap}.more{display:none}.nx{flex:1 1 auto;min-width:84px}.nx .go b,.nx .go span{display:block;margin:0}.nx .go .yy{display:inline}}
 .ago{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin:0;padding:10px 16px;font-size:14px}
 .ago button{all:unset;padding:3px 0;cursor:pointer;font-weight:600;text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px}
 .ago button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -589,14 +592,14 @@ else{const n=(w.d.getUTCFullYear()-now.getFullYear())*12+w.d.getUTCMonth()-now.g
 cd.hidden=$("hero-side").hidden=!big;cd.classList.toggle("word",word);cd.replaceChildren(...(big?[el("b",{},big),...(small?[el("span",{},small)]:[])]:[]));
 $("hero-after").hidden=up.length<2;
 // Alle edities daarna naast elkaar; een tik toont de rij in de lijst.
-const st=$("hero-strip"),sx=st.scrollLeft;
-st.replaceChildren(...up.slice(1).map(q=>{const d=calDate(q),wie=q.orgs.join(" + ")||"Nog niet bekend";
-return el("div",{class:"nx"},el("button",{class:"go",type:"button","aria-label":`Editie ${q.n}, ${q.when||"datum nog niet bekend"}, ${wie}. Toon in de lijst.`,onclick(){showRow(q.n)}},el("b",{},String(q.n)+(q.when?` · ${q.when}`:"")),el("span",{},wie)),
-...(d?[el("button",{class:"cal2",type:"button",title:"Zet in agenda","aria-label":`Zet editie ${q.n} in je agenda`,onclick(){addToCal({p:q,d})}},typeIcon("Agenda"))]:[]))}));
-st.scrollLeft=sx;stripFade()}
-// Vervaag alleen de kant waar nog edities buiten beeld staan.
-function stripFade(){const s=$("hero-strip"),rest=s.scrollWidth-s.clientWidth-s.scrollLeft;s.style.setProperty("--l",s.scrollLeft>2?"28px":"0px");s.style.setProperty("--r",rest>2?"28px":"0px")}
-$("hero-strip").addEventListener("scroll",stripFade,{passive:true});addEventListener("resize",stripFade);
+// Het jaar valt op een smal scherm weg als de datum binnen een jaar ligt.
+const st=$("hero-strip"),rest=up.length-2,soon=d=>d&&days(today,+d)<365;
+const wanneer=(q,d)=>{const m=soon(d)&&q.when.match(/^(.*\D)(\s+\d{4})$/);return q.when?m?[" · "+m[1],el("span",{class:"yy"},m[2])]:[" · "+q.when]:[]};
+const cards=up.slice(1).map((q,i)=>{const d=calDate(q),wie=q.orgs.join(" + ")||"Nog niet bekend";
+return el("div",{class:"nx"+(i?"":" first")},el("button",{class:"go",type:"button","aria-label":`Editie ${q.n}, ${q.when||"datum nog niet bekend"}, ${wie}. Toon in de lijst.`,onclick(){showRow(q.n)}},el("b",{},String(q.n),...wanneer(q,d)),el("span",{},wie)),
+...(d?[el("button",{class:"cal2",type:"button",title:"Zet in agenda","aria-label":`Zet editie ${q.n} in je agenda`,onclick(){addToCal({p:q,d})}},typeIcon("Agenda"))]:[]))});
+const more=rest>0?[el("button",{class:"more",type:"button","aria-expanded":String(st.classList.contains("open")),"aria-label":`Nog ${rest} geplande ${rest===1?"editie":"edities"}`,onclick(){this.setAttribute("aria-expanded",String(st.classList.toggle("open")))}},`+${rest}`)]:[];
+st.replaceChildren(...cards.slice(0,1),...more,...cards.slice(1))}
 // Aftelling en indeling kloppen ook als de pagina lang openstaat: na middernacht schuift een voorbije editie door.
 const dayKey=()=>new Date().toDateString();let drawnDay=dayKey();
 const tick=()=>{if(document.hidden)return;if(EV.length&&dayKey()!==drawnDay)render(EV,PLANNED);else renderHero()};

@@ -375,7 +375,14 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       const { page, errors } = await open(browser, { width: 390, reply: r => r.fulfill({ contentType: 'application/json', body: live(EV, pl) }) });
       assert.deepStrictEqual(await page.$$eval('#hero-after .cal2', b => b.map(x => x.getAttribute('aria-label'))), ['Zet editie 5 in je agenda']);
       const h = await page.evaluate(() => document.getElementById('hero-after').offsetHeight);
-      assert(h < 45, `strook te hoog op mobiel: ${h}px`);
+      assert(h < 60, `strook te hoog op mobiel: ${h}px`);
+      assert.strictEqual(await page.locator('.nx:visible').count(), 1, 'rest hoort dicht te beginnen');
+      await page.click('.more');
+      const ov = await page.evaluate(() => { const b = [...document.querySelectorAll('#hero-strip>*')].map(x => x.getBoundingClientRect()); return [b[1].right <= document.getElementById('hero-strip').getBoundingClientRect().right + 1, b[2].top >= b[0].bottom, b[0].width > 200]; });
+      assert.deepStrictEqual(ov, [true, true, true], 'eerste rij klopt niet na uitklappen');
+      await page.evaluate(() => renderHero());
+      assert.strictEqual(await page.locator('.nx:visible').count(), 2, 'uitklappen of verversen');
+      assert.strictEqual(await page.getAttribute('.more', 'aria-expanded'), 'true');
       await page.click('#hero-after .nx:last-child .go');
       assert.strictEqual(await page.getAttribute('.ev.flash', 'id'), 'ed-6', 'tik hoort de rij te tonen');
       const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#hero-after .cal2')]);
