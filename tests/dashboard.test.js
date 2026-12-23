@@ -78,9 +78,18 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       for (const [when, ny] of [[`31 december ${Y}`, true], [`22 mei ${Y}`, false]]) {
         const { page, errors } = await open(browser, { reply: r => r.fulfill({ contentType: 'application/json', body: live(EV, [{ n: 4, when, orgs: ['Bas'], thema: '', status: 'Gepland' }]) }) });
         assert.deepStrictEqual(errors, []);
-        assert.strictEqual(await page.evaluate(() => getComputedStyle(document.querySelector('.fw')).display !== 'none'), ny, when);
+        assert.strictEqual(await page.evaluate(() => document.getElementById('hero').classList.contains('ny')), ny, when);
+        await page.waitForTimeout(1500);
+        assert.strictEqual(await page.evaluate(() => fwP.length > 0), ny, 'vuurwerk bij openen: ' + when);
+        // Elke editie plus de volgende als ster
+        assert.strictEqual(await page.evaluate(() => document.querySelectorAll('#stars b').length), EV.length + 1);
+        assert.strictEqual(await page.textContent('#end-t'), 'Tot editie 4!');
+        // Een ster is echt aan te klikken en toont de rij
+        await page.click('#stars b:nth-of-type(2)', { timeout: 3000 });
+        assert(await page.evaluate(() => !!document.querySelector('#list .flash')), 'ster toont de rij niet');
         await page.emulateMedia({ reducedMotion: 'reduce' });
         assert.strictEqual(await page.evaluate(() => document.getAnimations().length), 0, 'beweging ondanks voorkeur');
+        assert.strictEqual(await page.evaluate(() => { fwP = []; fwLaunch(100, 40); return fwP.length; }), 0, 'vuurwerk ondanks voorkeur');
         await page.close();
       }
     });
@@ -211,7 +220,7 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
         return { yrs, listDots: ev1.querySelectorAll('.ini').length, who: ev1.querySelector('.who').textContent, dots: dots.length,
           dotsHidden: dots.every(i => i.getAttribute('aria-hidden') === 'true' && i.textContent === ''), colors: new Set(dots.map(d => d.style.background)).size,
           icon: !!ev1.querySelector('.t svg.ti'), fIcons: document.querySelectorAll('.fbtn svg.ti').length,
-          pattern: document.querySelectorAll('#hero .scene .hill').length === 3 };
+          pattern: document.querySelectorAll('#hero .scene path').length > 3 };
       });
       assert.deepStrictEqual(r.yrs, ['Gepland', '2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019', '2018']);
       assert.strictEqual(new Set(r.yrs).size, r.yrs.length, 'jaartal dubbel');

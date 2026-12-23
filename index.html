@@ -27,10 +27,10 @@
 :root{--bg:#f7f9fc;--card:#ffffff;--ink:#1c2733;--muted:#5a697e;--accent:#0a8f8a;--line:#e3e8ef;
 --sport:#22a05b;--uitje:#3b82f6;--feest:#f2792b;--creatief:#9b5de5;--mix:#8a94a3;
 --glass:rgba(255,255,255,.8);--edge:rgba(28,58,74,.09);--shadow:0 1px 2px rgba(20,50,66,.04),0 10px 30px -12px rgba(20,50,66,.16);
---w1:rgba(10,160,150,.34);--w2:rgba(59,130,246,.26);--w3:rgba(242,150,70,.26);--w4:rgba(155,93,229,.13);--contour:rgba(8,104,110,.2);
+--w1:rgba(10,160,150,.34);--w2:rgba(59,130,246,.26);--w3:rgba(242,150,70,.26);--w4:rgba(155,93,229,.13);--contour:rgba(8,104,110,.2);--h1:#063846;--h2:#0a5560;--h3:#f0915a;--h4:#0d2f57;--h5:#0b918c;
 --display:"Bricolage Grotesque","Avenir Next","Segoe UI",sans-serif;--body:"IBM Plex Sans","Segoe UI",Roboto,sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#121815;--card:#1b2420;--ink:#e7eee9;--muted:#9aa9a1;--accent:#4fc9a4;--line:#2c3833;--sport:#4fbf78;--uitje:#5aa7e6;--feest:#f08f4c;--creatief:#b584dd;--mix:#9aa3ad;--glass:rgba(27,36,32,.8);--edge:rgba(220,255,240,.09);--shadow:0 12px 32px -14px rgba(0,0,0,.6);--w1:rgba(40,160,130,.34);--w2:rgba(50,110,190,.28);--w3:rgba(220,120,50,.16);--w4:rgba(130,80,200,.14);--contour:rgba(150,235,205,.12)}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#121815;--card:#1b2420;--ink:#e7eee9;--muted:#9aa9a1;--accent:#4fc9a4;--line:#2c3833;--sport:#4fbf78;--uitje:#5aa7e6;--feest:#f08f4c;--creatief:#b584dd;--mix:#9aa3ad;--glass:rgba(27,36,32,.8);--edge:rgba(220,255,240,.09);--shadow:0 12px 32px -14px rgba(0,0,0,.6);--w1:rgba(40,160,130,.34);--w2:rgba(50,110,190,.28);--w3:rgba(220,120,50,.16);--w4:rgba(130,80,200,.14);--contour:rgba(150,235,205,.12)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#121815;--card:#1b2420;--ink:#e7eee9;--muted:#9aa9a1;--accent:#4fc9a4;--line:#2c3833;--sport:#4fbf78;--uitje:#5aa7e6;--feest:#f08f4c;--creatief:#b584dd;--mix:#9aa3ad;--glass:rgba(27,36,32,.8);--edge:rgba(220,255,240,.09);--shadow:0 12px 32px -14px rgba(0,0,0,.6);--w1:rgba(40,160,130,.34);--w2:rgba(50,110,190,.28);--w3:rgba(220,120,50,.16);--w4:rgba(130,80,200,.14);--contour:rgba(150,235,205,.12);--h1:#1f7a70;--h2:#2f9a8a;--h3:#ffc08a;--h4:#a9d4ff;--h5:#58d6b4}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#121815;--card:#1b2420;--ink:#e7eee9;--muted:#9aa9a1;--accent:#4fc9a4;--line:#2c3833;--sport:#4fbf78;--uitje:#5aa7e6;--feest:#f08f4c;--creatief:#b584dd;--mix:#9aa3ad;--glass:rgba(27,36,32,.8);--edge:rgba(220,255,240,.09);--shadow:0 12px 32px -14px rgba(0,0,0,.6);--w1:rgba(40,160,130,.34);--w2:rgba(50,110,190,.28);--w3:rgba(220,120,50,.16);--w4:rgba(130,80,200,.14);--contour:rgba(150,235,205,.12);--h1:#1f7a70;--h2:#2f9a8a;--h3:#ffc08a;--h4:#a9d4ff;--h5:#58d6b4}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -91,7 +91,10 @@ button{font:inherit;color:inherit}
 </aside>
 
 <style>
-header h1{font-size:clamp(38px,6vw,56px);font-weight:700;line-height:1;letter-spacing:-.03em}
+/* De letters zijn een raampje op hetzelfde landschap als de banner */
+header h1{font-size:clamp(64px,7vw,84px);font-weight:700;line-height:.8;letter-spacing:-.045em;padding:.04em .06em .05em .05em;margin-left:-.05em;color:transparent;-webkit-background-clip:text;background-clip:text;background-image:radial-gradient(70% 42% at 22% 104%,var(--h1) 99%,transparent),radial-gradient(75% 52% at 86% 106%,var(--h2) 99%,transparent),radial-gradient(38% 50% at 58% 74%,var(--h3),transparent),linear-gradient(175deg,var(--h4) 12%,var(--h5) 78%)}
+@media (forced-colors:active){header h1{color:CanvasText;background:none}}
+@media (min-width:1560px){header h1{font-size:104px}header{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:end;column-gap:26px}header .hline p,#h-status.muted{margin-top:0}}
 header p{margin:8px 0 0;max-width:60ch}
 header .muted{color:color-mix(in srgb,var(--muted) 55%,var(--ink))}
 @media (min-width:900px){header p{max-width:none}}
@@ -108,26 +111,27 @@ header .muted{color:color-mix(in srgb,var(--muted) 55%,var(--ink))}
 </header>
 
 <style>
-.hero{position:relative;overflow:hidden;border-radius:18px;padding:20px;color:#fff;background:linear-gradient(120deg,#08716d,#0b5a78 62%,#2c4a80);box-shadow:0 18px 40px -20px rgba(8,80,100,.65);display:grid;grid-template-columns:1fr auto;gap:8px 20px;align-items:center}
-:root[data-theme="dark"] .hero{background:linear-gradient(120deg,#145f52,#174c63 62%,#2b3f6b)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .hero{background:linear-gradient(120deg,#145f52,#174c63 62%,#2b3f6b)}}
-/* Heuvels onderin de banner; vuurwerk erboven als de volgende editie rond de jaarwisseling valt */
-.hero>.scene{position:absolute;z-index:0;inset:0;width:100%;height:100%;pointer-events:none}
-.scene .hill{fill:#04323f}
-.fw{display:none;fill:none;stroke-width:2;stroke-linecap:round}
-.hero.ny .fw{display:block}
-.fw g{opacity:.38;transform-box:fill-box;transform-origin:center;animation:burst 4.5s var(--d) 3 cubic-bezier(.1,.7,.3,1) backwards,settle 2s calc(var(--d) + 13.5s)}
-/* Smaller scherm: minder pijlen, en naast de tekst in plaats van erachter */
-@media (max-width:1279.98px){.fw g:nth-child(4){display:none}}
-@media (max-width:899.98px){.fw g:nth-child(odd){display:none}.fw g:nth-child(4){display:inline;translate:375px -72px}.fw g:nth-child(2){translate:340px -10px}}
-@media (max-width:480px){.fw g:nth-child(4){translate:530px -78px}.fw g:nth-child(2){translate:490px -20px}}
-@keyframes burst{0%{opacity:0;transform:scale(.05)}12%{opacity:.95}45%{opacity:.6;transform:scale(1)}80%,100%{opacity:0;transform:scale(1.06) translateY(4px)}}
-@keyframes settle{from{opacity:0}}
+.hero{--night:radial-gradient(60% 75% at 74% 88%,rgba(255,158,92,.5),transparent),linear-gradient(172deg,#0a1f44,#0d4a6b 52%,#0d7a78);position:relative;overflow:hidden;border-radius:18px;padding:20px;color:#fff;background:var(--night);box-shadow:0 18px 40px -20px rgba(8,80,100,.65);display:grid;grid-template-columns:1fr auto;gap:8px 20px;align-items:center}
+/* Nachthemel met heuvels. Elke editie is een ster (zelfde kleur als de soort), de volgende editie knippert. Vuurwerk: canvas #fw. */
+.hero>.scene,.hero>#fw{position:absolute;z-index:0;inset:0;width:100%;height:100%;pointer-events:none}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,#fff 0 1px,transparent 1.5px) 12px 18px/97px 83px,radial-gradient(circle,rgba(255,255,255,.6) 0 .8px,transparent 1.3px) 50px 44px/61px 71px,radial-gradient(circle,rgba(255,255,255,.45) 0 .7px,transparent 1.2px) 31px 9px/43px 53px;-webkit-mask-image:linear-gradient(#000,transparent 62%);mask-image:linear-gradient(#000,transparent 62%);opacity:.5}
+.scene .lit{fill:#ffd48a;animation:lamp 7s ease-in-out infinite alternate}
+@keyframes lamp{0%,60%{opacity:1}75%{opacity:.55}100%{opacity:.95}}
+.stars{display:none}
+@media (min-width:1280px){.hero>.stars{display:block;position:absolute;z-index:2;pointer-events:none;left:38%;right:190px;top:26px;height:92px}}
+.stars svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.stars path{fill:none;stroke:rgba(255,255,255,.3);stroke-width:1;vector-effect:non-scaling-stroke}
+.stars b{pointer-events:auto;position:absolute;width:26px;height:26px;margin:-13px;cursor:pointer;color:var(--s)}
+.stars b::before{content:"";position:absolute;inset:0;background:currentColor;clip-path:polygon(50% 12%,56% 44%,88% 50%,56% 56%,50% 88%,44% 56%,12% 50%,44% 44%);transition:transform .2s;filter:brightness(1.25)}
+.stars b::after{content:attr(data-t);position:absolute;z-index:3;left:50%;top:25px;transform:translateX(-50%);padding:4px 10px;border-radius:8px;background:rgba(5,20,38,.92);color:#fff;font:500 12px/1.4 var(--body);white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
+.stars b:hover{z-index:2}.stars b:hover::before{transform:scale(1.6)}.stars b:hover::after{opacity:1}
+.stars .nu::before{transform:scale(1.45);animation:twinkle 2.4s ease-in-out infinite alternate}
+@keyframes twinkle{from{opacity:.45;transform:scale(1.1) rotate(0)}to{opacity:1;transform:scale(1.6) rotate(20deg)}}
 .hero>*{position:relative;z-index:1}
 .hero .kicker{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
 .hero h2{font-size:clamp(24px,5vw,34px);line-height:1.1;margin:4px 0 6px}
 .hero .meta{font-size:15px;opacity:.92}
-.side{min-width:96px;border-radius:14px;background:rgba(255,255,255,.16);overflow:hidden}
+.side{min-width:96px;border-radius:14px;background:rgba(38,84,112,.9);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);overflow:hidden}
 .cd{text-align:center;padding:10px 14px}
 .cd b{display:block;font:700 clamp(40px,9vw,60px)/1 var(--display)}
 .cd span{display:block;font-size:13px;margin-top:4px;opacity:.9}
@@ -161,12 +165,15 @@ header .muted{color:color-mix(in srgb,var(--muted) 55%,var(--ink))}
 </style>
 <div class="top">
 <section class="hero" id="hero" aria-labelledby="hero-title" hidden>
-  <svg class="scene" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 1400 240">
-    <path class="hill" opacity=".22" d="M0 176C150 120 270 128 420 160S700 190 860 138S1180 84 1400 134V240H0Z"/>
-    <path class="hill" opacity=".26" d="M0 204C180 214 300 150 480 166S780 226 980 182S1260 140 1400 172V240H0Z"/>
-    <path class="hill" opacity=".32" d="M0 226C220 190 380 214 600 216S1000 236 1160 210S1330 196 1400 206V240H0Z"/>
+  <svg class="scene" aria-hidden="true" preserveAspectRatio="xMidYMax slice" viewBox="0 0 1400 240">
+    <path fill="#0b4a5e" opacity=".75" d="M-900 150C-600 90 -300 190 0 160S270 112 420 146S700 176 860 134S1180 92 1400 128S1900 190 2300 130V240H-900Z"/>
+    <g fill="#083c4d"><path d="M1040 122v-38h3l6-24 6 24h3v18h26l6 8v12zM632 150l7-22 7 22zM646 152l6-18 6 18zM1118 112l6-20 6 20zM1131 112l5-15 5 15zM916 138l6-19 6 19zM700 158v-13l9-7 9 7v13z"/></g>
+    <g class="lit"><path d="M1047 92h4v6h-4zM1064 109h4v5h-4zM1074 109h4v5h-4zM706 147h5v5h-5z"/></g>
+    <path fill="#063444" opacity=".9" d="M-900 190C-500 140 -200 220 0 196S300 146 480 160S780 208 980 172S1260 138 1400 164S1900 220 2300 170V240H-900Z"/>
+    <path fill="#042836" d="M-900 226C-400 200 -200 236 0 220S380 206 600 210S1000 230 1160 204S1330 192 1400 200S1900 230 2300 200V240H-900Z"/>
   </svg>
-  <svg class="scene fw" aria-hidden="true" preserveAspectRatio="xMaxYMin slice" viewBox="0 0 1400 240"><g stroke="#ffd28a" style="--d:0.4s"><path d="M1037 83L1070 90M1025 87L1048 101M1027 99L1048 126M1015 95L1024 120M1009 105L1008 139M1003 95L993 119M991 98L968 124M993 86L970 99M982 82L948 87M991 74L966 69M986 63L957 45M998 63L982 43M1001 51L990 19M1010 59L1011 33M1020 52L1032 20M1022 64L1039 44M1034 64L1064 48M1028 75L1054 71"/></g><g stroke="#9be8d8" style="--d:1.5s"><path d="M867 65L889 69M859 69L872 79M858 78L868 97M850 73L850 90M842 78L833 98M840 69L827 80M832 66L811 71M838 59L821 56M835 51L818 37M844 51L836 36M849 44L849 22M854 51L861 35M863 50L880 36M861 59L877 54"/></g><g stroke="#ffb3a1" style="--d:2.3s"><path d="M1149 123L1168 126M1142 126L1153 136M1139 134L1145 152M1132 129L1130 143M1124 131L1112 145M1125 123L1111 127M1120 116L1101 113M1127 113L1116 103M1130 105L1124 87M1137 110L1139 96M1145 108L1157 94M1144 116L1158 112"/></g><g stroke="#c9b8ff" style="--d:3.1s"><path d="M737 114L752 117M731 117L740 125M729 123L733 138M723 120L720 131M716 121L706 132M717 114L705 118M712 109L697 106M718 106L709 98M720 100L716 85M726 103L729 92M733 102L743 91M732 109L744 105"/></g></svg>
+  <canvas id="fw" aria-hidden="true"></canvas>
+  <div class="stars" id="stars" aria-hidden="true"></div>
   <div>
     <div class="kicker" id="hero-kicker">Volgende editie</div>
     <h2 id="hero-title"></h2>
@@ -183,18 +190,39 @@ header .muted{color:color-mix(in srgb,var(--muted) 55%,var(--ink))}
 <style>
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .tile{background:linear-gradient(160deg,var(--glass),color-mix(in srgb,var(--accent) 13%,var(--glass)));border:1px solid var(--edge);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
-.tile b{display:block;font:700 40px/1 var(--display);color:var(--accent)}
+.tile{position:relative;overflow:hidden}
+/* Mini-grafiekje uit de echte gegevens, puur als versiering */
+.mini{display:flex;align-items:flex-end;gap:3px;height:34px;margin-top:12px}
+.mini i{flex:1 1 0;min-width:2px;max-width:16px;border-radius:3px;background:var(--c,var(--accent));height:var(--v,100%)}
+.mini.dots{display:grid;grid-template-columns:repeat(var(--k),10px);gap:5px;height:auto;align-content:start}
+.mini.dots i{height:10px;border-radius:50%}
+#m-jr i{opacity:.6}
+.mini .lo{opacity:.35}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #m-org i{filter:brightness(1.6)}}
+:root[data-theme="dark"] #m-org i{filter:brightness(1.6)}
+.tile b{font-size:44px}
+@media (min-width:1100px){.tile b{font-size:52px}.mini{position:absolute;right:16px;top:16px;width:46%;height:46px;margin:0;justify-content:flex-end}.mini.dots{height:auto}}
+.tile b{display:block;font-family:var(--display);font-weight:700;line-height:1;letter-spacing:-.02em;color:var(--accent)}
 .tile span{display:block;margin-top:6px;font-size:13px;color:var(--muted)}
 </style>
 <section class="tiles" aria-label="Kerncijfers">
-  <div class="tile"><b class="num" id="t-ed"></b><span>edities</span></div>
-  <div class="tile"><b class="num" id="t-org"></b><span>organisatoren</span></div>
-  <div class="tile"><b class="num" id="t-jr"></b><span>jaar traditie</span></div>
-  <div class="tile" id="t-gap-tile"><b class="num" id="t-gap"></b><span id="t-gap-l">dagen langste pauze</span></div>
+  <div class="tile"><b class="num" id="t-ed"></b><span>edities</span><div class="mini dots" id="m-ed" aria-hidden="true"></div></div>
+  <div class="tile"><b class="num" id="t-org"></b><span>organisatoren</span><div class="mini dots" id="m-org" aria-hidden="true"></div></div>
+  <div class="tile"><b class="num" id="t-jr"></b><span>jaar traditie</span><div class="mini" id="m-jr" aria-hidden="true"></div></div>
+  <div class="tile" id="t-gap-tile"><b class="num" id="t-gap"></b><span id="t-gap-l">dagen langste pauze</span><div class="mini" id="m-gap" aria-hidden="true"></div></div>
 </section>
 </div>
 
 
+<style>
+.end{position:relative;height:clamp(190px,16vw,270px);margin-top:-30px;overflow:hidden;--sun:#ffc48f;--e1:#b4dbd8;--e2:#5aa9a8;--e3:#0b5f69}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .end{--sun:#c98a55;--e1:#1c4440;--e2:#12332f;--e3:#0a211e}}
+:root[data-theme="dark"] .end{--sun:#c98a55;--e1:#1c4440;--e2:#12332f;--e3:#0a211e}
+.end svg{position:absolute;inset:0;width:100%;height:100%}
+.end p{position:absolute;left:0;right:0;bottom:10px;margin:0;text-align:center;font:700 16px/1.3 var(--display);color:#fff}
+.balloon{animation:float 14s ease-in-out infinite alternate}
+@keyframes float{from{transform:translate(-26px,8px)}to{transform:translate(30px,-10px)}}
+</style>
 <div class="layout">
 <div class="colL">
 <style>
@@ -380,6 +408,17 @@ button.t:hover{filter:brightness(1.15)}
 </div>
 </div>
 </main>
+<footer class="end">
+  <svg aria-hidden="true" preserveAspectRatio="xMidYMax slice" viewBox="0 0 1400 260">
+    <circle cx="960" cy="150" r="54" fill="var(--sun)"/>
+    <path fill="var(--e1)" d="M-900 170C-600 110 -300 200 0 176S270 120 430 150S700 186 860 140S1180 104 1400 140S1900 200 2300 140V260H-900Z"/>
+    <g fill="var(--e2)"><path d="M480 168v-48h3l7-28 7 28h3v22h30l7 9v17zM400 158l8-26 8 26zM416 160l6-20 6 20zM1090 128l8-26 8 26zM1108 128l6-19 6 19zM760 176l8-25 8 25z"/></g>
+    <path fill="var(--e2)" d="M-900 206C-500 160 -200 236 0 212S300 158 480 160S780 220 980 186S1260 150 1400 178S1900 230 2300 186V260H-900Z"/>
+    <path fill="var(--e3)" d="M-900 240C-400 214 -200 250 0 232S380 208 600 214S1000 240 1160 218S1330 204 1400 212S1900 240 2300 214V260H-900Z"/>
+    <g class="balloon"><path fill="var(--sport)" d="M690 30a30 30 0 0 1 30 30c0 16-14 26-20 38h-20c-6-12-20-22-20-38a30 30 0 0 1 30-30z"/><path fill="var(--feest)" d="M690 30c10 0 15 14 15 30s-6 26-9 38h-12c-3-12-9-22-9-38s5-30 15-30z"/><path fill="none" stroke="var(--e2)" stroke-width="1.5" d="M682 98l2 10M698 98l-2 10"/><rect x="682" y="108" width="16" height="10" rx="2" fill="var(--e2)"/></g>
+  </svg>
+  <p id="end-t"></p>
+</footer>
 <script>
 // Live bron: plak hier de URL van de Google Apps Script web-app (eindigt op /exec) die het overzichtsdocument uitleest.
 // Leeg laten = de pagina toont alleen de laatst bekende stand hieronder (FALLBACK).
@@ -631,14 +670,41 @@ const c=EV.flatMap(e=>[Y-1,Y,Y+1].map(y=>({e,j:y-e.d.getUTCFullYear(),v:Math.rou
 b.hidden=!c;if(!c)return;const e=c.e,wat=e.dag||e.avond;
 b.replaceChildren(el("span",{class:"muted"},`${c.v?"Rond deze tijd":"Vandaag"}, ${c.j} jaar geleden:`),el("button",{type:"button",onclick(){showRow(e.n)}},`editie ${e.n}`+(wat?` · ${wat}`:"")),...(e.photos?[photoLink(e)]:[]))}
 
+// Sterrenbeeld in de banner: elke editie een ster op volgorde, de volgende editie als laatste. Alleen versiering; de tijdlijn en de lijst zijn de toegankelijke versie.
+function drawStars(){const next=PLANNED.find(q=>!isPast(q)),xs=EV.map(e=>({n:e.n,c:`color-mix(in srgb,${TC[e.tk]} 62%,#fff)`,t:`${e.n} · ${e.dag||e.avond||e.type}`}));
+if(next)xs.push({n:next.n,c:"#fff",t:`${next.n} · ${next.orgs.join(" + ")||"volgende editie"}`,nu:true});
+const pt=xs.map((x,i)=>[xs.length<2?50:i/(xs.length-1)*100,50+32*Math.sin(i*1.05+.4)+16*Math.sin(i*2.6)]);
+$("stars").replaceChildren(svg("svg",{viewBox:"0 0 100 100",preserveAspectRatio:"none"}),...xs.map((x,i)=>el("b",{class:x.nu?"nu":"",style:`left:${pt[i][0]}%;top:${pt[i][1]}%;--s:${x.c}`,"data-t":x.t.length>46?x.t.slice(0,45)+"…":x.t,onclick(){showRow(x.n)}})));
+$("stars").firstChild.append(svg("path",{d:"M"+pt.map(p=>p.map(v=>v.toFixed(1)).join(" ")).join("L")}))}
+
+// Vuurwerk in de banner: een show bij openen rond de jaarwisseling, en altijd bij een tik op de lucht. Tekent alleen zolang er vonken zijn.
+const fwCalm=matchMedia("(prefers-reduced-motion:reduce)");let fwP=[],fwRaf=0,fwDone=false,fwT=0;
+const FWC=["#ffd28a","#9be8d8","#ffb3a1","#c9b8ff","#a9d8ff","#ffffff"];
+function fwLaunch(x,y){if(fwCalm.matches||document.hidden)return;const h=$("hero").clientHeight,c=FWC[Math.random()*FWC.length|0];
+fwP.push({x:x+(Math.random()-.5)*40,y:h*.8,tx:x,ty:y,c,k:0,life:.75,age:0});if(!fwRaf){fwT=performance.now();fwRaf=requestAnimationFrame(fwStep)}}
+function fwBurst(p){const n=64,R=70+Math.random()*60,ring=Math.random()<.35;for(let i=0;i<n;i++){const a=i/n*6.283+Math.random()*.1,v=R*(ring?1:.35+Math.random()*.85);
+fwP.push({x:p.tx,y:p.ty,vx:Math.cos(a)*v,vy:Math.sin(a)*v,c:i%5?p.c:"#fff",k:1,life:1.1+Math.random()*.8,age:0})}}
+function fwStep(now){const cv=$("fw"),g=cv.getContext("2d"),r=Math.min(2,devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight,dt=Math.min(.05,(now-fwT)/1000);fwT=now;
+if(cv.width!==Math.round(w*r)||cv.height!==Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r)}
+g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);g.lineCap="round";const alive=[];
+for(const p of fwP){p.age+=dt;const f=p.age/p.life;if(f>=1){if(!p.k)fwBurst(p);continue}
+let ox=p.x,oy=p.y;if(p.k){const d=Math.exp(-2.2*dt);p.vx*=d;p.vy=p.vy*d+38*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;ox=p.x-p.vx*.09;oy=p.y-p.vy*.09}
+else{const e=1-(1-f)**2,b=1-(1-Math.max(0,f-.12))**2;p.sx??=p.x;p.sy??=p.y;p.x=p.sx+(p.tx-p.sx)*e;p.y=p.sy+(p.ty-p.sy)*e;ox=p.sx+(p.tx-p.sx)*b;oy=p.sy+(p.ty-p.sy)*b}
+g.globalAlpha=(p.k?(1-f)**1.3:.8)*.95;g.strokeStyle=p.c;g.lineWidth=p.k?1.7:2;g.beginPath();g.moveTo(ox,oy);g.lineTo(p.x,p.y);g.stroke();alive.push(p)}
+// fwBurst voegt vonken toe aan fwP tijdens de lus; die lopen in dezelfde lus al mee
+fwP=alive;g.globalAlpha=1;if(fwP.length)fwRaf=requestAnimationFrame(fwStep);else{fwRaf=0;g.clearRect(0,0,w,h)}}
+function fwShow(){if(fwDone)return;fwDone=true;if(fwCalm.matches)return;
+for(let i=0;i<11;i++)setTimeout(()=>{const h=$("hero");if(!h.classList.contains("ny"))return;const w=h.clientWidth,s=w<900;fwLaunch(w*(s?.6+Math.random()*.35:.36+Math.random()*.48),s?20+Math.random()*30:35+Math.random()*70)},600+i*650+Math.random()*250)}
+$("hero").addEventListener("click",e=>{if(e.target.closest("button,b"))return;const b=$("hero").getBoundingClientRect();fwLaunch(e.clientX-b.left,Math.max(16,e.clientY-b.top))});
+
 function renderHero(){renderAgo();const h=$("hero"),now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
 // Geplande edities waarvan de datum voorbij is, slaan we over voor de hero.
-const up=PLANNED.filter(q=>!isPast(q)),p=up[0];h.hidden=!p;if(!p)return;
+const up=PLANNED.filter(q=>!isPast(q)),p=up[0];h.hidden=!p;$("end-t").textContent="Tot de volgende!";if(!p)return;
 $("hero-title").textContent=p.orgs.join(" + ")||"Organisatoren nog niet bekend";
-$("hero-kicker").textContent=`Volgende editie · ${p.n}`;
+$("end-t").textContent=`Tot editie ${p.n}!`;$("hero-kicker").textContent=`Volgende editie · ${p.n}`;
 $("hero-meta").textContent=[noThema(p.thema)?"":p.thema,p.when].filter(Boolean).join(" · ")||"Datum nog niet bekend";
 const w=parseWhen(p.when),cd=$("hero-cd");
-const md=w&&w.d?w.d.toISOString().slice(5,10):"";h.classList.toggle("ny",md==="12-31"||md==="01-01");
+const md=w&&w.d?w.d.toISOString().slice(5,10):"";h.classList.toggle("ny",md==="12-31"||md==="01-01");if(h.classList.contains("ny"))fwShow();
 calPick=w&&w.d&&w.exact?{p,d:w.d}:null;$("hero-cal").hidden=!calPick;
 let big=null,small="",word=false;
 if(w&&w.d){if(w.exact){const n=days(today,+w.d);if(n>1){big=String(n);small="dagen te gaan"}else if(n===1){big="Morgen";word=true}else if(n<=0){big="Vandaag!";word=true}}
@@ -694,6 +760,13 @@ if(maxGap){$("t-gap").textContent=maxGap.d;$("t-gap-l").textContent=`dagen langs
 PLANNED=planned;avReset();renderHero();
 
 drawTimeline();drawVTimeline();
+
+// Mini-grafiekjes in de tegels: edities per soort, leden, edities per jaar, pauzes tussen edities
+{const mini=(id,xs)=>{const m=$("m-"+id);m.style.setProperty("--k",Math.ceil(xs.length/3));m.replaceChildren(...xs.map(([c,v,lo])=>el("i",{class:lo?"lo":"",style:(c?`--c:${c};`:"")+(v==null?"":`--v:${Math.max(6,v*100)}%`)})))};
+const y0=d0.getUTCFullYear(),ys=Array.from({length:Math.min(60,d1.getUTCFullYear()-y0+1)},(_,i)=>EV.filter(e=>e.d.getUTCFullYear()===y0+i).length),ym=Math.max(...ys);
+mini("ed",EV.map(e=>[TC[e.tk]]));mini("org",[...byOrg.keys()].map(o=>[avColor(o)]));
+mini("jr",ys.map(v=>["",v/ym]));mini("gap",gaps.map(g=>["",g.d/(maxGap.d||1),g!==maxGap]))}
+drawStars();
 
 // Soort activiteit
 {const c=count(EV,e=>e.tk),mx=Math.max(...c.values());$("types").replaceChildren();
