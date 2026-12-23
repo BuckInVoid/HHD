@@ -153,3 +153,12 @@ Voer **startPhotoCheck** één keer uit en geef de nieuwe toestemming (verbindin
 - zet verkleinde voorbeelden van alle foto's en video's in zips in de privémap, in **Voorbeelden (tijdelijk)** (**makePreviews**). Die map mag na de controle weg.
 
 `PRIVATE_FOLDER_ID` is de privémap. Deel die nooit.
+
+## Foto's markeren om zelf te beoordelen (markPhotos)
+
+1. In de privémap staat een lijst `markeer-….txt` met per regel een bestands-ID, een tab en een label.
+2. Voer **markPhotos** één keer uit. Elk bestand op de lijst krijgt het label voor de naam, bijvoorbeeld `[KIND] 00000078-PHOTO-….jpg`. Er wordt niets verplaatst of verwijderd. Bij sorteren op naam staan gemarkeerde bestanden bij elkaar.
+3. Beoordeel ze en verwijder zelf wat weg mag.
+4. Voer daarna **unmarkPhotos** uit: de labels verdwijnen uit de fotomap.
+
+In de privémap staat achter het label ook de map waar het bestand vandaan komt. Iets terugzetten: maak in de privémap de submap **Terugzetten** (of voer **returnPrivate** één keer uit, dan komt die er vanzelf), sleep de bestanden erin en voer **returnPrivate** uit.

@@ -969,4 +969,60 @@ test('startPhotoCheck: lijst verplaatsen (alleen uit de fotomap) en voorbeelden 
   }
 });
 
+test('markPhotos, unmarkPhotos en returnPrivate: labelen, hervatten, opruimen en terugzetten', () => {
+  const iter = (arr) => { let i = 0; return { hasNext: () => i < arr.length, next: () => arr[i++] }; };
+  const fx = sortFixture(EVENTS);
+  const n1 = '00000001-PHOTO-2025-03-02-10-00-00.jpg', n2 = '00000002-PHOTO-2025-03-02-11-00-00.jpg', n3 = '00000003-PHOTO-2025-03-02-12-00-00.jpg';
+  const name = '2025-03-02 · Carnaval 2025';
+  const album = fx.reg(fx.mkFolder('A', name, [n1, '[eigen] foto.jpg']));
+  const sub = fx.reg(fx.mkFolder('AC', 'Te controleren', [n2]));
+  album.subs.push(sub);
+  const root = fx.reg(fx.mkFolder('PHOTOS', "HHD foto's", [], [album]));
+  const outside = fx.reg(fx.mkFolder('DOCS', 'Belasting', ['geheim.pdf']));
+  const priv = fx.reg(fx.mkFolder(G.PRIVATE_FOLDER_ID, 'privé', [n3, 'markeer-1.txt']));
+  sub.getParents = () => iter([album]); album.getParents = () => iter([root]);
+  [root, outside, priv].forEach((f) => { f.getParents = () => iter([]); });
+  const every = [album, sub, outside, priv].flatMap((f) => f.files);
+  every.forEach((x) => { x.getParents = () => iter([x.parent]); x.getName = () => x.name; x.setName = (v) => { x.name = v; }; });
+  const list = every.find((x) => x.name === 'markeer-1.txt'), secret = every.find((x) => x.name === n3), ids = every.map((x) => x.getId());
+  list.getBlob = () => ({ getDataAsString: () => [ids[0] + '\tKIND', ids[2] + '\tMEME', ids[3] + '\tMEME', secret.getId() + '\tNAAKT | ' + name, 'weg\tMEME', ''].join('\n') });
+  priv.getFoldersByName = (n) => iter(priv.subs.filter((f) => f.getName() === n));
+  const saved = { get: G.DriveApp.getFolderById, file: G.DriveApp.getFileById, p: propStore.PHOTOS_FOLDER_ID, budget: G.SORT_TIME_BUDGET_SECONDS };
+  G.DriveApp.getFolderById = fx.getFolderById;
+  G.DriveApp.getFileById = (id) => { const f = every.find((x) => x.getId() === id); if (!f) throw new Error('niet gevonden'); return f; };
+  propStore.PHOTOS_FOLDER_ID = 'PHOTOS';
+  const pending = () => triggers.filter((t) => t.getHandlerFunction() === 'markPhotos').length;
+  try {
+    lockState.free = true;
+    G.SORT_TIME_BUDGET_SECONDS = -1;
+    assert.ok(/^0 .*Nog 5 te doen/.test(G.markPhotos()));
+    assert.strictEqual(pending(), 1);
+    G.SORT_TIME_BUDGET_SECONDS = saved.budget;
+    propStore.MARK_CURSOR = list.getId() + ':1';
+    assert.strictEqual(G.markPhotos(), '2 bestanden gemarkeerd, 2 overgeslagen. Klaar.');
+    assert.strictEqual(pending(), 0);
+    assert.strictEqual(every[0].name, n1, 'hervat na de cursor');
+    assert.strictEqual(list.name, 'klaar-markeer-1.txt');
+    list.name = 'markeer-1.txt';
+    assert.strictEqual(G.markPhotos(), '3 bestanden gemarkeerd, 2 overgeslagen. Klaar.');
+    assert.strictEqual(every[0].name, '[KIND] ' + n1);
+    assert.strictEqual(every[2].name, '[MEME] ' + n2, 'geen dubbel label');
+    assert.strictEqual(secret.name, '[NAAKT | ' + name + '] ' + n3);
+    assert.strictEqual(outside.files[0].name, 'geheim.pdf');
+    assert.strictEqual(G.mediaDateFromName(every[0].name), '2025-03-02', 'datum blijft leesbaar');
+    assert.ok(/^2 labels verwijderd\. /.test(G.unmarkPhotos()));
+    assert.deepStrictEqual([every[0].name, every[1].name, every[2].name], [n1, '[eigen] foto.jpg', n2]);
+    assert.ok(/aangemaakt/.test(G.returnPrivate()));
+    secret.moveTo(priv.subs[0]);
+    assert.strictEqual(G.returnPrivate(), '1 bestanden teruggezet, 0 blijven staan (map niet herkend).');
+    assert.strictEqual(secret.parent, album);
+    assert.strictEqual(secret.name, n3);
+  } finally {
+    G.DriveApp.getFolderById = saved.get; G.DriveApp.getFileById = saved.file; G.SORT_TIME_BUDGET_SECONDS = saved.budget;
+    delete propStore.MARK_CURSOR;
+    if (saved.p === undefined) delete propStore.PHOTOS_FOLDER_ID; else propStore.PHOTOS_FOLDER_ID = saved.p;
+    currentDoc = null;
+  }
+});
+
 console.log('\n' + passed + ' tests geslaagd' + (process.exitCode ? ', er zijn FOUTEN' : ''));
