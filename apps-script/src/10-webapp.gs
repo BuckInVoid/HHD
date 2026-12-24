@@ -1,0 +1,102 @@
+/* ------------------------------------------------------------------ */
+/* Web-app ingang                                                       */
+/* ------------------------------------------------------------------ */
+
+/** Open weg zonder sleutel, voor het dashboard op GitHub Pages. Dicht zodra Script Property OPEN_LINK "nee" is. */
+function doGet(e) {
+  var open;
+  try {
+    open = String(PropertiesService.getScriptProperties().getProperty('OPEN_LINK') || 'ja').trim().toLowerCase() !== 'nee';
+  } catch (err) {
+    open = false; // instelling niet te lezen: liever dicht
+  }
+  return open ? respond_() : refuse_();
+}
+
+/** Weg met sleutel, voor het afgeschermde dashboard. Verwacht {"key":"..."}; zonder ingestelde FEED_KEY altijd dicht. */
+function doPost(e) {
+  var given, key;
+  try {
+    given = JSON.parse(e.postData.contents).key;
+    key = PropertiesService.getScriptProperties().getProperty('FEED_KEY');
+  } catch (err) {
+    return refuse_();
+  }
+  key = String(key || '').trim();
+  return key && typeof given === 'string' && given.trim() === key ? respond_() : refuse_();
+}
+
+function respond_() {
+  var body;
+  try {
+    body = getPayloadCached_();
+  } catch (err) {
+    body = JSON.stringify({ ok: false, error: shortError_(err) });
+  }
+  return json_(body);
+}
+
+function refuse_() {
+  return json_(JSON.stringify({ ok: false, error: 'geen toegang' }));
+}
+
+function json_(body) {
+  return ContentService.createTextOutput(body)
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function getPayloadCached_() {
+  var docId = getDocId_();
+  var cache = null;
+  var key = 'hhd-json-v' + CONTRACT_VERSION + '-' + SCRIPT_BUILD + '-' + docId;
+  if (CACHE_SECONDS > 0) {
+    try { cache = CacheService.getScriptCache(); } catch (e) { cache = null; }
+    if (cache) {
+      var hit = cache.get(key);
+      if (hit) return hit;
+    }
+  }
+  var payload = JSON.stringify(buildPayload_(docId));
+  if (cache) {
+    try { cache.put(key, payload, Math.min(CACHE_SECONDS, 15)); } catch (e) { /* te groot o.i.d.: negeren */ }
+  }
+  return payload;
+}
+
+function getDocId_() {
+  try {
+    var p = PropertiesService.getScriptProperties().getProperty('DOC_ID');
+    if (p && String(p).trim()) return String(p).trim();
+  } catch (e) { /* geen properties: standaard gebruiken */ }
+  return DOC_ID;
+}
+
+function buildPayload_(docId) {
+  var doc;
+  try {
+    doc = DocumentApp.openById(docId);
+  } catch (err) {
+    throw new Error('Document niet te openen (controleer DOC_ID en autorisatie)');
+  }
+  var grids = collectTableGrids_(doc);
+  var result = extractFromGrids(grids);
+  if (!result.ok) return result;
+  result.generated = new Date().toISOString();
+  result.docModified = getDocModified_(docId);
+  var photos = getPhotoLinks_();
+  for (var i = 0; i < result.events.length; i++) {
+    var link = photos[result.events[i].n];
+    if (link) result.events[i].photos = link;
+  }
+  return {
+    ok: true,
+    version: CONTRACT_VERSION,
+    generated: result.generated,
+    docModified: result.docModified,
+    events: result.events,
+    planned: result.planned,
+    warnings: result.warnings,
+    build: SCRIPT_BUILD
+  };
+}
+

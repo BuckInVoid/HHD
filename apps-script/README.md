@@ -68,6 +68,8 @@ Geef de `/exec`-URL door aan degene die het dashboard beheert. Die zet de URL in
 
 Voor het aanpassen van de **doc** hoef je niets te doen. Dit is alleen nodig als je **Code.gs** zelf wijzigt:
 
+> `Code.gs` wordt gemaakt uit de losse bestanden in [`src/`](src/README.md). Wijzig daar, voer `npm run build:script` uit en plak daarna de nieuwe `Code.gs` in de editor. Hoog bij elke wijziging `SCRIPT_BUILD` op.
+
 1. **Implementeren → Implementaties beheren**.
 2. Klik bij je web-app op het potlood (**Bewerken**).
 3. Kies bij **Versie** de optie **Nieuwe versie** en klik op **Implementeren**.
