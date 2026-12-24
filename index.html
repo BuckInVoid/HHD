@@ -733,11 +733,11 @@ if(standalone()&&navigator.canShare&&navigator.canShare({files:[file]})){try{awa
 const u=URL.createObjectURL(file),a=el("a",{href:u,download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)}
 $("hero-cal").addEventListener("click",()=>{if(calPick)addToCal(calPick)});
 
-// Terugblik: de editie waarvan de verjaardag het dichtst bij vandaag ligt (hooguit 7 dagen ervoor of erna), anders niets.
-function renderAgo(){const b=$("ago"),now=new Date(),t=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()),Y=now.getFullYear();
-const c=EV.flatMap(e=>[Y-1,Y,Y+1].map(y=>({e,j:y-e.d.getUTCFullYear(),v:Math.round((Date.UTC(y,e.d.getUTCMonth(),e.d.getUTCDate())-t)/864e5)}))).filter(x=>x.j>0&&Math.abs(x.v)<=7).sort((a,b)=>Math.abs(a.v)-Math.abs(b.v)||a.e.d-b.e.d)[0];
-b.hidden=!c;if(!c)return;const e=c.e,wat=e.dag||e.avond;
-b.replaceChildren(el("span",{class:"muted"},`${c.v?"Rond deze tijd":"Vandaag"}, ${c.j} jaar geleden:`),el("button",{type:"button",onclick(){showRow(e.n)}},`editie ${e.n}`+(wat?` · ${wat}`:"")),...(e.photos?[photoLink(e)]:[]))}
+// Terugblik: alleen op de dag zelf, als een eerdere editie precies op deze dag en maand viel. Op andere dagen niets.
+// Vielen er meer op deze dag, dan de oudste.
+function renderAgo(){const b=$("ago"),now=new Date(),e=EV.filter(e=>e.d.getUTCMonth()===now.getMonth()&&e.d.getUTCDate()===now.getDate()&&e.d.getUTCFullYear()<now.getFullYear()).sort((x,y)=>x.d-y.d)[0];
+b.hidden=!e;if(!e)return;const wat=e.dag||e.avond;
+b.replaceChildren(el("span",{class:"muted"},`Vandaag, ${now.getFullYear()-e.d.getUTCFullYear()} jaar geleden:`),el("button",{type:"button",onclick(){showRow(e.n)}},`editie ${e.n}`+(wat?` · ${wat}`:"")),...(e.photos?[photoLink(e)]:[]))}
 
 // Maanstand van vandaag (gemiddelde maanmaand vanaf de nieuwe maan van 6 jan 2000; op ongeveer een halve dag nauwkeurig).
 function drawMoon(){const p=((Date.now()/864e5-10962.76)%29.530588)/29.530588,k=Math.cos(2*Math.PI*p),wax=p<.5,

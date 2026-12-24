@@ -350,14 +350,16 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       await page.close();
     });
 
-    await test('terugblik: juiste editie rond de datum, ook over de jaarwisseling, anders weg', async () => {
+    await test('terugblik: alleen op de dag zelf, anders weg', async () => {
       const { page } = await open(browser);
       const at = async d => { await page.clock.setFixedTime(new Date(d + 'T12:00:00')); return page.evaluate(() => { renderHero(); const a = document.getElementById('ago'); return a.hidden ? null : a.innerText.replace(/\s+/g, ' '); }); };
       assert.strictEqual(await at('2026-12-22'), 'Vandaag, 7 jaar geleden: editie 5 · Stopmotion, bubbelvoetbal');
-      assert(/^Rond deze tijd, 3 jaar geleden: editie 13/.test(await at('2027-01-03')), 'jaarwisseling');
-      assert.strictEqual(await at('2026-08-20'), null);
+      for (const d of ['2026-12-21', '2026-12-23', '2026-12-24', '2027-01-01', '2026-08-20']) assert.strictEqual(await at(d), null, d);
+      assert(/^Vandaag, 3 jaar geleden: editie 13/.test(await at('2026-12-31')), 'oudjaarsdag');
+      assert.strictEqual(await at('2018-11-10'), null, 'de dag van de editie zelf is geen terugblik');
+      const dagen = await page.evaluate(() => new Set(EV.map(e => e.d.toISOString().slice(5, 10))).size);
       let n = 0; for (let i = 0; i < 365; i++) if (await at(new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10))) n++;
-      assert(n > 180, 'dagen met terugblik: ' + n);
+      assert.strictEqual(n, dagen, 'dagen met terugblik');
       await page.close();
     });
 
