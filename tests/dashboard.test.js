@@ -73,6 +73,37 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
   const browser = await chromium.launch();
   try {
     // ---- Zonder live gegevens: de ingebakken stand -----------------------
+    await test('sfeer: vuurwerk alleen als de volgende editie rond de jaarwisseling valt; stil bij minder beweging', async () => {
+      const Y = new Date().getFullYear() + 1;
+      for (const [when, ny] of [[`31 december ${Y}`, true], [`22 mei ${Y}`, false]]) {
+        const { page, errors } = await open(browser, { reply: r => r.fulfill({ contentType: 'application/json', body: live(EV, [{ n: 4, when, orgs: ['Bas'], thema: '', status: 'Gepland' }]) }) });
+        assert.deepStrictEqual(errors, []);
+        assert.strictEqual(await page.evaluate(() => document.getElementById('hero').classList.contains('ny')), ny, when);
+        // De banner volgt het seizoen van die editie; rond de jaarwisseling geen seizoen
+        assert.deepStrictEqual(await page.evaluate(() => [...document.getElementById('hero').classList].filter(c => c.startsWith('s-'))), ny ? [] : ['s-lente'], when);
+        assert.deepStrictEqual(await page.evaluate(() => Array.from({ length: 12 }, (_, m) => seizoen(new Date(Date.UTC(2027, m, 15))))),
+          ['winter', 'winter', 'lente', 'lente', 'lente', 'zomer', 'zomer', 'zomer', 'herfst', 'herfst', 'herfst', 'winter']);
+        await page.waitForTimeout(1500);
+        assert.strictEqual(await page.evaluate(() => fwP.length > 0), ny, 'vuurwerk bij openen: ' + when);
+        assert.strictEqual(await page.textContent('#end-t'), 'Tot editie 4!');
+        // Skyline van Maastricht: elke verwijzing naar een gebouw bestaat, en het logo blijft leesbaar als tekst
+        assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('use')].map(u => u.getAttribute('href')).filter(h => !document.querySelector(h))), []);
+        assert.strictEqual((await page.textContent('header h1 .sr')).trim(), 'HHD');
+        // Eén figuurtje op de brug per organisator (6 in deze gegevens)
+        assert.strictEqual(await page.evaluate(() => document.querySelectorAll('#crew > g').length), 6);
+        // Onderaan is de achtergrond water (voor doorveren op een telefoon), bovenaan de gewone kleur
+        const onder = () => page.evaluate(() => document.body.classList.contains('onder'));
+        assert.strictEqual(await onder(), false);
+        await page.evaluate(() => scrollTo(0, 99999));
+        await page.waitForFunction(() => document.body.classList.contains('onder'));
+        await page.evaluate(() => scrollTo(0, 0));
+        await page.waitForFunction(() => !document.body.classList.contains('onder'));
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        assert.strictEqual(await page.evaluate(() => document.getAnimations().length), 0, 'beweging ondanks voorkeur');
+        assert.strictEqual(await page.evaluate(() => { fwP = []; fwLaunch(100, 40); return fwP.length; }), 0, 'vuurwerk ondanks voorkeur');
+        await page.close();
+      }
+    });
     await test('laatst bekende stand: laadt zonder fouten, alle edities, hero en tegels', async () => {
       const { page, errors } = await open(browser);
       assert.deepStrictEqual(errors, []);
@@ -190,7 +221,7 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       }
     });
 
-    await test('visueel: jaartallen als tussenkop, kleurstip per lid, icoon per soort, patroon in hero', async () => {
+    await test('visueel: jaartallen als tussenkop, kleurstip per lid, icoon per soort, heuvels in hero', async () => {
       const { page, errors } = await open(browser, { width: 390 });
       assert.deepStrictEqual(errors, []);
       const r = await page.evaluate(() => {
@@ -200,7 +231,7 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
         return { yrs, listDots: ev1.querySelectorAll('.ini').length, who: ev1.querySelector('.who').textContent, dots: dots.length,
           dotsHidden: dots.every(i => i.getAttribute('aria-hidden') === 'true' && i.textContent === ''), colors: new Set(dots.map(d => d.style.background)).size,
           icon: !!ev1.querySelector('.t svg.ti'), fIcons: document.querySelectorAll('.fbtn svg.ti').length,
-          pattern: getComputedStyle(document.getElementById('hero'), '::after').backgroundImage.includes('radial-gradient') };
+          pattern: document.querySelectorAll('#hero .hl').length === 3 && !!document.querySelector('#hero .town use') };
       });
       assert.deepStrictEqual(r.yrs, ['Gepland', '2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019', '2018']);
       assert.strictEqual(new Set(r.yrs).size, r.yrs.length, 'jaartal dubbel');
@@ -209,7 +240,7 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       assert(r.dots > 0 && r.dotsHidden, 'stipjes bij organisatoren ontbreken of zijn niet verborgen');
       assert.strictEqual(r.colors, r.dots, 'twee leden met dezelfde kleur');
       assert(r.icon, 'geen icoon in soort'); assert.strictEqual(r.fIcons, 5);
-      assert(r.pattern, 'geen patroon in hero');
+      assert(r.pattern, 'geen heuvels in hero');
       await page.close();
     });
 
@@ -319,14 +350,16 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       await page.close();
     });
 
-    await test('terugblik: juiste editie rond de datum, ook over de jaarwisseling, anders weg', async () => {
+    await test('terugblik: alleen op de dag zelf, anders weg', async () => {
       const { page } = await open(browser);
       const at = async d => { await page.clock.setFixedTime(new Date(d + 'T12:00:00')); return page.evaluate(() => { renderHero(); const a = document.getElementById('ago'); return a.hidden ? null : a.innerText.replace(/\s+/g, ' '); }); };
       assert.strictEqual(await at('2026-12-22'), 'Vandaag, 7 jaar geleden: editie 5 · Stopmotion, bubbelvoetbal');
-      assert(/^Rond deze tijd, 3 jaar geleden: editie 13/.test(await at('2027-01-03')), 'jaarwisseling');
-      assert.strictEqual(await at('2026-08-20'), null);
+      for (const d of ['2026-12-21', '2026-12-23', '2026-12-24', '2027-01-01', '2026-08-20']) assert.strictEqual(await at(d), null, d);
+      assert(/^Vandaag, 3 jaar geleden: editie 13/.test(await at('2026-12-31')), 'oudjaarsdag');
+      assert.strictEqual(await at('2018-11-10'), null, 'de dag van de editie zelf is geen terugblik');
+      const dagen = await page.evaluate(() => new Set(EV.map(e => e.d.toISOString().slice(5, 10))).size);
       let n = 0; for (let i = 0; i < 365; i++) if (await at(new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10))) n++;
-      assert(n > 180, 'dagen met terugblik: ' + n);
+      assert.strictEqual(n, dagen, 'dagen met terugblik');
       await page.close();
     });
 
