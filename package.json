@@ -8,7 +8,8 @@
   },
   "scripts": {
     "test": "npm run test:script && npm run test:dashboard && npm run test:slot",
-    "test:script": "node apps-script/test.js",
+    "build:script": "node apps-script/build.js",
+    "test:script": "node apps-script/build.js --check && node apps-script/test.js",
     "test:dashboard": "node tests/dashboard.test.js",
     "test:slot": "node tests/worker.test.js",
     "lint": "eslint ."

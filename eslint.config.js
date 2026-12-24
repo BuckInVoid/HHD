@@ -13,7 +13,7 @@ const rules = {
 module.exports = [
   { ignores: ['node_modules/', '_worker_site/', '.wrangler/'] },
   {
-    files: ['tests/**/*.js', 'apps-script/test.js', 'cloudflare/build.js', 'cloudflare/check.js', 'eslint.config.js'],
+    files: ['tests/**/*.js', 'apps-script/test.js', 'apps-script/build.js', 'cloudflare/build.js', 'cloudflare/check.js', 'eslint.config.js'],
     languageOptions: { ecmaVersion: 2024, sourceType: 'commonjs', globals: { ...globals.node } },
     rules
   },
@@ -30,7 +30,8 @@ module.exports = [
   },
   {
     // Apps Script: alle functies zijn globaal en worden door Google of vanuit de editor aangeroepen.
-    files: ['apps-script/**/*.gs'],
+    // Gecontroleerd wordt het samengevoegde Code.gs: de losse bestanden in src/ kennen elkaars functies niet.
+    files: ['apps-script/Code.gs'],
     languageOptions: {
       ecmaVersion: 2020,
       sourceType: 'script',
@@ -40,7 +41,7 @@ module.exports = [
         UrlFetchApp: 'readonly', Utilities: 'readonly', console: 'readonly'
       }
     },
-    // Code.gs blijft in deze stap ongewijzigd (het staat zo live); de drie stijlregels gaan aan zodra het bestand is opgesplitst.
+    // De drie stijlregels staan uit zolang de code gelijk moet blijven aan wat live staat; aanzetten bij de eerstvolgende inhoudelijke wijziging.
     rules: { ...rules, 'no-unused-vars': 'off', 'preserve-caught-error': 'off', 'no-useless-assignment': 'off', 'no-useless-escape': 'off' }
   }
 ];
