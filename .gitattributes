@@ -1,0 +1,5 @@
+# Altijd dezelfde regeleinden, ook op Windows: Code.gs moet byte voor byte gelijk blijven aan apps-script/src/.
+* text=auto eol=lf
+*.gs text eol=lf
+*.png binary
+*.jpg binary

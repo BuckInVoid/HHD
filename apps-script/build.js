@@ -1,5 +1,5 @@
 // Maakt apps-script/Code.gs uit de losse bestanden in apps-script/src/, op volgorde van bestandsnaam.
-// Uitvoeren: npm run build:script. Alleen controleren of Code.gs bij is: node apps-script/build.js --check
+// Uitvoeren: npm run build:script (of node apps-script/build.js; er zijn geen pakketten voor nodig). Alleen controleren of Code.gs bij is: node apps-script/build.js --check
 // Code.gs is het bestand dat in script.google.com wordt geplakt. Wijzig het niet met de hand: pas src/ aan en maak het opnieuw.
 'use strict';
 const fs = require('fs');
@@ -13,7 +13,7 @@ function bundle() {
   if (!files.length) throw new Error('geen .gs-bestanden in apps-script/src/');
   return files.map((f) => {
     const text = fs.readFileSync(path.join(SRC, f), 'utf8');
-    if (!text.endsWith('\n')) throw new Error(`src/${f} moet eindigen op een lege regel`);
+    if (!text.endsWith('\n')) throw new Error(`src/${f} moet eindigen op een regeleinde`);
     return text;
   }).join('');
 }
@@ -23,7 +23,7 @@ if (require.main === module) {
   try {
     const text = bundle();
     if (process.argv.includes('--check')) {
-      if (fs.readFileSync(OUT, 'utf8') !== text) throw new Error('Code.gs loopt niet gelijk met apps-script/src/. Voer uit: npm run build:script');
+      if (!fs.readFileSync(OUT).equals(Buffer.from(text, 'utf8'))) throw new Error('Code.gs loopt niet gelijk met apps-script/src/. Voer uit: npm run build:script');
       console.log('ok   Code.gs is gelijk aan apps-script/src/');
     } else {
       fs.writeFileSync(OUT, text);
