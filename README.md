@@ -1,0 +1,66 @@
+# HHD
+
+Dashboard van de vriendengroep: alle edities sinds 2018, wie organiseerde, wat we deden en wat er komt.
+
+- Live: <https://buckinvoid.github.io/HHD/>
+- Bron van alle gegevens: de Google Doc "Overzicht evenementen". Het dashboard toont alleen; wijzigen doe je in de doc.
+
+## Hoe het werkt
+
+```
+Google Doc (privé)                 Google Drive (privé)
+ tab Gegevens: 3 tabellen           map met een submap per editie
+        │                                    │
+        └──────────────┬─────────────────────┘
+                       ▼
+        Apps Script web-app  (apps-script/Code.gs)
+         - geeft de tabellen als JSON
+         - vult elke 10 minuten de tab Overzicht in de doc
+                       │
+          ┌────────────┴─────────────┐
+          ▼                          ▼
+ GitHub Pages (open)        Cloudflare Worker (achter wachtwoord, zie cloudflare/)
+ index.html haalt de        cloudflare/worker.js toont het inlogscherm en
+ JSON rechtstreeks op       haalt de JSON op met een sleutel
+```
+
+Het dashboard is één statische pagina zonder server. Lukt het ophalen niet, dan toont de pagina de laatst opgehaalde stand uit de browser, en anders de ingebakken stand (`FALLBACK` in `index.html`).
+
+## Wat staat waar
+
+| Pad | Wat |
+|---|---|
+| `index.html` | Het hele dashboard: opmaak, tekeningen en script in één bestand |
+| `icon.png`, `og.jpg`, `robots.txt` | Pictogram, plaatje voor de linkvoorvertoning, zoekmachines weren |
+| `apps-script/` | Het script dat in script.google.com draait, met [installatie-uitleg](apps-script/README.md) en tests |
+| `cloudflare/` | Het wachtwoordslot, met [uitleg](cloudflare/README.md) |
+| `tests/` | Tests die het dashboard en het slot in een echte browser draaien |
+| `.github/workflows/ci.yml` | Controles bij elke PR, en live zetten na een merge op `main` |
+
+## Wijzigen en live zetten
+
+1. Maak een branch en een pull request. De controles draaien vanzelf.
+2. Na de merge op `main` staat het dashboard binnen een paar minuten live. Alleen als alle controles groen zijn. Is het wachtwoordslot aangezet, dan gaat ook die versie mee.
+3. **Uitzondering: `apps-script/Code.gs`.** Dat bestand gaat niet vanzelf live. Hoog `SCRIPT_BUILD` op, plak het bestand in script.google.com en maak een nieuwe versie van de implementatie. Zie [apps-script/README.md](apps-script/README.md).
+
+Terugdraaien: de PR terugdraaien in GitHub (**Revert**) en mergen.
+
+## Lokaal draaien
+
+Nodig: Node.js 22 of nieuwer.
+
+```
+npm ci                               # pakketten, versies uit package-lock.json
+npx playwright install chromium      # eenmalig: de browser voor de tests
+npm test                             # alle tests
+npm run lint                         # codecontrole
+```
+
+Losse onderdelen: `npm run test:script`, `npm run test:dashboard`, `npm run test:slot`. Het dashboard zelf bekijk je door `index.html` in een browser te openen.
+
+## Afspraken
+
+- De Google Doc is de enige bron en blijft privé. In deze repo komen geen wachtwoorden of sleutels; die staan als secret in GitHub en als scripteigenschap in het Apps Script.
+- Dezelfde waarde staat op een paar plekken (het adres van het Apps Script, de fotomap). De tests bewaken dat ze gelijk blijven.
+- Tekst uit de doc is onbetrouwbaar: het dashboard controleert hem en toont hem alleen als platte tekst, nooit als HTML.
+- Commentaar en teksten zijn Nederlands.

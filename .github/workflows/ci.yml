@@ -29,14 +29,18 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+          cache: npm
+      # Versies staan vast in package-lock.json; --ignore-scripts: geen installatiescripts van pakketten uitvoeren.
+      - name: Pakketten installeren
+        run: npm ci --ignore-scripts
+      - name: Codecontrole (ESLint)
+        run: npm run lint
       - name: Apps Script-tests
-        run: node apps-script/test.js
-      - name: Playwright installeren
-        run: |
-          npm install --no-save --no-package-lock playwright@1.63.0
-          npx playwright install --with-deps chromium
+        run: npm run test:script
+      - name: Browser installeren
+        run: npx playwright install --with-deps chromium
       - name: Dashboard-tests
-        run: node tests/dashboard.test.js
+        run: npm run test:dashboard
 
   slot:
     name: Controles wachtwoord
@@ -47,12 +51,13 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - name: Wrangler en Playwright installeren
+          cache: npm
+      - name: Pakketten en browser installeren
         run: |
-          npm install --no-save --no-package-lock wrangler@4.177.0 playwright@1.63.0
+          npm ci
           npx playwright install --with-deps chromium
       - name: Tests van het wachtwoordslot
-        run: node tests/worker.test.js
+        run: npm run test:slot
 
   deploy:
     name: Live zetten
@@ -70,7 +75,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Alleen de site-bestanden verzamelen
         run: |
           mkdir _site
@@ -92,9 +97,9 @@ jobs:
     concurrency:
       group: cloudflare
       cancel-in-progress: false
+    # Secrets staan bij de stappen die ze nodig hebben, niet bij de hele job: zo ziet het installeren van pakketten ze niet.
     env:
       HHD_URL: ${{ vars.HHD_URL }}
-      HHD_PASSWORD: ${{ secrets.HHD_PASSWORD }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -102,6 +107,7 @@ jobs:
           node-version: 22
       - name: Instellingen controleren
         env:
+          HHD_PASSWORD: ${{ secrets.HHD_PASSWORD }}
           HHD_FEED_KEY: ${{ secrets.HHD_FEED_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -116,9 +122,10 @@ jobs:
       - name: Site maken
         run: node cloudflare/build.js "$HHD_URL"
       - name: Wrangler installeren
-        run: npm install --no-save --no-package-lock wrangler@4.177.0
+        run: npm ci
       - name: Live zetten op Cloudflare
         env:
+          HHD_PASSWORD: ${{ secrets.HHD_PASSWORD }}
           HHD_FEED_KEY: ${{ secrets.HHD_FEED_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -128,4 +135,6 @@ jobs:
           node -e 'require("fs").writeFileSync(process.argv[1], JSON.stringify({ SITE_PASSWORD: process.env.HHD_PASSWORD, FEED_KEY: process.env.HHD_FEED_KEY }), { mode: 0o600 })' "$RUNNER_TEMP/secrets.json"
           npx wrangler deploy --config cloudflare/wrangler.jsonc --secrets-file "$RUNNER_TEMP/secrets.json" --var "BUILD_TIME:$(LC_ALL=C date -u '+%a, %d %b %Y %H:%M:%S GMT')" --message "${GITHUB_SHA::7}"
       - name: Slot controleren
+        env:
+          HHD_PASSWORD: ${{ secrets.HHD_PASSWORD }}
         run: node cloudflare/check.js "$HHD_URL"
