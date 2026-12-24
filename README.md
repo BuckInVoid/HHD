@@ -40,7 +40,7 @@ Het dashboard is één statische pagina zonder server. Lukt het ophalen niet, da
 ## Wijzigen en live zetten
 
 1. Maak een branch en een pull request. De controles draaien vanzelf.
-2. Na de merge op `main` staat het dashboard binnen een paar minuten live. Alleen als alle controles groen zijn.
+2. Na de merge op `main` staat het dashboard binnen een paar minuten live. Alleen als alle controles groen zijn. Is het wachtwoordslot aangezet, dan gaat ook die versie mee.
 3. **Uitzondering: `apps-script/Code.gs`.** Dat bestand gaat niet vanzelf live. Hoog `SCRIPT_BUILD` op, plak het bestand in script.google.com en maak een nieuwe versie van de implementatie. Zie [apps-script/README.md](apps-script/README.md).
 
 Terugdraaien: de PR terugdraaien in GitHub (**Revert**) en mergen.

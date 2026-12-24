@@ -15,3 +15,5 @@ updates:
     groups:
       pakketten:
         patterns: ['*']
+        # Grote versiesprongen komen als losse PR, zodat één brekende update de rest niet tegenhoudt.
+        update-types: [minor, patch]

@@ -97,9 +97,9 @@ jobs:
     concurrency:
       group: cloudflare
       cancel-in-progress: false
+    # Secrets staan bij de stappen die ze nodig hebben, niet bij de hele job: zo ziet het installeren van pakketten ze niet.
     env:
       HHD_URL: ${{ vars.HHD_URL }}
-      HHD_PASSWORD: ${{ secrets.HHD_PASSWORD }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -107,6 +107,7 @@ jobs:
           node-version: 22
       - name: Instellingen controleren
         env:
+          HHD_PASSWORD: ${{ secrets.HHD_PASSWORD }}
           HHD_FEED_KEY: ${{ secrets.HHD_FEED_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -124,6 +125,7 @@ jobs:
         run: npm ci
       - name: Live zetten op Cloudflare
         env:
+          HHD_PASSWORD: ${{ secrets.HHD_PASSWORD }}
           HHD_FEED_KEY: ${{ secrets.HHD_FEED_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -133,4 +135,6 @@ jobs:
           node -e 'require("fs").writeFileSync(process.argv[1], JSON.stringify({ SITE_PASSWORD: process.env.HHD_PASSWORD, FEED_KEY: process.env.HHD_FEED_KEY }), { mode: 0o600 })' "$RUNNER_TEMP/secrets.json"
           npx wrangler deploy --config cloudflare/wrangler.jsonc --secrets-file "$RUNNER_TEMP/secrets.json" --var "BUILD_TIME:$(LC_ALL=C date -u '+%a, %d %b %Y %H:%M:%S GMT')" --message "${GITHUB_SHA::7}"
       - name: Slot controleren
+        env:
+          HHD_PASSWORD: ${{ secrets.HHD_PASSWORD }}
         run: node cloudflare/check.js "$HHD_URL"
