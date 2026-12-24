@@ -87,6 +87,13 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
         assert.strictEqual((await page.textContent('header h1 .sr')).trim(), 'HHD');
         // Eén figuurtje op de brug per organisator (6 in deze gegevens)
         assert.strictEqual(await page.evaluate(() => document.querySelectorAll('#crew > g').length), 6);
+        // Onderaan is de achtergrond water (voor doorveren op een telefoon), bovenaan de gewone kleur
+        const onder = () => page.evaluate(() => document.body.classList.contains('onder'));
+        assert.strictEqual(await onder(), false);
+        await page.evaluate(() => scrollTo(0, 99999));
+        await page.waitForFunction(() => document.body.classList.contains('onder'));
+        await page.evaluate(() => scrollTo(0, 0));
+        await page.waitForFunction(() => !document.body.classList.contains('onder'));
         await page.emulateMedia({ reducedMotion: 'reduce' });
         assert.strictEqual(await page.evaluate(() => document.getAnimations().length), 0, 'beweging ondanks voorkeur');
         assert.strictEqual(await page.evaluate(() => { fwP = []; fwLaunch(100, 40); return fwP.length; }), 0, 'vuurwerk ondanks voorkeur');
