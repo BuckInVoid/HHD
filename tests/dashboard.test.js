@@ -79,6 +79,10 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
         const { page, errors } = await open(browser, { reply: r => r.fulfill({ contentType: 'application/json', body: live(EV, [{ n: 4, when, orgs: ['Bas'], thema: '', status: 'Gepland' }]) }) });
         assert.deepStrictEqual(errors, []);
         assert.strictEqual(await page.evaluate(() => document.getElementById('hero').classList.contains('ny')), ny, when);
+        // De banner volgt het seizoen van die editie; rond de jaarwisseling geen seizoen
+        assert.deepStrictEqual(await page.evaluate(() => [...document.getElementById('hero').classList].filter(c => c.startsWith('s-'))), ny ? [] : ['s-lente'], when);
+        assert.deepStrictEqual(await page.evaluate(() => Array.from({ length: 12 }, (_, m) => seizoen(new Date(Date.UTC(2027, m, 15))))),
+          ['winter', 'winter', 'lente', 'lente', 'lente', 'zomer', 'zomer', 'zomer', 'herfst', 'herfst', 'herfst', 'winter']);
         await page.waitForTimeout(1500);
         assert.strictEqual(await page.evaluate(() => fwP.length > 0), ny, 'vuurwerk bij openen: ' + when);
         assert.strictEqual(await page.textContent('#end-t'), 'Tot editie 4!');
