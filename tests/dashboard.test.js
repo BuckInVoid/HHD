@@ -96,6 +96,12 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
         assert.strictEqual(await onder(), false);
         await page.evaluate(() => scrollTo(0, 99999));
         await page.waitForFunction(() => document.body.classList.contains('onder'));
+        // Geen vaste laag achter de pagina, en de achtergrond stopt precies waar de pagina stopt: daaronder is alleen water
+        assert.deepStrictEqual(await page.evaluate(() => {
+          const sky = document.querySelector('.sky'), r = e => Math.round(e.getBoundingClientRect().bottom);
+          return [[sky, ...sky.querySelectorAll('*')].filter(e => getComputedStyle(e).position === 'fixed').length,
+            r(sky) - r(document.documentElement), r(sky) - r(document.querySelector('footer.end')), Math.max(0, r(sky.firstElementChild) - r(sky))];
+        }), [0, 0, 0, 0]);
         await page.evaluate(() => scrollTo(0, 0));
         await page.waitForFunction(() => !document.body.classList.contains('onder'));
         await page.emulateMedia({ reducedMotion: 'reduce' });
