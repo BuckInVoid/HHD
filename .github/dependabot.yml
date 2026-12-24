@@ -1,0 +1,17 @@
+# Eén keer per maand één PR per soort, zodat versies van actions en pakketten niet ongemerkt verouderen.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      pakketten:
+        patterns: ['*']

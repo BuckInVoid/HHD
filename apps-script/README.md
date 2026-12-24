@@ -102,7 +102,7 @@ Zo blijft de URL gelijk. (De tijdtrigger voor het overzicht gebruikt altijd de l
 - **Interval aanpassen:** zet `TRIGGER_MINUTES` bovenaan `Code.gs` op 1, 5, 10, 15 of 30 (andere waarden staat Google niet toe) en voer **installTrigger** opnieuw uit. Elk uur: vervang in `installTrigger` `.everyMinutes(TRIGGER_MINUTES)` door `.everyHours(1)` en voer het opnieuw uit. `installTrigger` verwijdert eerst de oude trigger, er komt er dus nooit meer dan één.
 - **Overzicht direct verversen:** voer **installTrigger** opnieuw uit (forceert een nieuwe versie), of **updateOverview** (doet alleen iets als de gegevens veranderd zijn).
 - **Kosten/quotum:** gratis. Een consumentenaccount (gmail) heeft 90 minuten trigger-runtijd per dag. Een run duurt naar verwachting enkele seconden (meestal alleen lezen en vergelijken), dus elke 10 minuten (144 runs per dag) blijft naar verwachting ruim binnen dat quotum. *Aanname, niet gemeten:* kijk na een paar dagen bij **Uitvoeringen** hoe lang een run echt duurt. Elk uur is ook prima en kost nog minder.
-- Lokaal testen: `node apps-script/test.js`.
+- Lokaal testen: `npm run test:script` (of `node apps-script/test.js`; hiervoor zijn geen pakketten nodig).
 
 ## Goed om te weten
 

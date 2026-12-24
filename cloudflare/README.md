@@ -9,7 +9,7 @@ Bezoekers vullen één keer het wachtwoord van de groep in. Een cookie onthoudt 
 | `build.js` | Maakt de site uit `index.html`; alleen de adressen veranderen |
 | `check.js` | Controle na elke keer live zetten: dicht zonder wachtwoord, open mét |
 
-Lokaal testen: `npm install --no-save wrangler@4.177.0 playwright@1.63.0`, daarna `node tests/worker.test.js`.
+Lokaal testen: `npm ci`, daarna `npm run test:slot`.
 
 ## Aanzetten
 

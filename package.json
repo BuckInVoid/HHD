@@ -1,0 +1,23 @@
+{
+  "name": "hhd",
+  "version": "1.0.0",
+  "private": true,
+  "description": "HHD-dashboard: statische pagina, Apps Script-koppeling met de Google Doc en een wachtwoordslot op Cloudflare.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "npm run test:script && npm run test:dashboard && npm run test:slot",
+    "test:script": "node apps-script/test.js",
+    "test:dashboard": "node tests/dashboard.test.js",
+    "test:slot": "node tests/worker.test.js",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "playwright": "1.63.0",
+    "wrangler": "4.177.0"
+  }
+}
