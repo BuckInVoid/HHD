@@ -14,7 +14,13 @@ const ROOT = 'https://drive.google.com/drive/folders/1qb-QG2-y5EjWiS0fv9PqkWIbVK
 const results = [];
 let failed = 0;
 
+// DEEL=1/2 draait de helft van de tests, DEEL=2/2 de andere helft; samen precies alles. Zonder DEEL draait alles.
+const [DEEL, DELEN] = (process.env.DEEL || '1/1').split('/').map(Number);
+assert(DELEN >= 1 && DEEL >= 1 && DEEL <= DELEN, 'DEEL moet eruitzien als 1/2');
+let nummer = 0;
+
 async function test(name, fn) {
+  if (nummer++ % DELEN !== DEEL - 1) return;
   try { await fn(); results.push('ok   ' + name); }
   catch (e) { failed++; results.push('FOUT ' + name + '\n     ' + String(e && e.message || e).split('\n').join('\n     ')); }
 }

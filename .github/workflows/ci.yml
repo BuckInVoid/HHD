@@ -19,6 +19,8 @@ concurrency:
 permissions:
   contents: read
 
+# GitHub rekent per job en rondt elke job af op hele minuten. Daarom zitten alle controles in één job.
+# Publiceren blijft apart: zo krijgen de pakketten van de tests geen rechten om iets live te zetten.
 jobs:
   test:
     name: Controles
@@ -37,31 +39,25 @@ jobs:
         run: npm run lint
       - name: Apps Script-tests
         run: npm run test:script
+      # Alleen de browser zonder venster; de systeempakketten staan al op de runner van GitHub.
       - name: Browser installeren
-        run: npx playwright install --with-deps chromium
-      - name: Dashboard-tests
-        run: npm run test:dashboard
-
-  slot:
-    name: Controles wachtwoord
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - name: Pakketten en browser installeren
+        run: npx playwright install --only-shell chromium
+      # Tegelijk, zodat de job onder een minuut blijft. Alles draait altijd af; één fout maakt de stap rood.
+      - name: Dashboard-tests en tests van het wachtwoordslot
         run: |
-          npm ci
-          npx playwright install --with-deps chromium
-      - name: Tests van het wachtwoordslot
-        run: npm run test:slot
+          DEEL=1/2 npm run test:dashboard > "$RUNNER_TEMP/dashboard-1.log" 2>&1 & een=$!
+          DEEL=2/2 npm run test:dashboard > "$RUNNER_TEMP/dashboard-2.log" 2>&1 & twee=$!
+          npm run test:slot > "$RUNNER_TEMP/slot.log" 2>&1 & slot=$!
+          fout=0
+          wait $een || fout=1
+          wait $twee || fout=1
+          wait $slot || fout=1
+          cat "$RUNNER_TEMP"/dashboard-1.log "$RUNNER_TEMP"/dashboard-2.log "$RUNNER_TEMP"/slot.log
+          exit $fout
 
   deploy:
     name: Live zetten
-    needs: [test, slot]
+    needs: test
     if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -89,7 +85,7 @@ jobs:
 
   cloudflare:
     name: Live zetten achter wachtwoord
-    needs: [test, slot]
+    needs: test
     # Zolang HHD_URL leeg is, gebeurt hier niets.
     if: ${{ vars.HHD_URL != '' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
