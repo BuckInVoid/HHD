@@ -16,7 +16,8 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="HHD: alle edities sinds 2018">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0a8f8a">
+<meta name="theme-color" content="#f7f9fc" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#121815" media="(prefers-color-scheme:dark)">
 <meta name="claude:search" content="Dashboard van een vriendengroep die sinds 2018 om de beurt een dag vol activiteiten organiseert. Toont kerncijfers, een tijdlijn, een verdeling per soort activiteit, een raster van maand en jaar, een raster van wie wanneer organiseerde en de geplande edities. De volledige lijst van edities is te filteren op soort en organisator. Bovenaan de volgende editie met aftelling. Statistiekenpagina, jaaroverzicht, tijdlijn per editie, raster per organisator.">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
@@ -47,7 +48,9 @@ h2{font-size:18px;font-weight:700;margin-bottom:12px}
 .sky b{display:block;position:sticky;top:-140px;height:calc(100vh + 240px);height:calc(100lvh + 240px);max-height:100%;overflow:hidden}
 .sky i{position:absolute;inset:-12%;background:radial-gradient(48% 52% at 12% 8%,var(--w1),transparent),radial-gradient(46% 56% at 92% 14%,var(--w2),transparent),radial-gradient(44% 50% at 84% 96%,var(--w3),transparent),radial-gradient(46% 46% at 8% 98%,var(--w4),transparent);animation:drift 40s ease-in-out infinite alternate}
 /* De lijnen scrollen mee weg, zodat ze niet achter de lijst blijven hangen */
-.lines{position:absolute;z-index:-1;top:0;left:0;width:100%;height:860px;overflow:hidden;pointer-events:none}
+/* De pagina loopt bovenaan zacht over in de paginakleur, dezelfde kleur die je ziet bij doorveren op een telefoon. Onderaan doet .end::after dat met water. */
+.sky::after{content:"";position:absolute;inset:0 0 auto;height:150px;background:linear-gradient(var(--bg) 8%,transparent)}
+.lines{-webkit-mask-image:linear-gradient(transparent 12px,#000 150px);mask-image:linear-gradient(transparent 12px,#000 150px);position:absolute;z-index:-1;top:0;left:0;width:100%;height:860px;overflow:hidden;pointer-events:none}
 .lines svg{position:absolute;top:0;right:0;width:max(100%,1100px);height:auto;fill:none;stroke:var(--contour);stroke-width:1.2;-webkit-mask-image:radial-gradient(75% 95% at 88% 0,#000 30%,transparent);mask-image:radial-gradient(75% 95% at 88% 0,#000 30%,transparent)}
 @media (max-width:899.98px){.lines svg{opacity:.6}}
 @keyframes drift{from{transform:translate3d(-3%,-2%,0) scale(1)}to{transform:translate3d(3%,3%,0) scale(1.08)}}
@@ -262,7 +265,8 @@ header .muted{color:color-mix(in srgb,var(--muted) 55%,var(--ink))}
 :root[data-theme="dark"] .end{--sun:#e08a4e;--dusk:rgba(190,96,52,.3);--e1:#1d4a4a;--e2:#153a3d;--e3:#061a1c;--r1:#1c4a4d;--r2:var(--diep);--cr:#f0dbb6;--st:#4b5452;--sh:#22302f;--rd:#38423f;--ar:#0c1d1f;--pt:#6d7672;--s1:#ffd58a;--s2:#ee9350;--s3:#b9503c;--wk:#6b4334;--g0:#0b1513;--g1:#10302f;--g2:#1a4540;--g3:#3d6550;--bt:#8f9a94;--bh:#07191d;--bw:#f0c070}
 :root[data-theme="dark"] .town.dag{--mr:#8f2f38;--mb:#454640;--mt:#2b444e;--md:#03090c;--ms:#46585a;--mz:#234049;--mh:#33474c;--mi:#2a3c42;--ml:#b98d4c}
 .end svg{position:absolute;inset:0;width:100%;height:100%}
-.end p{position:absolute;left:0;right:0;bottom:10px;margin:0;text-align:center;font:700 16px/1.3 var(--display);color:#fff}
+.end::after{content:"";position:absolute;inset:auto 0 0;height:30%;background:linear-gradient(transparent,color-mix(in srgb,var(--diep) 55%,transparent) 45%,var(--diep) 92%)}
+.end p{z-index:1;position:absolute;left:0;right:0;bottom:10px;margin:0;text-align:center;font:700 16px/1.3 var(--display);color:#fff}
 .boot{--b0:-140px;--b1:1580px;transform:translate(470px,268px);animation:vaar 113s linear -40s infinite}
 #boot{animation:dein 3.4s ease-in-out infinite alternate}
 @keyframes vaar{from{transform:translate(var(--b0),268px)}to{transform:translate(var(--b1),268px)}}
