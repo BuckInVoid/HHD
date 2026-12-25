@@ -41,14 +41,19 @@ jobs:
         run: npm run test:script
       # Alleen de browser zonder venster; de systeempakketten staan al op de runner van GitHub.
       - name: Browser installeren
-        id: browser
         run: npx playwright install --only-shell chromium
-      - name: Dashboard-tests
-        run: npm run test:dashboard
-      # Ook draaien als de dashboard-tests falen: zo zie je in één keer alles wat stuk is.
-      - name: Tests van het wachtwoordslot
-        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
-        run: npm run test:slot
+      # Tegelijk, zodat de job onder een minuut blijft. Alles draait altijd af; één fout maakt de stap rood.
+      - name: Dashboard-tests en tests van het wachtwoordslot
+        run: |
+          DEEL=1/2 npm run test:dashboard > "$RUNNER_TEMP/dashboard-1.log" 2>&1 & een=$!
+          DEEL=2/2 npm run test:dashboard > "$RUNNER_TEMP/dashboard-2.log" 2>&1 & twee=$!
+          npm run test:slot > "$RUNNER_TEMP/slot.log" 2>&1 & slot=$!
+          fout=0
+          wait $een || fout=1
+          wait $twee || fout=1
+          wait $slot || fout=1
+          cat "$RUNNER_TEMP"/dashboard-1.log "$RUNNER_TEMP"/dashboard-2.log "$RUNNER_TEMP"/slot.log
+          exit $fout
 
   deploy:
     name: Live zetten
