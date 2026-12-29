@@ -1,6 +1,8 @@
 # CI/CD voor het HHD-dashboard.
-# - Bij elke pull request en elke push naar main: alle controles (Apps Script-tests + dashboard in een echte browser).
-# - Na geslaagde controles op main: automatisch live zetten via GitHub Pages ("Build and deployment" → Source: GitHub Actions).
+# - Een push of een nieuwe PR start niets: een privérepo verbruikt bij elke run tegoed.
+# - PR met het label "controle": alle controles (Apps Script-tests + dashboard in een echte browser). Hooguit een paar minuten per keer.
+# - Live zetten: Actions → "Controles en publiceren" → Run workflow op main. Eerst draaien alle controles.
+# - Zolang de repo openbaar is, gaat die run ook live via GitHub Pages ("Build and deployment" → Source: GitHub Actions).
 #   Dat stopt vanzelf zodra de repo privé is.
 # - Afgeschermde versie op Cloudflare: gaat pas live als de repo-variabele HHD_URL is ingevuld. Zie cloudflare/README.md.
 #   Handmatig opnieuw live zetten: Actions → "Controles en publiceren" → Run workflow (op main).
@@ -8,12 +10,11 @@ name: Controles en publiceren
 
 on:
   pull_request:
-  push:
-    branches: [main]
+    types: [labeled]
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event.label.name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -24,6 +25,7 @@ permissions:
 jobs:
   test:
     name: Controles
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.label.name == 'controle' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -58,7 +60,7 @@ jobs:
   deploy:
     name: Live zetten
     needs: test
-    if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -87,7 +89,7 @@ jobs:
     name: Live zetten achter wachtwoord
     needs: test
     # Zolang HHD_URL leeg is, gebeurt hier niets.
-    if: ${{ vars.HHD_URL != '' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    if: ${{ vars.HHD_URL != '' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
