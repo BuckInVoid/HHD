@@ -37,15 +37,15 @@ Het dashboard is één statische pagina zonder server. Lukt het ophalen niet, da
 | `apps-script/` (overig) | [Installatie-uitleg](apps-script/README.md), tests en `build.js` dat `Code.gs` maakt |
 | `cloudflare/` | Het wachtwoordslot, met [uitleg](cloudflare/README.md) |
 | `tests/` | Tests die het dashboard en het slot in een echte browser draaien |
-| `.github/workflows/ci.yml` | Controles bij elke PR, en live zetten na een merge op `main` |
+| `.github/workflows/ci.yml` | Controles bij het label `controle`, en live zetten met Run workflow op `main` |
 
 ## Wijzigen en live zetten
 
-1. Maak een branch en een pull request. De controles draaien vanzelf.
-2. Na de merge op `main` staat het dashboard binnen een paar minuten live. Alleen als alle controles groen zijn. Is het wachtwoordslot aangezet, dan gaat ook die versie mee.
+1. Maak een branch en een pull request. Zet het label `controle` erop als hij af is: dan draaien de controles.
+2. Start na de merge **Actions → Controles en publiceren → Run workflow** op `main`. Het dashboard gaat alleen live als alle controles groen zijn. Is het wachtwoordslot aangezet, dan gaat die versie mee.
 3. **Uitzondering: het Apps Script.** Dat gaat niet vanzelf live. Wijzig de bestanden in `apps-script/src/`, hoog `SCRIPT_BUILD` op (in `00-instellingen.gs`) en voer `npm run build:script` uit. Plak daarna `apps-script/Code.gs` in script.google.com en maak een nieuwe versie van de implementatie. De controles falen als `Code.gs` niet gelijk loopt met `src/`. Zie [apps-script/README.md](apps-script/README.md).
 
-Terugdraaien: de PR terugdraaien in GitHub (**Revert**) en mergen.
+Terugdraaien: de PR terugdraaien in GitHub (**Revert**), mergen en Run workflow starten.
 
 ## Lokaal draaien
 

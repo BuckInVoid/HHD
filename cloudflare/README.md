@@ -23,7 +23,7 @@ Zolang de repo-variabele `HHD_URL` leeg is, gebeurt er niets op Cloudflare. In G
 | Secret | `HHD_FEED_KEY` | Willekeurige sleutel, minstens 32 tekens. Dezelfde als `FEED_KEY` in het Apps Script |
 | Variable | `HHD_URL` | `https://hhd.<subdomein>.workers.dev`. **Als laatste invullen: dit is de schakelaar** |
 
-Daarna **Actions → Controles en publiceren → Run workflow**, of een merge op main. Bij elke volgende merge gaat het vanzelf.
+Daarna **Actions → Controles en publiceren → Run workflow** op `main`. Doe dat na elke merge opnieuw; een merge zelf zet niets live.
 
 In het Apps Script (**Projectinstellingen → Scripteigenschappen**):
 
@@ -36,6 +36,6 @@ In het Apps Script (**Projectinstellingen → Scripteigenschappen**):
 
 - **Wachtwoord wijzigen:** `HHD_PASSWORD` aanpassen en **Run workflow**. Iedereen moet het nieuwe één keer invullen.
 - **Code.gs gewijzigd:** `SCRIPT_BUILD` ophogen, plakken, opslaan, **Nieuwe versie**. De controle na het live zetten waarschuwt als het Apps Script een andere versie draait dan de repo.
-- **Terugdraaien:** de PR terugdraaien in GitHub (**Revert**) en mergen. Sneller: Cloudflare → Workers & Pages → `hhd` → **Deployments** → oudere versie → **Rollback**.
+- **Terugdraaien:** de PR terugdraaien in GitHub (**Revert**), mergen en Run workflow starten. Sneller: Cloudflare → Workers & Pages → `hhd` → **Deployments** → oudere versie → **Rollback**.
 - **Uitzetten:** `HHD_URL` leegmaken stopt nieuwe versies. De site zelf verdwijnt pas als je de Worker in Cloudflare verwijdert.
 - **Repo privé:** GitHub Pages stopt dan (GitHub Free) en de pipeline slaat die stap vanzelf over. Doe dit pas als het nieuwe adres werkt.
