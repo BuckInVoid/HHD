@@ -394,6 +394,17 @@ button.t:hover{filter:brightness(1.15)}
 .fold>summary h2{margin:0}
 .fold[open]>summary{margin-bottom:12px}
 @media (min-width:900px){.fold>summary{cursor:default;pointer-events:none}.fold>summary::after{display:none}}
+/* Video: altijd dicht bij het openen, op elk scherm. De speler van Google Drive laadt pas na openklappen. */
+.vid{padding:0}
+.vid>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px;padding:12px 18px;border-radius:16px}
+.vid>summary::-webkit-details-marker{display:none}
+.vid>summary::after{content:"";flex:none;width:9px;height:9px;margin:0 4px 4px auto;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.vid[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}
+.vid>summary h2{margin:0}
+#videos{display:flex;flex-direction:column;gap:16px;padding:0 18px 18px}
+#videos p{margin:0 0 8px;font-size:14px;font-weight:500}
+#videos iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#000}
+#videos a{display:inline-block;padding:8px 0;font-size:13px;color:var(--muted)}
 </style>
 
 <style>
@@ -454,6 +465,11 @@ button.t:hover{filter:brightness(1.15)}
   <p class="muted" style="margin:-6px 0 12px;font-size:13px">Elke kolom is een editie (nummers bovenaan), een lijn markeert een nieuw jaar. De stip is gekleurd naar soort. Volgorde: wie het eerst organiseerde. Tik op een naam om de lijst te filteren.</p>
   <div class="scroll"><div class="grid" id="orgs"></div></div>
   <div class="legend" id="legend2"></div>
+</details>
+
+<details class="card vid" id="vcard" hidden>
+  <summary><h2>Video</h2></summary>
+  <div id="videos"></div>
 </details>
 
 
@@ -580,6 +596,11 @@ if(!Array.isArray(r.orgs))return bad("organisatoren ontbreken");
 const raw=str(r.type),known=TYPES.find(([t])=>t.toLowerCase()===raw.toLowerCase()),type=known?known[0]:(raw||"Mix");
 seen.add(r.n);out.push({n:r.n,d,orgs:r.orgs.map(str).filter(Boolean),dag:str(r.dag),avond:str(r.avond),type,tk:known?known[0]:"Mix"})});
 return out.sort((a,b)=>a.n-b.n)}
+// Video's: alleen bestanden op Google Drive. Uit de link komt alleen het id; het adres van de speler maken we zelf.
+function cleanVideos(raw){const out=[];if(!Array.isArray(raw))return out;
+raw.forEach(r=>{const m=r&&typeof r==="object"&&/^https:\/\/drive\.google\.com\/(?:file\/d\/|(?:open|uc)\?(?:[^#]*&)?id=)([\w-]{10,})(?=[/?&#]|$)/.exec(str(r.url));
+if(m&&!out.some(v=>v.id===m[1]))out.push({id:m[1],title:str(r.title)||"Video"})});
+return out}
 function cleanPlanned(raw){if(!Array.isArray(raw))return [];
 return raw.filter(r=>r&&typeof r==="object"&&typeof r.n==="number"&&Number.isFinite(r.n)&&Array.isArray(r.orgs))
 .map(r=>({n:r.n,when:str(r.when),orgs:r.orgs.map(str).filter(Boolean),thema:str(r.thema),status:str(r.status)})).sort((a,b)=>a.n-b.n)}
@@ -813,10 +834,20 @@ TYPES.forEach(([t])=>["legend","legend2"].forEach(id=>$(id).append(el("span",{},
 {const wide=matchMedia("(min-width:900px)"),folds=[...document.querySelectorAll(".fold")];
 const set=()=>folds.forEach(f=>{f.open=wide.matches||"open" in f.dataset;f.querySelector("summary").tabIndex=wide.matches?-1:0});set();wide.addEventListener("change",set);
 $("hcard").addEventListener("toggle",()=>drawTimeline())}
-// Weetjes: met twee kolommen onderaan rechts, waar ruimte over is; anders direct onder de lijst.
-{const two=matchMedia("(min-width:1280px)"),put=()=>document.querySelector(two.matches?".colR":".colL").append($("factcard"));put();two.addEventListener("change",put)}
+// Weetjes: met twee kolommen onderaan rechts, waar ruimte over is; anders direct onder de lijst. Video altijd als laatste.
+{const two=matchMedia("(min-width:1280px)"),put=()=>{document.querySelector(two.matches?".colR":".colL").append($("factcard"));$("vcard").parentElement.append($("vcard"))};put();two.addEventListener("change",put)}
 addEventListener("resize",()=>{drawTimeline();drawVTimeline()});
 addEventListener("claude:export",e=>e.detail.setRows("#list",EV.map(x=>({"#":String(x.n),Datum:fmt(x.d),Organisatoren:x.orgs.join(", "),Overdag:x.dag,"'s Avonds":x.avond,Soort:x.type}))));
+
+// Speler pas laden na openklappen en weghalen bij dichtklappen: zo stopt het geluid en haalt de pagina niets bij Google op zolang hij dicht is.
+let VIDEOS=[];
+function drawVideos(){const c=$("vcard");c.hidden=!VIDEOS.length;
+$("videos").replaceChildren(...(c.open?VIDEOS:[]).map(v=>{const u=`https://drive.google.com/file/d/${v.id}/`;
+return el("div",{},el("p",{},v.title),el("iframe",{src:u+"preview",title:v.title,allow:"autoplay; fullscreen",allowFullscreen:true}),
+el("a",{href:u+"view",target:"_blank",rel:"noopener noreferrer"},"Speelt hij niet af? Open in Google Drive"))}))}
+// Alleen opnieuw tekenen als de lijst echt anders is, anders stopt een lopende video bij elke verversing.
+function setVideos(list){if(JSON.stringify(list)===JSON.stringify(VIDEOS))return;VIDEOS=list;drawVideos()}
+$("vcard").addEventListener("toggle",drawVideos);
 
 function render(events,planned){
 drawnDay=dayKey();EV=events;const N=EV.length,first=EV[0],last=EV[N-1];
@@ -906,11 +937,11 @@ const fallbackStatus=extra=>`Laatst bekende stand (${shownStand}).`+(extra?" "+e
 
 // Laatste live antwoord, bewaard op dit toestel. Wordt bij het openen direct getoond en opnieuw gecontroleerd als elke andere invoer.
 const LAST_KEY="hhd-laatste-stand";
-const saveLast=j=>{try{localStorage.setItem(LAST_KEY,JSON.stringify({at:Date.now(),events:j.events,planned:j.planned}))}catch{/* geen opslag: dan de ingebakken stand */}};
+const saveLast=j=>{try{localStorage.setItem(LAST_KEY,JSON.stringify({at:Date.now(),events:j.events,planned:j.planned,videos:j.videos}))}catch{/* geen opslag: dan de ingebakken stand */}};
 function readLast(){try{const s=JSON.parse(localStorage.getItem(LAST_KEY)),at=new Date(s.at),events=cleanEvents(s.events);
 if(!events.length||typeof s.at!=="number"||isNaN(at))return null;
 const done=new Set(events.map(e=>e.n));
-return {events,planned:cleanPlanned(s.planned).filter(p=>!done.has(p.n)),stand:`${at.getDate()} ${MND[at.getMonth()]} ${at.getFullYear()}, ${at.toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"})}`}}catch{return null}}
+return {events,videos:cleanVideos(s.videos),planned:cleanPlanned(s.planned).filter(p=>!done.has(p.n)),stand:`${at.getDate()} ${MND[at.getMonth()]} ${at.getFullYear()}, ${at.toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"})}`}}catch{return null}}
 const dataKey=x=>JSON.stringify([x.events.map(e=>[e.n,+e.d,e.orgs,e.dag,e.avond,e.type]),x.planned]);
 
 async function loadLive(){const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),FETCH_TIMEOUT);
@@ -925,19 +956,19 @@ if(Array.isArray(j.warnings)&&j.warnings.length)console.warn("HHD: meldingen van
 const events=cleanEvents(j.events);if(!events.length)throw new Error("geen geldige edities");
 const done=new Set(events.map(e=>e.n));
 saveLast(j);
-return {events,planned:cleanPlanned(j.planned).filter(p=>!done.has(p.n)),docModified:j.docModified}}
+return {events,videos:cleanVideos(j.videos),planned:cleanPlanned(j.planned).filter(p=>!done.has(p.n)),docModified:j.docModified}}
 finally{clearTimeout(timer)}}
 
 // Eerst direct de laatst bekende stand, daarna live gegevens zodra die binnen zijn.
 const start=(DATA_URL&&readLast())||{events:cleanEvents(FALLBACK.events),planned:cleanPlanned(FALLBACK.planned),stand:FALLBACK_STAND};
-shownStand=start.stand;render(start.events,start.planned);
+shownStand=start.stand;render(start.events,start.planned);setVideos(start.videos||[]);
 if(!DATA_URL)setStatus(fallbackStatus());
 else{setStatus(fallbackStatus("Live gegevens worden opgehaald…"));
 // Ververst elke minuut en bij terugkeren naar het tabblad; tekent alleen opnieuw als de gegevens veranderd zijn.
 let lastKey=dataKey(start),liveOnce=false,busy=false;
 const refresh=()=>{if(busy||document.hidden)return;busy=true;
 loadLive().then(live=>{const key=dataKey(live);
-if(key!==lastKey){render(live.events,live.planned);lastKey=key}liveOnce=true;
+if(key!==lastKey){render(live.events,live.planned);lastKey=key}setVideos(live.videos);liveOnce=true;
 const hm=new Date().toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"});
 const dm=typeof live.docModified==="string"?new Date(live.docModified):null;
 setStatus(`Live uit het overzichtsdocument, bijgewerkt om ${hm}.`+(dm&&!isNaN(dm)?` Document laatst gewijzigd op ${dm.toLocaleDateString("nl-NL",{day:"numeric",month:"short",year:"numeric"})}.`:""))})

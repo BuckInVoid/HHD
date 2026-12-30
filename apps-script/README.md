@@ -1,6 +1,6 @@
 # Doc → dashboard (Google Apps Script)
 
-Dit script leest twee tabellen uit de Google Doc **"Overzicht evenementen"** en geeft ze als data aan het dashboard (`index.html`). De doc is de enige bron: wat in de tabellen staat, verschijnt binnen ongeveer 15 seconden op het dashboard (na verversen van de pagina).
+Dit script leest de tabellen uit de Google Doc **"Overzicht evenementen"** en geeft ze als data aan het dashboard (`index.html`). De doc is de enige bron: wat in de tabellen staat, verschijnt binnen ongeveer 15 seconden op het dashboard (na verversen van de pagina).
 
 Daarnaast houdt het script in de doc zelf een **overzicht** bij (kerncijfers, wie is aan de beurt, ranglijst, edities per jaar, weetjes).
 
@@ -20,11 +20,17 @@ Daarnaast houdt het script in de doc zelf een **overzicht** bij (kerncijfers, wi
 - Staat een organisator niet in Leden, dan blijft de naam staan zoals hij is getypt. Het script meldt dat in `warnings` (zie Testen).
 - Namen in vrije tekst, zoals "bij Renée" bij Overdag of 's Avonds, worden niet omgezet.
 
+## Tabel Video's
+
+- In tab Gegevens staat een tabel **Video's** met de kolommen **Video** (titel) en **Link**. Elke rij met een link komt in het inklapbare blok *Video* op het dashboard. Rij of link weg = video weg.
+- Alleen links naar een bestand op Google Drive werken. Plak de link als gewone tekst, niet als "slimme chip": die kan het script niet lezen.
+- Het bestand in Drive moet op **Iedereen met de link** staan, anders zien anderen een foutmelding of inlogscherm.
+
 ## Wat is openbaar en wat niet?
 
 - **De doc blijft privé.** Het delen van de doc verandert niet.
-- Het script draait onder jouw account en geeft **alleen** de inhoud van de tabellen *Alle evenementen* en *Geplande edities* terug. Andere tekst, de tab *Overzicht* en de tab *Grafieken* worden niet meegestuurd.
-- **Wie de web-app-URL heeft, kan die twee tabellen lezen.** Het dashboard gebruikt die URL, dus iedereen die het dashboard kan openen, kan ze ook zien. Zet in die twee tabellen dus niets wat niet openbaar mag.
+- Het script draait onder jouw account en geeft **alleen** de inhoud van de tabellen *Alle evenementen*, *Geplande edities* en *Video's* terug. Andere tekst, de tab *Overzicht* en de tab *Grafieken* worden niet meegestuurd.
+- **Wie de web-app-URL heeft, kan die drie tabellen lezen, ook de videolinks.** Het dashboard gebruikt die URL, dus iedereen die het dashboard kan openen, kan ze ook zien. Zet in die tabellen dus niets wat niet openbaar mag.
 - **Dichtzetten kan.** Met scripteigenschap `FEED_KEY` geeft het script de gegevens ook aan het afgeschermde dashboard. Staat `OPEN_LINK` op `nee`, dan werkt alleen die weg nog. Zie [cloudflare/README.md](../cloudflare/README.md).
 
 ## Eenmalig installeren (ongeveer 10 minuten)
@@ -78,7 +84,7 @@ Hoog bij een codewijziging ook `SCRIPT_BUILD` op. In het antwoord van de URL zie
 
 Is ook `appsscript.json` gewijzigd, plak dat bestand dan ook (stap 4 en 5 van het installeren). Minder rechten vragen geen nieuwe toestemming; meer rechten wel.
 
-> **Eenmalig, bij versie `2026-12-30.1`:** de fotofuncties zijn weg. Kijk na het plakken bij **Triggers** (klokje links) en verwijder alles behalve `updateOverview`. Een trigger voor een functie die niet meer bestaat, geeft foutmails.
+> **Eenmalig, vanaf versie `2026-12-30.1`:** de fotofuncties zijn weg. Kijk na het plakken bij **Triggers** (klokje links) en verwijder alles behalve `updateOverview`. Een trigger voor een functie die niet meer bestaat, geeft foutmails.
 
 Zo blijft de URL gelijk. (De tijdtrigger voor het overzicht gebruikt altijd de laatst opgeslagen code; daarvoor is geen nieuwe versie nodig. Is `TRIGGER_MINUTES` gewijzigd, voer dan **installTrigger** opnieuw uit.) Kies **niet** opnieuw "Nieuwe implementatie", want dan krijg je een nieuwe URL en moet `index.html` ook worden aangepast.
 
@@ -88,6 +94,7 @@ Zo blijft de URL gelijk. (De tijdtrigger voor het overzicht gebruikt altijd de l
 - **Koprijen en kolomnamen niet wijzigen.** Het script herkent de tabellen aan hun koprij:
   - *Alle evenementen*: `#` | `Datum` | `Organisatoren` | `Overdag` | `'s Avonds` | `Type`
   - *Geplande edities*: `#` | `Wanneer` | `Organisatoren` | `Thema` | `Status`
+  - *Video's*: `Video` | `Link`
   Kolommen van plek wisselen mag wel. Hernoemen niet.
 - **Nieuwe editie = een nieuwe rij** in de tabel, met een eigen nummer in de kolom `#`.
 - **Editie gehouden?** Verwijder de rij uit *Geplande edities* en voeg hem toe aan *Alle evenementen*, met een echte datum.

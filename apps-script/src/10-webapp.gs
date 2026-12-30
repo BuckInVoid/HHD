@@ -90,6 +90,7 @@ function buildPayload_(docId) {
     docModified: result.docModified,
     events: result.events,
     planned: result.planned,
+    videos: result.videos,
     warnings: result.warnings,
     build: SCRIPT_BUILD
   };

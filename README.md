@@ -9,7 +9,7 @@ Dashboard van de vriendengroep: alle edities sinds 2018, wie organiseerde, wat w
 
 ```
              Google Doc (privé)
-          tab Gegevens: 3 tabellen
+          tab Gegevens: 4 tabellen
                        │
                        ▼
         Apps Script web-app  (apps-script/Code.gs)
