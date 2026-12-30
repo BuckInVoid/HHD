@@ -30,7 +30,6 @@ function updateOverview() {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return 'overgeslagen';
   try {
-    refreshPhotoLinks_(); // fotomappen verversen, ook als de doc niet veranderd is; gooit nooit
     var props = PropertiesService.getScriptProperties();
     var docId = getDocId_();
     var doc;

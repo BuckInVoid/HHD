@@ -7,8 +7,7 @@
  *
  * JSON-contract (version 1):
  * {"ok":true,"version":1,"generated":"<ISO>","docModified":"<ISO|null>",
- *  "events":[{"n":1,"date":"2018-11-10","orgs":["Youp","Renee"],"dag":"...","avond":"...","type":"...",
- *             "photos":"https://drive.google.com/drive/folders/<id>"  (optioneel, alleen als de fotomap iets bevat)}],
+ *  "events":[{"n":1,"date":"2018-11-10","orgs":["Youp","Renee"],"dag":"...","avond":"...","type":"..."}],
  *  "planned":[{"n":22,"when":"...","orgs":["Dick","Bruno"],"thema":"...","status":"Gepland"}],
  *  "warnings":["..."],
  *  "build":"<versie van dit bestand>"}
@@ -28,25 +27,11 @@ var DOC_ID = '1LFWarRifjg8zQ3d9AHoHcw9mGuT-SrhRXeVSyZ5_j94';
 /** Hoe lang (seconden) een antwoord gecachet wordt. 0 = geen cache. Bewust kort gehouden zodat wijzigingen snel zichtbaar zijn. */
 var CACHE_SECONDS = 15;
 
-/**
- * Hoofdmap "HHD foto's" in Drive met een submap per editie, genaamd "2021-11-06 · Editie 07" (alleen het nummer telt).
- * Het script geeft per editie de link naar die submap mee als er iets in staat; de foto's zelf nooit.
- * De map blijft afgeschermd: alleen wie in Drive toegang heeft, kan de link openen.
- * Leeg = geen foto-links. Overschrijfbaar via Script Properties met sleutel PHOTOS_FOLDER_ID.
- */
-var PHOTOS_FOLDER_ID = '1qb-QG2-y5EjWiS0fv9PqkWIbVK7VURw3';
-
-/**
- * Hoe lang (seconden) de lijst met fotomappen gecachet wordt. updateOverview ververst hem elke run (10 minuten),
- * dus nieuwe foto's zijn binnen ongeveer 10 minuten zichtbaar. De ruime houdbaarheid vangt een gemiste run op.
- */
-var PHOTOS_CACHE_SECONDS = 1800;
-
 /** Versie van het JSON-contract. */
 var CONTRACT_VERSION = 1;
 
 /** Versie van dit bestand. Ophogen bij elke wijziging: zo is te zien of de nieuwste code echt live staat. */
-var SCRIPT_BUILD = '2026-12-23.1';
+var SCRIPT_BUILD = '2026-12-30.1';
 
 /** Titel van de tab die updateOverview automatisch vult. Wordt nooit als bron gelezen. */
 var OVERVIEW_TAB_TITLE = 'Overzicht';

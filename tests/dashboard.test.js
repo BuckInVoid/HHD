@@ -10,7 +10,6 @@ const { chromium } = require('playwright');
 const FILE = path.join(__dirname, '..', 'index.html');
 const URL = 'file://' + FILE;
 const html = fs.readFileSync(FILE, 'utf8');
-const ROOT = 'https://drive.google.com/drive/folders/1qb-QG2-y5EjWiS0fv9PqkWIbVK7VURw3';
 const results = [];
 let failed = 0;
 
@@ -188,31 +187,12 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       await page.close();
     });
 
-    await test('foto-links: camera-icoon alleen bij een geldige Drive-map, andere links genegeerd', async () => {
-      const ev = [{ ...EV[0], photos: 'https://drive.google.com/drive/folders/1N_P2gtCSFvDHBMXli2DClcDoWM5nHwnS' },
-        { ...EV[1], photos: 'javascript:window.__xss=1' }, { ...EV[2], photos: 'https://evil.example/drive/folders/1234567890' }];
+    await test('geen foto-links meer, ook niet als een oud script ze nog meestuurt', async () => {
+      const ev = EV.map(e => ({ ...e, photos: 'https://drive.google.com/drive/folders/1N_P2gtCSFvDHBMXli2DClcDoWM5nHwnS' }));
       const { page, errors } = await open(browser, { reply: r => r.fulfill({ contentType: 'application/json', body: live(ev, []) }) });
-      assert.deepStrictEqual(errors, []);
-      const r = await page.evaluate(() => ({ links: [...document.querySelectorAll('#list a.ph')].map(a => [a.closest('.ev').id, a.getAttribute('href'), a.target, a.rel]),
-        note: !document.getElementById('ph-note').hidden }));
-      assert.deepStrictEqual(r.links, [['ed-1', ROOT, '_blank', 'noopener noreferrer']]);
-      assert(r.note, 'uitleg bij het icoon ontbreekt');
-      await page.close();
-    });
-
-    await test('foto-toegang: elk camera-icoon opent de hoofdmap, nooit een editiemap, ook na een eerdere keuze', async () => {
-      const gs = fs.readFileSync(path.join(__dirname, '..', 'apps-script', 'Code.gs'), 'utf8');
-      assert.strictEqual(ROOT.split('/').pop(), gs.match(/PHOTOS_FOLDER_ID = '([\w-]+)'/)[1], 'hoofdmap wijkt af van Code.gs');
-      const sub = 'https://drive.google.com/drive/folders/1N_P2gtCSFvDHBMXli2DClcDoWM5nHwnS';
-      const { page, errors } = await open(browser, { width: 390, reply: r => r.fulfill({ contentType: 'application/json', body: live(EV.map(e => ({ ...e, photos: sub })), []) }) });
-      await page.evaluate(() => localStorage.setItem('hhd-fototoegang', '1')); // keuze uit de vorige versie telt niet meer
-      await page.reload(); await page.waitForSelector('#list .ph');
-      await page.context().route(/drive\.google\.com/, r => r.fulfill({ contentType: 'text/html', body: 'drive' }));
-      const hrefs = await page.evaluate(() => [...document.querySelectorAll('a')].map(a => a.href).filter(h => /drive\.google/.test(h)));
-      assert(hrefs.length >= 3 && hrefs.every(h => h === ROOT), hrefs.join(', '));
-      const [p] = await Promise.all([page.waitForEvent('popup'), page.click('#list .ph')]);
-      await p.waitForURL(/drive/);
-      assert.strictEqual(p.url(), ROOT);
+      assert.strictEqual(await page.locator('#list .ev:not(.next)').count(), EV.length);
+      assert.strictEqual(await page.locator('.ph, a[href*="drive.google"]').count(), 0);
+      assert(!/drive\.google|camera-icoon|fotomap/i.test(html), 'resten van de fotokoppeling in index.html');
       assert.deepStrictEqual(errors, []);
       await page.close();
     });
@@ -274,21 +254,12 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       await page.close();
     });
 
-    await test('mobiel: camera-icoon valt niet over nummer of datum, geplande edities blijven compact', async () => {
-      const ph = 'https://drive.google.com/drive/folders/1N_P2gtCSFvDHBMXli2DClcDoWM5nHwnS';
-      const ev = [{ ...EV[0], photos: ph }, { ...EV[1], n: 28, date: '2019-02-28', photos: ph }];
+    await test('mobiel: geplande edities blijven compact', async () => {
       const pl = [{ n: 32, when: 'Jaarwisseling 2098/2099', orgs: ['Anne', 'Bas'], thema: '', status: 'Gepland' }, { n: 33, when: '', orgs: ['Anne', 'Bas'], thema: '', status: 'Gepland' }];
       for (const width of [320, 360, 390, 430, 800, 1440]) {
-        const { page } = await open(browser, { width, reply: r => r.fulfill({ contentType: 'application/json', body: live(ev, pl) }) });
-        const r = await page.evaluate(() => {
-          const box = n => { const g = document.createRange(); g.selectNodeContents(n); return g.getBoundingClientRect(); };
-          const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-          return { over: [...document.querySelectorAll('.ev .ph')].filter(a => { const row = a.closest('.ev'), i = a.querySelector('svg').getBoundingClientRect(), no = document.createRange();
-            no.selectNode(a.previousSibling); return hit(i, box(row.querySelector('.d'))) || hit(i, no.getBoundingClientRect()); }).length,
-            icons: document.querySelectorAll('.ev .ph').length, heights: [...document.querySelectorAll('.ev.next')].map(e => e.getBoundingClientRect().height),
-            texts: [...document.querySelectorAll('.ev.next .d')].map(d => d.innerText) };
-        });
-        assert.strictEqual(r.icons, 2); assert.strictEqual(r.over, 0, `${width}px: icoon overlapt nummer of datum`);
+        const { page } = await open(browser, { width, reply: r => r.fulfill({ contentType: 'application/json', body: live(EV, pl) }) });
+        const r = await page.evaluate(() => ({ heights: [...document.querySelectorAll('.ev.next')].map(e => e.getBoundingClientRect().height),
+          texts: [...document.querySelectorAll('.ev.next .d')].map(d => d.innerText) }));
         assert(r.heights.every(h => h <= 65), `${width}px: geplande rij te hoog: ${r.heights}`);
         assert(r.texts[0].includes(width < 680 ? '31 dec 2098' : 'Jaarwisseling 2098/2099'), r.texts[0]);
         assert(r.texts[1].includes('n.t.b.'), r.texts[1]);
@@ -304,25 +275,13 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
 
     await test('laatste live stand blijft bewaard als het script daarna niet bereikbaar is', async () => {
       let up = true;
-      const ph = 'https://drive.google.com/drive/folders/1N_P2gtCSFvDHBMXli2DClcDoWM5nHwnS';
-      const { page, errors } = await open(browser, { reply: r => up ? r.fulfill({ contentType: 'application/json', body: live([{ ...EV[0], photos: ph }, EV[1], EV[2]], []) }) : r.abort() });
+      const { page, errors } = await open(browser, { reply: r => up ? r.fulfill({ contentType: 'application/json', body: live(EV, []) }) : r.abort() });
       up = false;
       const reload = async () => { await page.reload(); await page.waitForFunction(() => /niet bereikbaar/.test(document.getElementById('h-status').textContent)); return page.locator('#list .ev:not(.next)').count(); };
       assert.strictEqual(await reload(), 3, 'bewaarde stand niet getoond');
-      assert.strictEqual(await page.locator('.ph').count(), 1, 'foto-icoon weg');
       await page.evaluate(() => localStorage.setItem('hhd-laatste-stand', '{"at":1,"events":"kapot"}'));
       assert(await reload() > 3, 'kapotte opslag hoort terug te vallen op de ingebakken stand');
       assert.deepStrictEqual(errors, []);
-      await page.close();
-    });
-
-    await test('nieuwe fotomap verschijnt zonder herladen', async () => {
-      let ev = EV;
-      const { page } = await open(browser, { reply: r => r.fulfill({ contentType: 'application/json', body: live(ev, []) }) });
-      assert.strictEqual(await page.locator('.ph').count(), 0);
-      ev = [{ ...EV[0], photos: 'https://drive.google.com/drive/folders/1N_P2gtCSFvDHBMXli2DClcDoWM5nHwnS' }, EV[1], EV[2]];
-      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-      await page.waitForSelector('.ph', { timeout: 3000 });
       await page.close();
     });
 
@@ -554,23 +513,6 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       assert.strictEqual(await page.locator('[id="ed-4"]').count(), 1, 'editie dubbel');
       assert.deepStrictEqual(errors, []);
       await page.close();
-    });
-
-    await test('foto-links: elk camera-icoon van alle edities en de terugblik opent echt de hoofdmap', async () => {
-      const sub = 'https://drive.google.com/drive/folders/1N_P2gtCSFvDHBMXli2DClcDoWM5nHwnS';
-      const all = [...html.matchAll(/^\[(\d+),"(\d{4}-\d{2}-\d{2})"/gm)].map(m => ({ n: +m[1], date: m[2], orgs: ['Bas'], dag: 'x', avond: 'y', type: 'Mix', photos: sub }));
-      for (const width of [390, 1440]) {
-        const { page } = await open(browser, { width, reply: r => r.fulfill({ contentType: 'application/json', body: live(all, []) }) });
-        await page.clock.setFixedTime(new Date('2026-12-22T12:00:00')); await page.evaluate(() => renderHero());
-        await page.context().route(/drive\.google\.com/, r => r.fulfill({ contentType: 'text/html', body: 'drive' }));
-        const icons = page.locator('.ph'), n = await icons.count();
-        assert.strictEqual(n, all.length + 1);
-        for (let i = 0; i < n; i++) {
-          const [p] = await Promise.all([page.waitForEvent('popup'), icons.nth(i).click()]);
-          await p.waitForURL(/drive/); assert.strictEqual(p.url(), ROOT, `icoon ${i}`); await p.close();
-        }
-        await page.close();
-      }
     });
 
     await test('alle jaren tegelijk in- en uitklappen', async () => {

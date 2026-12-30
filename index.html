@@ -210,7 +210,6 @@ header .muted{color:color-mix(in srgb,var(--muted) 55%,var(--ink))}
 .ago{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin:0;padding:10px 16px;font-size:14px}
 .ago button{all:unset;padding:3px 0;cursor:pointer;font-weight:600;text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px}
 .ago button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.ago .ph{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;color:var(--accent)}
 @media (max-width:480px){.hero{grid-template-columns:1fr}.side{justify-self:start;display:flex;align-items:stretch;margin-top:4px}.cd{display:flex;align-items:baseline;gap:8px;padding:8px 14px;text-align:left}.cd b{font-size:32px}.cd.word b{font-size:22px}.cd span{margin:0}.cal{min-height:44px;border-top:0;border-left:1px solid rgba(255,255,255,.22)}}
 </style>
 <div class="top">
@@ -299,10 +298,6 @@ header .muted{color:color-mix(in srgb,var(--muted) 55%,var(--ink))}
 .ev>*{min-width:0;overflow-wrap:break-word;hyphens:auto}
 .ev .n{grid-area:1/1/3/2;font-weight:700;color:var(--muted);white-space:nowrap}
 .ev .n .w{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.ev .ph{display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px;vertical-align:middle;margin:-5px -5px -5px 1px;color:var(--accent);border-radius:4px}
-/* Mobiel: icoon onder het nummer, anders valt het over de datum */
-@container (max-width:679.98px){.ev .ph{display:flex;width:24px;margin:0 0 -3px -5px}}
-.ev .ph:hover{color:var(--ink)}
 .ev .d{grid-area:1/2/3/3;white-space:nowrap}
 .ev .d .y{display:none}
 .ev.next .d{white-space:normal}
@@ -382,7 +377,6 @@ button.t:hover{filter:brightness(1.15)}
   <div class="filters" id="filters"></div>
   <p id="person" role="status" style="margin:0 0 6px;font-size:14px" hidden></p>
   <div class="cntrow"><p class="muted" id="count" style="margin:0;font-size:13px"></p><button type="button" id="foldall"></button></div>
-  <p class="muted" id="ph-note" style="margin:-8px 0 12px;font-size:12px" hidden>Het camera-icoon opent de fotomap in Google Drive. Kies daar de editie. Toegang vraag je één keer aan en geldt voor alle edities.</p>
   <ul id="list" aria-label="Edities: eerst gepland, daarna geweest met de nieuwste bovenaan"></ul>
 </section>
 <section class="card" id="factcard">
@@ -584,8 +578,7 @@ if(typeof r.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(r.date))return bad("ong
 const d=new Date(r.date+"T12:00:00Z");if(isNaN(d)||d.toISOString().slice(0,10)!==r.date)return bad("ongeldige datum");
 if(!Array.isArray(r.orgs))return bad("organisatoren ontbreken");
 const raw=str(r.type),known=TYPES.find(([t])=>t.toLowerCase()===raw.toLowerCase()),type=known?known[0]:(raw||"Mix");
-const ph=str(r.photos),photos=/^https:\/\/drive\.google\.com\/drive\/folders\/[\w-]{10,}$/.test(ph)?ph:"";
-seen.add(r.n);out.push({n:r.n,d,orgs:r.orgs.map(str).filter(Boolean),dag:str(r.dag),avond:str(r.avond),type,tk:known?known[0]:"Mix",photos})});
+seen.add(r.n);out.push({n:r.n,d,orgs:r.orgs.map(str).filter(Boolean),dag:str(r.dag),avond:str(r.avond),type,tk:known?known[0]:"Mix"})});
 return out.sort((a,b)=>a.n-b.n)}
 function cleanPlanned(raw){if(!Array.isArray(raw))return [];
 return raw.filter(r=>r&&typeof r==="object"&&typeof r.n==="number"&&Number.isFinite(r.n)&&Array.isArray(r.orgs))
@@ -639,11 +632,6 @@ r.classList.remove("flash");void r.offsetWidth;r.classList.add("flash");setTimeo
 
 // Lijst van edities: geplande bovenaan (eerstvolgende eerst), daaronder wat geweest is, nieuwste eerst.
 let PLANNED=[];
-// Het camera-icoon opent altijd de hoofdmap, nooit de editiemap: een toegangsverzoek op een editiemap geldt in Drive alleen
-// voor die ene editie, en de pagina kan niet zien of iemand al toegang heeft. Zelfde map als PHOTOS_FOLDER_ID in apps-script/Code.gs.
-const PHOTOS_ROOT="https://drive.google.com/drive/folders/1qb-QG2-y5EjWiS0fv9PqkWIbVK7VURw3";
-const photoLink=e=>{const a=el("a",{class:"ph",href:PHOTOS_ROOT,target:"_blank",rel:"noopener noreferrer",title:`Opent de fotomap in Google Drive, kies daar editie ${e.n}`,"aria-label":`Foto's van editie ${e.n}, opent de fotomap in Google Drive`});
-const s=svg("svg",{viewBox:"0 0 24 24",width:15,height:15,"aria-hidden":"true"});s.append(svg("path",{d:"M4 7h3l2-2.5h6L17 7h3a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 20 20H4a1.5 1.5 0 0 1-1.5-1.5v-10A1.5 1.5 0 0 1 4 7Z",fill:"none",stroke:"currentColor","stroke-width":1.8,"stroke-linejoin":"round"}),svg("circle",{cx:12,cy:13.2,r:3.6,fill:"none",stroke:"currentColor","stroke-width":1.8}));a.append(s);return a};
 // Datum van een geplande editie: "n.t.b." als hij ontbreekt; "Jaarwisseling 2026/2027" past mobiel niet in de smalle kolom en wordt daar "31 dec 2026".
 const whenCell=t=>{if(!t)return el("span",{class:"d",title:"Datum nog niet bekend"},el("span",{"aria-hidden":"true"},"n.t.b."),el("span",{class:"sr"},"Datum nog niet bekend"));
 const w=/jaarwisseling|oud\s*(en|&)\s*nieuw/i.test(t)?parseWhen(t):null;
@@ -691,10 +679,9 @@ if(e.open){items.push(el("li",{},el("article",{class:"ev open"+(i%2?"":" alt"),i
 el("span",{class:"n"},el("span",{class:"w"},"Editie "),String(e.n)),el("span",{class:"d",title:e.when},`${parseWhen(e.when).exact?e.d.getUTCDate()+" ":""}${MND[e.d.getUTCMonth()]}`,el("span",{class:"y"},` ${e.d.getUTCFullYear()}`)),
 el("div",{class:"who"},el("span",{class:"l"},"Organisatoren: "),...people(e.orgs,"Niet bekend"),...jub(e.n)),field("Wat we deden",noThema(e.thema)?"Nog aan te vullen":e.thema,"wide"),el("span",{class:"t",title:"Geweest, nog aan te vullen in het document"},typeIcon("Gepland"),el("span",{class:"tx"},"Geweest")))));return}
 items.push(el("li",{},el("article",{class:"ev"+(i%2?"":" alt"),id:`ed-${e.n}`,style:`--c:${TC[e.tk]}`},
-el("span",{class:"n"},el("span",{class:"w"},"Editie "),String(e.n),...(e.photos?[photoLink(e)]:[])),el("time",{class:"d",dateTime:e.d.toISOString().slice(0,10)},`${e.d.getUTCDate()} ${MND[e.d.getUTCMonth()]}`,el("span",{class:"y"},` ${e.d.getUTCFullYear()}`)),
+el("span",{class:"n"},el("span",{class:"w"},"Editie "),String(e.n)),el("time",{class:"d",dateTime:e.d.toISOString().slice(0,10)},`${e.d.getUTCDate()} ${MND[e.d.getUTCMonth()]}`,el("span",{class:"y"},` ${e.d.getUTCFullYear()}`)),
 el("div",{class:"who"},el("span",{class:"l"},"Organisatoren: "),...people(e.orgs,el("span",{class:"none"},el("span",{"aria-hidden":"true"},"\u2013"),el("span",{class:"sr"},"niet genoteerd"))),...jub(e.n)),field("Overdag",e.dag),field("\u2019s Avonds",e.avond,"av"),el("span",{class:"t",title:e.type},typeIcon(e.tk),el("span",{class:"tx"},e.type)))))});
 $("list").replaceChildren(...items);applyFolds();
-$("ph-note").hidden=!EV.some(e=>e.photos);
 $("count").textContent=`${done.length} van ${N} edities`+(state.type?` · soort: ${state.type}`:"")+(open.length?` · editie ${lijst(open.map(e=>e.n).sort((a,b)=>a-b))} nog aan te vullen`:"");
 document.querySelectorAll("[data-type]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.type?b.dataset.type===state.type:!state.type&&!state.org)));
 document.querySelectorAll("[data-org]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.org===state.org)));
@@ -744,7 +731,7 @@ $("hero-cal").addEventListener("click",()=>{if(calPick)addToCal(calPick)});
 // Vielen er meer op deze dag, dan de oudste.
 function renderAgo(){const b=$("ago"),now=new Date(),e=EV.filter(e=>e.d.getUTCMonth()===now.getMonth()&&e.d.getUTCDate()===now.getDate()&&e.d.getUTCFullYear()<now.getFullYear()).sort((x,y)=>x.d-y.d)[0];
 b.hidden=!e;if(!e)return;const wat=e.dag||e.avond;
-b.replaceChildren(el("span",{class:"muted"},`Vandaag, ${now.getFullYear()-e.d.getUTCFullYear()} jaar geleden:`),el("button",{type:"button",onclick(){showRow(e.n)}},`editie ${e.n}`+(wat?` · ${wat}`:"")),...(e.photos?[photoLink(e)]:[]))}
+b.replaceChildren(el("span",{class:"muted"},`Vandaag, ${now.getFullYear()-e.d.getUTCFullYear()} jaar geleden:`),el("button",{type:"button",onclick(){showRow(e.n)}},`editie ${e.n}`+(wat?` · ${wat}`:"")))}
 
 // Maanstand van vandaag (gemiddelde maanmaand vanaf de nieuwe maan van 6 jan 2000; op ongeveer een halve dag nauwkeurig).
 function drawMoon(){const p=((Date.now()/864e5-10962.76)%29.530588)/29.530588,k=Math.cos(2*Math.PI*p),wax=p<.5,
@@ -924,7 +911,7 @@ function readLast(){try{const s=JSON.parse(localStorage.getItem(LAST_KEY)),at=ne
 if(!events.length||typeof s.at!=="number"||isNaN(at))return null;
 const done=new Set(events.map(e=>e.n));
 return {events,planned:cleanPlanned(s.planned).filter(p=>!done.has(p.n)),stand:`${at.getDate()} ${MND[at.getMonth()]} ${at.getFullYear()}, ${at.toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"})}`}}catch{return null}}
-const dataKey=x=>JSON.stringify([x.events.map(e=>[e.n,+e.d,e.orgs,e.dag,e.avond,e.type,e.photos]),x.planned]);
+const dataKey=x=>JSON.stringify([x.events.map(e=>[e.n,+e.d,e.orgs,e.dag,e.avond,e.type]),x.planned]);
 
 async function loadLive(){const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),FETCH_TIMEOUT);
 try{// Eenvoudige GET zonder eigen headers: geen CORS-preflight, die Apps Script niet ondersteunt.
