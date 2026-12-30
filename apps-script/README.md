@@ -76,6 +76,10 @@ Voor het aanpassen van de **doc** hoef je niets te doen. Dit is alleen nodig als
 
 Hoog bij een codewijziging ook `SCRIPT_BUILD` op. In het antwoord van de URL zie je achteraan bij `build` welke versie echt draait.
 
+Is ook `appsscript.json` gewijzigd, plak dat bestand dan ook (stap 4 en 5 van het installeren). Minder rechten vragen geen nieuwe toestemming; meer rechten wel.
+
+> **Eenmalig, bij versie `2026-12-30.1`:** de fotofuncties zijn weg. Kijk na het plakken bij **Triggers** (klokje links) en verwijder alles behalve `updateOverview`. Een trigger voor een functie die niet meer bestaat, geeft foutmails.
+
 Zo blijft de URL gelijk. (De tijdtrigger voor het overzicht gebruikt altijd de laatst opgeslagen code; daarvoor is geen nieuwe versie nodig. Is `TRIGGER_MINUTES` gewijzigd, voer dan **installTrigger** opnieuw uit.) Kies **niet** opnieuw "Nieuwe implementatie", want dan krijg je een nieuwe URL en moet `index.html` ook worden aangepast.
 
 ## Regels voor de groep (bij het bewerken van de doc)
