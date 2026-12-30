@@ -192,7 +192,7 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       const { page, errors } = await open(browser, { reply: r => r.fulfill({ contentType: 'application/json', body: live(ev, []) }) });
       assert.strictEqual(await page.locator('#list .ev:not(.next)').count(), EV.length);
       assert.strictEqual(await page.locator('.ph, a[href*="drive.google"]').count(), 0);
-      assert(!/drive\.google|camera-icoon|fotomap/i.test(html), 'resten van de fotokoppeling in index.html');
+      assert(!/drive\.google\.com\/drive|camera-icoon|fotomap/i.test(html), 'resten van de fotokoppeling in index.html');
       assert.deepStrictEqual(errors, []);
       await page.close();
     });
@@ -559,6 +559,39 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       assert(r.dots > 0, 'geen stippen');
       await page.click('#vtimeline .ed:last-of-type circle', { force: true });
       await page.waitForSelector('.ev.flash', { timeout: 3000 });
+      await page.close();
+    });
+
+    await test('video: dicht bij openen, speler laadt pas na openklappen, blijft staan bij verversen en stopt bij dichtklappen', async () => {
+      const id = 'TESTVIDEO_12345-x';
+      for (const width of [390, 1440]) {
+        const videos = [{ title: 'De clip', url: `https://drive.google.com/file/d/${id}/view?usp=sharing` }, { title: 'Kwaad', url: 'javascript:alert(1)' },
+          { title: 'Nep', url: 'https://drive.google.com.evil.nl/file/d/abcdefghijkl/view' }, { title: 'Dubbel', url: `https://drive.google.com/open?id=${id}` }];
+        const page = await browser.newPage({ viewport: { width, height: 900 } });
+        const errors = [], drive = [];
+        page.on('pageerror', e => errors.push(e.message));
+        await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+        await page.route(/^https:\/\/drive\.google\.com/, r => { drive.push(r.request().url()); return r.fulfill({ contentType: 'text/html', body: 'speler' }); });
+        await page.route(/script\.google\.com/, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ...JSON.parse(live(EV, [])), videos }) }));
+        await page.goto(URL);
+        await page.waitForSelector('#vcard:not([hidden])');
+        assert.strictEqual(await page.evaluate(() => document.getElementById('vcard').open), false, 'staat open');
+        assert.deepStrictEqual(drive, [], 'laadt al iets van Drive');
+        await page.click('#vcard summary');
+        await page.waitForSelector('#videos iframe');
+        assert.deepStrictEqual(await page.$$eval('#videos iframe', f => f.map(x => x.src)), [`https://drive.google.com/file/d/${id}/preview`]);
+        await page.evaluate(() => { document.querySelector('#videos iframe').dataset.zelfde = '1'; document.dispatchEvent(new Event('visibilitychange')); });
+        await page.waitForTimeout(400);
+        assert.strictEqual(await page.getAttribute('#videos iframe', 'data-zelfde'), '1', 'speler is vervangen bij verversen');
+        await page.click('#vcard summary');
+        await page.waitForFunction(() => !document.querySelector('#videos iframe'));
+        assert.deepStrictEqual(errors, []);
+        await page.close();
+      }
+    });
+    await test('video: zonder video in de gegevens is het blok weg', async () => {
+      const { page } = await open(browser, { reply: r => r.fulfill({ contentType: 'application/json', body: live(EV, []) }) });
+      assert.strictEqual(await page.isVisible('#vcard'), false);
       await page.close();
     });
 

@@ -2,13 +2,14 @@
  * HHD — Google Doc "Overzicht evenementen" als JSON-bron voor het dashboard.
  *
  * De doc blijft privé. Dit script draait als de eigenaar en geeft ALLEEN de
- * inhoud van twee tabellen terug: "Alle evenementen" en "Geplande edities".
+ * inhoud van drie tabellen terug: "Alle evenementen", "Geplande edities" en "Video's".
  * Andere tekst of tabellen uit de doc worden nooit meegestuurd.
  *
  * JSON-contract (version 1):
  * {"ok":true,"version":1,"generated":"<ISO>","docModified":"<ISO|null>",
  *  "events":[{"n":1,"date":"2018-11-10","orgs":["Youp","Renee"],"dag":"...","avond":"...","type":"..."}],
  *  "planned":[{"n":22,"when":"...","orgs":["Dick","Bruno"],"thema":"...","status":"Gepland"}],
+ *  "videos":[{"title":"...","url":"https://drive.google.com/..."}],
  *  "warnings":["..."],
  *  "build":"<versie van dit bestand>"}
  * Bij fout: {"ok":false,"error":"<korte melding>"}
@@ -31,7 +32,7 @@ var CACHE_SECONDS = 15;
 var CONTRACT_VERSION = 1;
 
 /** Versie van dit bestand. Ophogen bij elke wijziging: zo is te zien of de nieuwste code echt live staat. */
-var SCRIPT_BUILD = '2026-12-30.1';
+var SCRIPT_BUILD = '2026-12-30.2';
 
 /** Titel van de tab die updateOverview automatisch vult. Wordt nooit als bron gelezen. */
 var OVERVIEW_TAB_TITLE = 'Overzicht';
@@ -73,6 +74,11 @@ var PLANNED_HEADERS = {
 var MEMBERS_HEADERS = {
   'naam': 'name',
   'ook geschreven als': 'aliases'
+};
+
+var VIDEOS_HEADERS = {
+  'video': 'title',
+  'link': 'url'
 };
 
 var MONTHS = {

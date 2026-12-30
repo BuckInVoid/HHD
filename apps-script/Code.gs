@@ -2,13 +2,14 @@
  * HHD — Google Doc "Overzicht evenementen" als JSON-bron voor het dashboard.
  *
  * De doc blijft privé. Dit script draait als de eigenaar en geeft ALLEEN de
- * inhoud van twee tabellen terug: "Alle evenementen" en "Geplande edities".
+ * inhoud van drie tabellen terug: "Alle evenementen", "Geplande edities" en "Video's".
  * Andere tekst of tabellen uit de doc worden nooit meegestuurd.
  *
  * JSON-contract (version 1):
  * {"ok":true,"version":1,"generated":"<ISO>","docModified":"<ISO|null>",
  *  "events":[{"n":1,"date":"2018-11-10","orgs":["Youp","Renee"],"dag":"...","avond":"...","type":"..."}],
  *  "planned":[{"n":22,"when":"...","orgs":["Dick","Bruno"],"thema":"...","status":"Gepland"}],
+ *  "videos":[{"title":"...","url":"https://drive.google.com/..."}],
  *  "warnings":["..."],
  *  "build":"<versie van dit bestand>"}
  * Bij fout: {"ok":false,"error":"<korte melding>"}
@@ -31,7 +32,7 @@ var CACHE_SECONDS = 15;
 var CONTRACT_VERSION = 1;
 
 /** Versie van dit bestand. Ophogen bij elke wijziging: zo is te zien of de nieuwste code echt live staat. */
-var SCRIPT_BUILD = '2026-12-30.1';
+var SCRIPT_BUILD = '2026-12-30.2';
 
 /** Titel van de tab die updateOverview automatisch vult. Wordt nooit als bron gelezen. */
 var OVERVIEW_TAB_TITLE = 'Overzicht';
@@ -73,6 +74,11 @@ var PLANNED_HEADERS = {
 var MEMBERS_HEADERS = {
   'naam': 'name',
   'ook geschreven als': 'aliases'
+};
+
+var VIDEOS_HEADERS = {
+  'video': 'title',
+  'link': 'url'
 };
 
 var MONTHS = {
@@ -182,6 +188,7 @@ function buildPayload_(docId) {
     docModified: result.docModified,
     events: result.events,
     planned: result.planned,
+    videos: result.videos,
     warnings: result.warnings,
     build: SCRIPT_BUILD
   };
@@ -439,6 +446,19 @@ function membersFromGrid(grid) {
   return { map: map, count: rows.length, warnings: warnings };
 }
 
+/**
+ * Tabel Video's (Video | Link) → [{title, url}] of null als de kop niet past.
+ * Rijen zonder link tellen niet mee; het dashboard controleert of het een Drive-link is.
+ */
+function videosFromGrid(grid) {
+  if (!grid || !grid.length) return null;
+  var idx = mapHeaders(grid[0], VIDEOS_HEADERS);
+  if (!idx) return null;
+  return grid.slice(1).map(function (row) {
+    return { title: cleanCell(row[idx.title]), url: cleanCell(row[idx.url]) };
+  }).filter(function (v) { return v.url !== ''; });
+}
+
 /** Plaatshouders in Organisatoren die geen naam zijn. */
 var NOT_A_NAME = /^(\?+|-+|nog niet bekend|onbekend|nnb|tbd|n\.?t\.?b\.?)$/i;
 
@@ -462,17 +482,23 @@ function applyMembers_(records, members, unknown) {
 }
 
 /**
- * Zoek in een lijst tabellen (2D-arrays) de twee juiste tabellen op koprij.
- * Geeft {ok:true, events, planned, warnings} of {ok:false, error}.
+ * Zoek in een lijst tabellen (2D-arrays) de juiste tabellen op koprij.
+ * Geeft {ok:true, events, planned, videos, warnings} of {ok:false, error}.
  */
 function extractFromGrids(grids) {
-  var events = null, planned = null, members = null;
+  var events = null, planned = null, members = null, videos = null;
   var warnings = [];
   for (var i = 0; i < grids.length; i++) {
     var mb = membersFromGrid(grids[i]);
     if (mb) {
       if (members) { warnings.push('Meer dan één tabel "Leden" gevonden; alleen de eerste gebruikt'); }
       else members = mb;
+      continue;
+    }
+    var vd = videosFromGrid(grids[i]);
+    if (vd) {
+      if (videos) { warnings.push('Meer dan één tabel "Video\'s" gevonden; alleen de eerste gebruikt'); }
+      else videos = vd;
       continue;
     }
     var ev = tableToRecords(grids[i], 'events');
@@ -508,6 +534,7 @@ function extractFromGrids(grids) {
     ok: true,
     events: events.records,
     planned: planned.records,
+    videos: videos || [],
     warnings: events.warnings.concat(planned.warnings, warnings, extra)
   };
 }

@@ -229,6 +229,12 @@ test('extractFromGrids: kiest juiste tabellen tussen andere', () => {
   assert.strictEqual(res.events.length, 2);
   assert.strictEqual(res.planned.length, 2);
 });
+test('extractFromGrids: tabel Video\'s, rij zonder link telt niet mee; zonder tabel een lege lijst', () => {
+  const V = [['Video', 'Link'], ['De clip', ' https://drive.google.com/file/d/abc/view '], ['Later', ''], ['', '–']];
+  const res = plain(G.extractFromGrids([EVENTS, PLANNED, V]));
+  assert.deepStrictEqual(res.videos, [{ title: 'De clip', url: 'https://drive.google.com/file/d/abc/view' }]);
+  assert.deepStrictEqual(plain(G.extractFromGrids([EVENTS, PLANNED])).videos, []);
+});
 test('extractFromGrids: geen events-tabel → fout', () => {
   const res = plain(G.extractFromGrids([PLANNED]));
   assert.strictEqual(res.ok, false);
@@ -251,7 +257,7 @@ test('doGet: tabs + child tabs, contract, alleen tabeldata', () => {
   const out = G.doGet({});
   assert.strictEqual(out.mime, 'application/json');
   const j = JSON.parse(out.body);
-  assert.deepStrictEqual(Object.keys(j), ['ok', 'version', 'generated', 'docModified', 'events', 'planned', 'warnings', 'build']);
+  assert.deepStrictEqual(Object.keys(j), ['ok', 'version', 'generated', 'docModified', 'events', 'planned', 'videos', 'warnings', 'build']);
   assert.strictEqual(j.build, G.SCRIPT_BUILD);
   assert.strictEqual(j.ok, true);
   assert.strictEqual(j.version, 1);
