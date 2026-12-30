@@ -36,9 +36,9 @@ module.exports = [
       ecmaVersion: 2020,
       sourceType: 'script',
       globals: {
-        CacheService: 'readonly', ContentService: 'readonly', DocumentApp: 'readonly', Drive: 'readonly', DriveApp: 'readonly',
+        CacheService: 'readonly', ContentService: 'readonly', DocumentApp: 'readonly', DriveApp: 'readonly',
         LockService: 'readonly', Logger: 'readonly', PropertiesService: 'readonly', ScriptApp: 'readonly', Session: 'readonly',
-        UrlFetchApp: 'readonly', Utilities: 'readonly', console: 'readonly'
+        Utilities: 'readonly', console: 'readonly'
       }
     },
     // De drie stijlregels staan uit zolang de code gelijk moet blijven aan wat live staat; aanzetten bij de eerstvolgende inhoudelijke wijziging.

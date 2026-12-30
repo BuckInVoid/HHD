@@ -83,11 +83,6 @@ function buildPayload_(docId) {
   if (!result.ok) return result;
   result.generated = new Date().toISOString();
   result.docModified = getDocModified_(docId);
-  var photos = getPhotoLinks_();
-  for (var i = 0; i < result.events.length; i++) {
-    var link = photos[result.events[i].n];
-    if (link) result.events[i].photos = link;
-  }
   return {
     ok: true,
     version: CONTRACT_VERSION,
@@ -98,5 +93,19 @@ function buildPayload_(docId) {
     warnings: result.warnings,
     build: SCRIPT_BUILD
   };
+}
+
+function getDocModified_(docId) {
+  if (!USE_DRIVE_MODIFIED) return null;
+  try {
+    return DriveApp.getFileById(docId).getLastUpdated().toISOString();
+  } catch (e) {
+    return null;
+  }
+}
+
+function shortError_(err) {
+  var msg = (err && err.message) ? err.message : String(err);
+  return msg.length > 200 ? msg.slice(0, 200) : msg;
 }
 

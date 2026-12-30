@@ -8,10 +8,9 @@ Dashboard van de vriendengroep: alle edities sinds 2018, wie organiseerde, wat w
 ## Hoe het werkt
 
 ```
-Google Doc (privé)                 Google Drive (privé)
- tab Gegevens: 3 tabellen           map met een submap per editie
-        │                                    │
-        └──────────────┬─────────────────────┘
+             Google Doc (privé)
+          tab Gegevens: 3 tabellen
+                       │
                        ▼
         Apps Script web-app  (apps-script/Code.gs)
          - geeft de tabellen als JSON
@@ -63,6 +62,6 @@ Losse onderdelen: `npm run test:script`, `npm run test:dashboard`, `npm run test
 ## Afspraken
 
 - De Google Doc is de enige bron en blijft privé. In deze repo komen geen wachtwoorden of sleutels; die staan als secret in GitHub en als scripteigenschap in het Apps Script.
-- Dezelfde waarde staat op een paar plekken (het adres van het Apps Script, de fotomap). De tests bewaken dat ze gelijk blijven.
+- Dezelfde waarde staat op een paar plekken (zoals het adres van het Apps Script). De tests bewaken dat ze gelijk blijven.
 - Tekst uit de doc is onbetrouwbaar: het dashboard controleert hem en toont hem alleen als platte tekst, nooit als HTML.
 - Commentaar en teksten zijn Nederlands.
