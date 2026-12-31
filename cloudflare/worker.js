@@ -12,6 +12,7 @@ const DAY = 86400; // seconden
 const MAX_AGE = 400 * DAY; // langer bewaart een browser een cookie niet
 const RENEW_AFTER = 30 * DAY; // daarna krijgt een terugkerende bezoeker een verse cookie
 const PUBLIC_FILES = new Set(['/og.jpg', '/icon.png']);
+const MAX_LOGIN = 4096; // bytes; een inlogformulier is nooit groter
 const FEED_TIMEOUT = 7500; // net onder de 8 seconden die het dashboard zelf wacht
 
 const enc = new TextEncoder();
@@ -41,10 +42,21 @@ async function readCookie(request, env) {
   return (await same(m[2], await sign(env, m[1]))) ? Number(m[1]) : 0;
 }
 
+/** Waarop inlogpogingen geteld worden. Bij IPv6 heeft één aansluiting een heel blok (/64) adressen: dat telt als één. */
+function visitor(request) {
+  const ip = request.headers.get('cf-connecting-ip') || 'onbekend';
+  if (!ip.includes(':') || ip.includes('.')) return ip;
+  const [head, tail] = ip.toLowerCase().split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const zeros = tail === undefined ? [] : Array(Math.max(0, 8 - left.length - right.length)).fill('0');
+  return [...left, ...zeros, ...right].slice(0, 4).map((x) => x.replace(/^0+(?=.)/, '')).join(':') + '::/64';
+}
+
 /** Kopregels die op elk antwoord horen. */
 function secure(response, extra = {}) {
   const r = new Response(response.body, response);
-  const headers = { 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'same-origin', ...extra };
+  const headers = { 'strict-transport-security': 'max-age=31536000', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'same-origin', ...extra };
   for (const [k, v] of Object.entries(headers)) r.headers.set(k, v);
   return r;
 }
@@ -113,8 +125,9 @@ s.addEventListener("click",()=>{const on=p.type==="password";p.type=on?"text":"p
 }
 
 async function login(request, env, origin) {
-  const { success } = await env.LOGIN_LIMIT.limit({ key: request.headers.get('cf-connecting-ip') || 'onbekend' });
+  const { success } = await env.LOGIN_LIMIT.limit({ key: visitor(request) });
   if (!success) return loginPage(origin, 429, 'Te veel pogingen. Wacht een minuut en probeer het opnieuw.');
+  if (Number(request.headers.get('content-length')) > MAX_LOGIN) return text(413, 'Te groot.');
   let given = '';
   try { given = String((await request.formData()).get('password') || ''); } catch { /* geen geldig formulier: telt als fout wachtwoord */ }
   if (!(await same(given.trim(), env.SITE_PASSWORD.trim()))) return loginPage(origin, 401, 'Dat wachtwoord klopt niet.');
@@ -136,7 +149,7 @@ async function data(env) {
 
 export default {
   async fetch(request, env) {
-    if (!env.SITE_PASSWORD || !env.FEED_KEY) return text(503, 'HHD is nog niet ingesteld.');
+    if (!(env.SITE_PASSWORD || '').trim() || !(env.FEED_KEY || '').trim()) return text(503, 'HHD is nog niet ingesteld.');
     const { pathname, origin } = new URL(request.url);
     const reading = request.method === 'GET' || request.method === 'HEAD';
 

@@ -30,6 +30,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -74,6 +76,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Alleen de site-bestanden verzamelen
         run: |
           mkdir _site
@@ -100,6 +104,8 @@ jobs:
       HHD_URL: ${{ vars.HHD_URL }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -120,7 +126,7 @@ jobs:
       - name: Site maken
         run: node cloudflare/build.js "$HHD_URL"
       - name: Wrangler installeren
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: Live zetten op Cloudflare
         env:
           HHD_PASSWORD: ${{ secrets.HHD_PASSWORD }}
@@ -136,3 +142,6 @@ jobs:
         env:
           HHD_PASSWORD: ${{ secrets.HHD_PASSWORD }}
         run: node cloudflare/check.js "$HHD_URL"
+      # Alleen een melding: tijdens de overstap horen de oude adressen nog te werken.
+      - name: Oude adressen controleren
+        run: node cloudflare/oude-deuren.js || true

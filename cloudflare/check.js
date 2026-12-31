@@ -30,7 +30,9 @@ const get = (p, cookie) => fetch(site + p, { redirect: 'manual', headers: cookie
   const r = await fetch(site + '/login', { method: 'POST', redirect: 'manual', body: new URLSearchParams({ password }), signal: AbortSignal.timeout(20000) });
   const cookie = (r.headers.get('set-cookie') || '').split(';')[0];
   check(r.status === 303 && cookie.startsWith('__Host-hhd='), 'met wachtwoord: ingelogd');
-  check((await get('/', cookie).then((x) => x.text())).includes('const DATA_URL="/api/data"'), 'met wachtwoord: het dashboard');
+  const page = await get('/', cookie).then((x) => x.text());
+  check(page.includes('const DATA_URL="/api/data"'), 'met wachtwoord: het dashboard');
+  check(page.includes('http-equiv="Content-Security-Policy"'), 'de pagina laat alleen eigen code toe');
 
   // De gegevens komen van Google. Lukt dat niet, dan toont het dashboard de laatst bekende stand; dus melden, niet blokkeren.
   const j = await get('/api/data', cookie).then((x) => x.json()).catch(() => ({}));

@@ -10,6 +10,7 @@ const assert = require('assert');
 const { spawn } = require('child_process');
 const { chromium } = require('playwright');
 const { build } = require('../cloudflare/build.js');
+const { oldDoors, report } = require('../cloudflare/oude-deuren.js');
 
 const ROOT = path.join(__dirname, '..');
 const PASSWORD = 'zeven groene fietsen $HOME "x"';
@@ -36,7 +37,7 @@ const feed = http.createServer((q, s) => {
     if (feedMode === 'html') { s.writeHead(200, { 'content-type': 'text/html' }); return s.end('<h1>Google-fout</h1>'); }
     s.writeHead(200, { 'content-type': 'application/json' });
     s.end(JSON.stringify(q.url === '/echo' && q.method === 'GET'
-      ? { ok: true, version: 1, build: BUILD_ID, warnings: [], planned: [], events: [{ n: 1, date: '2018-11-10', orgs: ['Test'], dag: 'Uit de bron', avond: '', type: 'Mix' }] }
+      ? { ok: true, version: 1, build: BUILD_ID, warnings: [], planned: [], videos: [{ title: 'Film', url: 'https://drive.google.com/file/d/abcdefghijkl/view' }], events: [{ n: 1, date: '2018-11-10', orgs: ['Test'], dag: 'Uit de bron', avond: '', type: 'Mix' }] }
       : { ok: false, error: 'geen toegang' }));
   });
 });
@@ -82,7 +83,7 @@ const cookieOf = (r) => (r.headers.get('set-cookie') || '').split(';')[0];
     assert(site.includes('@buckinvoid.github.io'), 'agenda-kenmerk hoort gelijk te blijven, anders komen afspraken dubbel');
     assert.strictEqual(site.split('\n').length, html.split('\n').length);
     assert.deepStrictEqual(fs.readdirSync(path.join(ROOT, '_worker_site')).sort(), ['icon.png', 'index.html', 'og.jpg']);
-    for (const bad of [undefined, '', 'hhd.test', 'https://hhd.test/pad']) assert.throws(() => build(bad));
+    for (const bad of [undefined, '', 'hhd.test', 'https://hhd.test/pad', 'http://hhd.test', 'https://hhd.test"x']) assert.throws(() => build(bad));
   });
   await test('instellingen: slot vóór de bestanden, geen extra adressen, zelfde bron als index.html', () => {
     const cfg = fs.readFileSync(path.join(ROOT, 'cloudflare', 'wrangler.jsonc'), 'utf8');
@@ -90,10 +91,28 @@ const cookieOf = (r) => (r.headers.get('set-cookie') || '').split(';')[0];
     assert(cfg.includes(`"FEED_URL": "${html.match(/const DATA_URL="([^"]+)"/)[1]}"`), 'FEED_URL wijkt af van DATA_URL');
   });
 
-  const [url, other, dicht, streng] = await Promise.all([
+  await test('oude adressen: open, dicht en onbekend worden herkend', async () => {
+    const answers = { '/open': [200, '{"ok":true}'], '/dicht': [200, '{"ok":false,"error":"geen toegang"}'], '/stuk': [200, '<h1>Fout</h1>'], '/weg': [404, ''], '/er': [200, 'x'], '/storing': [500, ''] };
+    const srv = http.createServer((q, s) => { const [code, body] = answers[q.url]; s.writeHead(code); s.end(body); });
+    await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+    const at = (p) => `http://127.0.0.1:${srv.address().port}${p}`, lines = [], log = (l) => lines.push(l);
+    try {
+      const open = await oldDoors({ feed: at('/open'), site: at('/er'), repo: at('/er') });
+      assert.deepStrictEqual(open, { bron: 'open', site: 'open', repo: 'open' });
+      assert.strictEqual(report(open, log), false); assert(lines.every((l) => l.startsWith('::notice::Nog open')), 'tijdens de overstap alleen opmerkingen');
+      const half = await oldDoors({ feed: at('/stuk'), site: at('/storing'), repo: at('/weg') });
+      assert.deepStrictEqual(half, { bron: 'onbekend', site: 'onbekend', repo: 'dicht' });
+      lines.length = 0; assert.strictEqual(report(half, log), false); assert.strictEqual(lines.filter((l) => l.startsWith('::warning::')).length, 2);
+      const shut = await oldDoors({ feed: at('/dicht'), site: at('/weg'), repo: at('/weg') });
+      assert.strictEqual(report(shut, log), true);
+    } finally { srv.close(); }
+  });
+
+  const [url, other, dicht, leeg, streng] = await Promise.all([
     worker({ SITE_PASSWORD: PASSWORD, FEED_KEY: KEY }),
     worker({ SITE_PASSWORD: 'een heel ander wachtwoord', FEED_KEY: KEY }),
     worker({ FEED_KEY: KEY }),
+    worker({ SITE_PASSWORD: '   ', FEED_KEY: KEY }),
     worker({ SITE_PASSWORD: PASSWORD, FEED_KEY: KEY }, 3)
   ]);
 
@@ -120,6 +139,7 @@ const cookieOf = (r) => (r.headers.get('set-cookie') || '').split(';')[0];
       assert((await r.text()).includes('Dat wachtwoord klopt niet'));
     }
     assert.strictEqual((await fetch(url + '/login', { method: 'POST', body: 'rommel' })).status, 401);
+    assert.strictEqual((await login(url, 'x'.repeat(5000))).status, 413, 'te groot formulier');
     const r = await login(url, ` ${PASSWORD} `); // spatie erbij door plakken
     assert.strictEqual(r.status, 303);
     const c = r.headers.get('set-cookie');
@@ -159,11 +179,16 @@ const cookieOf = (r) => (r.headers.get('set-cookie') || '').split(';')[0];
   await test('dicht als het wachtwoord niet is ingesteld', async () => {
     for (const p of ['/', '/index.html', '/api/data', '/og.jpg']) assert.strictEqual((await get(dicht + p)).status, 503, p);
     assert.strictEqual((await login(dicht, '')).status, 503);
+    assert.strictEqual((await login(leeg, '')).status, 503, 'alleen spaties is geen wachtwoord');
   });
   await test('veel raden wordt afgeremd, ook met daarna het goede wachtwoord', async () => {
     const codes = []; for (let i = 0; i < 5; i++) codes.push((await login(streng, 'fout')).status);
     assert.deepStrictEqual(codes, [401, 401, 401, 429, 429]);
     assert.strictEqual((await login(streng, PASSWORD)).status, 429);
+    // Eén IPv6-aansluiting kan steeds een ander adres kiezen; binnen hetzelfde blok telt dat als één bezoeker.
+    const from = async (ip) => (await fetch(streng + '/login', { method: 'POST', redirect: 'manual', headers: { 'cf-connecting-ip': ip }, body: new URLSearchParams({ password: 'fout' }) })).status;
+    const six = []; for (const ip of ['2001:db8:0:7::1', '2001:db8::7:a:b:c:d', '2001:0db8:0000:0007:ffff::', '2001:db8:0:7:1:2:3:4', '2001:db8:0:8::1', '192.0.2.1']) six.push(await from(ip));
+    assert.deepStrictEqual(six, [401, 401, 401, 429, 401, 401]);
   });
 
   await test('controle na het live zetten: slaagt bij een goed slot, faalt bij een verkeerd wachtwoord', async () => {
@@ -180,6 +205,7 @@ const cookieOf = (r) => (r.headers.get('set-cookie') || '').split(';')[0];
       page.on('pageerror', (e) => errors.push(e.message));
       page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) errors.push(m.text()); });
       await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+      await ctx.route(/drive\.google\.com/, (r) => r.fulfill({ contentType: 'text/html', body: '<p>speler</p>' }));
       await page.goto(url);
       if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '-licht.png' });
       await page.fill('#p', 'fout'); await page.click('#go');
@@ -190,6 +216,15 @@ const cookieOf = (r) => (r.headers.get('set-cookie') || '').split(';')[0];
       const live = () => page.waitForFunction(() => /^Live/.test((document.getElementById('h-status') || {}).textContent || ''), null, { timeout: 15000 });
       await live();
       assert(/Uit de bron/.test(await page.textContent('#list')));
+      // De browser laadt alleen wat mag: de speler van Google wel, vreemde code en vreemde adressen niet.
+      await page.click('#vcard > summary');
+      await page.frameLocator('#videos iframe').getByText('speler').waitFor();
+      assert.deepStrictEqual(errors, []);
+      assert.deepStrictEqual(await page.evaluate(async () => {
+        const s = document.createElement('script'); s.textContent = 'window.vreemd=1'; document.body.append(s);
+        return [window.vreemd === 1, await fetch('https://example.com/').then(() => true, () => false)];
+      }), [false, false]);
+      assert(errors.length >= 2 && errors.every((e) => /Content Security Policy/.test(e)), errors.join('\n')); errors.length = 0;
       const again = await ctx.newPage(); await again.goto(url);
       assert(await again.$('#list'), 'tweede bezoek hoort geen wachtwoord te vragen'); await again.close();
       assert(await page.evaluate(() => localStorage.getItem('hhd-laatste-stand')));

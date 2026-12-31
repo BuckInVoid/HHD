@@ -13,7 +13,7 @@ const rules = {
 module.exports = [
   { ignores: ['node_modules/', '_worker_site/', '.wrangler/'] },
   {
-    files: ['tests/**/*.js', 'apps-script/test.js', 'apps-script/build.js', 'cloudflare/build.js', 'cloudflare/check.js', 'eslint.config.js'],
+    files: ['tests/**/*.js', 'apps-script/test.js', 'apps-script/build.js', 'cloudflare/build.js', 'cloudflare/check.js', 'cloudflare/oude-deuren.js', 'eslint.config.js'],
     languageOptions: { ecmaVersion: 2024, sourceType: 'commonjs', globals: { ...globals.node } },
     rules
   },

@@ -8,6 +8,7 @@ Bezoekers vullen één keer het wachtwoord van de groep in. Een cookie onthoudt 
 | `wrangler.jsonc` | Instellingen van de Worker |
 | `build.js` | Maakt de site uit `index.html`; alleen de adressen veranderen |
 | `check.js` | Controle na elke keer live zetten: dicht zonder wachtwoord, open mét |
+| `oude-deuren.js` | Controle of de oude, open adressen dicht zijn: `npm run check:dicht` |
 
 Lokaal testen: `npm ci`, daarna `npm run test:slot`.
 
@@ -38,4 +39,5 @@ In het Apps Script (**Projectinstellingen → Scripteigenschappen**):
 - **Code.gs gewijzigd:** `SCRIPT_BUILD` ophogen, plakken, opslaan, **Nieuwe versie**. De controle na het live zetten waarschuwt als het Apps Script een andere versie draait dan de repo.
 - **Terugdraaien:** de PR terugdraaien in GitHub (**Revert**), mergen en Run workflow starten. Sneller: Cloudflare → Workers & Pages → `hhd` → **Deployments** → oudere versie → **Rollback**.
 - **Uitzetten:** `HHD_URL` leegmaken stopt nieuwe versies. De site zelf verdwijnt pas als je de Worker in Cloudflare verwijdert.
+- **Is alles dicht?** `npm run check:dicht` vraagt het oude dashboard, de repo en de open data-URL op als buitenstaander. De controle draait ook na elke keer live zetten en meldt wat nog open is.
 - **Repo privé:** GitHub Pages stopt dan (GitHub Free) en de pipeline slaat die stap vanzelf over. Doe dit pas als het nieuwe adres werkt.
