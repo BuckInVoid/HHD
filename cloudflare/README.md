@@ -4,7 +4,8 @@ Bezoekers vullen één keer het wachtwoord van de groep in. Een cookie onthoudt 
 
 | Bestand | Wat |
 |---|---|
-| `worker.js` | Het slot: inlogscherm, cookie en het ophalen van de gegevens |
+| `worker.js` | Het slot: inloggen, cookie en het ophalen van de gegevens |
+| `inlogscherm.js` | De pagina die iemand zonder wachtwoord ziet |
 | `wrangler.jsonc` | Instellingen van de Worker |
 | `build.js` | Maakt de site uit `index.html`; alleen de adressen veranderen |
 | `check.js` | Controle na elke keer live zetten: dicht zonder wachtwoord, open mét |

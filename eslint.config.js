@@ -1,5 +1,5 @@
 // Controle op slordigheden in de losse scripts. Uitvoeren: npm run lint
-// index.html valt hier nog buiten: het script daarin wordt pas gecontroleerd als het in losse bestanden staat.
+// Van het dashboard wordt het script in index.html gecontroleerd: de losse bestanden in dashboard/js/ kennen elkaars functies niet.
 'use strict';
 const js = require('@eslint/js');
 const globals = require('globals');
@@ -10,10 +10,19 @@ const rules = {
   'no-empty': ['error', { allowEmptyCatch: true }]
 };
 
+// Haalt het script uit index.html; lege regels ervoor, zodat de regelnummers in meldingen kloppen.
+const pageScript = {
+  preprocess: (html) => {
+    const [, before, code] = html.match(/^([\s\S]*<script>)([\s\S]*)<\/script>/);
+    return [before.replace(/[^\n]/g, '') + code];
+  },
+  postprocess: (messages) => messages.flat()
+};
+
 module.exports = [
-  { ignores: ['node_modules/', '_worker_site/', '.wrangler/'] },
+  { ignores: ['dashboard/js/', 'node_modules/', '_worker_site/', '.wrangler/'] },
   {
-    files: ['tests/**/*.js', 'apps-script/test.js', 'apps-script/build.js', 'cloudflare/build.js', 'cloudflare/check.js', 'cloudflare/oude-deuren.js', 'eslint.config.js'],
+    files: ['tests/**/*.js', 'apps-script/test.js', 'apps-script/build.js', 'cloudflare/build.js', 'dashboard/build.js', 'cloudflare/check.js', 'cloudflare/oude-deuren.js', 'eslint.config.js'],
     languageOptions: { ecmaVersion: 2024, sourceType: 'commonjs', globals: { ...globals.node } },
     rules
   },
@@ -24,9 +33,15 @@ module.exports = [
     rules: { 'no-undef': 'off' }
   },
   {
-    files: ['cloudflare/worker.js'],
+    files: ['cloudflare/worker.js', 'cloudflare/inlogscherm.js'],
     languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: { ...globals.serviceworker } },
     rules
+  },
+  {
+    files: ['index.html'],
+    processor: pageScript,
+    languageOptions: { ecmaVersion: 2024, sourceType: 'script', globals: { ...globals.browser } },
+    rules: { ...rules, 'no-unused-expressions': 'off' }
   },
   {
     // Apps Script: alle functies zijn globaal en worden door Google of vanuit de editor aangeroepen.

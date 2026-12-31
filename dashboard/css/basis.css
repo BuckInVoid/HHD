@@ -1,0 +1,359 @@
+/* Layout: één kolom van kaarten op een rustig vlak, grid van 2 waar het past; cijfers groot, tekst klein. */
+:root {
+  --diep: #0b4350;
+  --bg: #f7f9fc;
+  --card: #ffffff;
+  --ink: #1c2733;
+  --muted: #5a697e;
+  --accent: #0a8f8a;
+  --line: #e3e8ef;
+  --sport: #22a05b;
+  --uitje: #3b82f6;
+  --feest: #f2792b;
+  --creatief: #9b5de5;
+  --mix: #8a94a3;
+  --glass: rgba(255, 255, 255, 0.8);
+  --edge: rgba(28, 58, 74, 0.09);
+  --shadow: 0 1px 2px rgba(20, 50, 66, 0.04), 0 10px 30px -12px rgba(20, 50, 66, 0.16);
+  --w1: rgba(10, 160, 150, 0.34);
+  --w2: rgba(59, 130, 246, 0.26);
+  --w3: rgba(242, 150, 70, 0.26);
+  --w4: rgba(155, 93, 229, 0.13);
+  --contour: rgba(8, 104, 110, 0.2);
+  --l1: #0a1c46;
+  --l2: #23608c;
+  --l3: #ff9d5c;
+  --l4: #1b5a70;
+  --l5: #0c4152;
+  --lc: rgba(255, 255, 255, 0.5);
+  --display: 'Bricolage Grotesque', 'Avenir Next', 'Segoe UI', sans-serif;
+  --body: 'IBM Plex Sans', 'Segoe UI', Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --diep: #071f22;
+    --bg: #121815;
+    --card: #1b2420;
+    --ink: #e7eee9;
+    --muted: #9aa9a1;
+    --accent: #4fc9a4;
+    --line: #2c3833;
+    --sport: #4fbf78;
+    --uitje: #5aa7e6;
+    --feest: #f08f4c;
+    --creatief: #b584dd;
+    --mix: #9aa3ad;
+    --glass: rgba(27, 36, 32, 0.8);
+    --edge: rgba(220, 255, 240, 0.09);
+    --shadow: 0 12px 32px -14px rgba(0, 0, 0, 0.6);
+    --w1: rgba(40, 160, 130, 0.34);
+    --w2: rgba(50, 110, 190, 0.28);
+    --w3: rgba(220, 120, 50, 0.16);
+    --w4: rgba(130, 80, 200, 0.14);
+    --contour: rgba(150, 235, 205, 0.12);
+    --l1: #5f93dd;
+    --l2: #a9d3ff;
+    --l3: #ffc793;
+    --l4: #4f9c9c;
+    --l5: #3a8d95;
+    --lc: rgba(255, 255, 255, 0.9);
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --diep: #071f22;
+  --bg: #121815;
+  --card: #1b2420;
+  --ink: #e7eee9;
+  --muted: #9aa9a1;
+  --accent: #4fc9a4;
+  --line: #2c3833;
+  --sport: #4fbf78;
+  --uitje: #5aa7e6;
+  --feest: #f08f4c;
+  --creatief: #b584dd;
+  --mix: #9aa3ad;
+  --glass: rgba(27, 36, 32, 0.8);
+  --edge: rgba(220, 255, 240, 0.09);
+  --shadow: 0 12px 32px -14px rgba(0, 0, 0, 0.6);
+  --w1: rgba(40, 160, 130, 0.34);
+  --w2: rgba(50, 110, 190, 0.28);
+  --w3: rgba(220, 120, 50, 0.16);
+  --w4: rgba(130, 80, 200, 0.14);
+  --contour: rgba(150, 235, 205, 0.12);
+  --l1: #5f93dd;
+  --l2: #a9d3ff;
+  --l3: #ffc793;
+  --l4: #4f9c9c;
+  --l5: #3a8d95;
+  --lc: rgba(255, 255, 255, 0.9);
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  position: relative;
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 15px/1.5 var(--body);
+}
+body.onder {
+  background: var(--diep);
+}
+main {
+  max-width: 2000px;
+  margin: 0 auto;
+  padding: 28px clamp(16px, 1.6vw, 32px) 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+h1,
+h2 {
+  font-family: var(--display);
+  text-wrap: balance;
+  margin: 0;
+}
+h2 {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.card {
+  background: var(--glass);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: var(--shadow);
+}
+/* Sfeer: vaste achtergrond met zachte kleurvlekken en vervaagde hoogtelijnen. Kaarten zijn licht doorschijnend, zodat de kleur er iets doorheen komt. */
+/* Niet fixed: iOS Safari laat een vaste laag staan bij doorveren onderaan, die lag dan over het water. De laag is nu precies zo hoog als de pagina;
+   de gloed plakt daarbinnen mee en steekt boven en onder uit, voor de stroken achter statusbalk en adresbalk. */
+.sky {
+  background: var(--bg);
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+}
+.sky b {
+  display: block;
+  position: sticky;
+  top: -140px;
+  height: calc(100vh + 240px);
+  height: calc(100lvh + 240px);
+  max-height: 100%;
+  overflow: hidden;
+}
+.sky i {
+  position: absolute;
+  inset: -12%;
+  background:
+    radial-gradient(48% 52% at 12% 8%, var(--w1), transparent), radial-gradient(46% 56% at 92% 14%, var(--w2), transparent),
+    radial-gradient(44% 50% at 84% 96%, var(--w3), transparent), radial-gradient(46% 46% at 8% 98%, var(--w4), transparent);
+  animation: drift 40s ease-in-out infinite alternate;
+}
+/* De lijnen scrollen mee weg, zodat ze niet achter de lijst blijven hangen */
+/* De pagina loopt bovenaan zacht over in de paginakleur, dezelfde kleur die je ziet bij doorveren op een telefoon. Onderaan doet .end::after dat met water. */
+.sky::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 150px;
+  background: linear-gradient(var(--bg) 8%, transparent);
+}
+.lines {
+  -webkit-mask-image: linear-gradient(transparent 12px, #000 150px);
+  mask-image: linear-gradient(transparent 12px, #000 150px);
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 860px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.lines svg {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: max(100%, 1100px);
+  height: auto;
+  fill: none;
+  stroke: var(--contour);
+  stroke-width: 1.2;
+  -webkit-mask-image: radial-gradient(75% 95% at 88% 0, #000 30%, transparent);
+  mask-image: radial-gradient(75% 95% at 88% 0, #000 30%, transparent);
+}
+@media (max-width: 899.98px) {
+  .lines svg {
+    opacity: 0.6;
+  }
+}
+@keyframes drift {
+  from {
+    transform: translate3d(-3%, -2%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(3%, 3%, 0) scale(1.08);
+  }
+}
+/* Bij openen schuiven de blokken één keer rustig in beeld */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.top > *,
+.layout > * {
+  animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+}
+.top > :nth-child(n + 2) {
+  animation-delay: 0.07s;
+}
+.layout > * {
+  animation-delay: 0.14s;
+}
+@media print {
+  .sky,
+  .lines {
+    display: none;
+  }
+}
+.top,
+.colL,
+.colR {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.layout {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+/* Desktop: hero en kerncijfers over de volle breedte, daaronder lijst links en grafieken rechts */
+@media (min-width: 1280px) {
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+/* Breed scherm: verticale tijdlijn als smalle kolom links, blijft in beeld bij scrollen; de horizontale tijdlijn verdwijnt dan */
+.rail {
+  display: none;
+}
+@media (min-width: 1440px) {
+  main {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    column-gap: 16px;
+    align-items: start;
+  }
+  main > *:not(.rail) {
+    grid-column: 2;
+  }
+  .rail {
+    display: flex;
+    flex-direction: column;
+    grid-column: 1;
+    grid-row: 1/-1;
+    position: sticky;
+    top: 16px;
+    height: calc(100vh - 72px);
+    max-height: 1100px;
+    padding: 14px 10px 12px;
+  }
+  .rail h2 {
+    font-size: 15px;
+    margin: 0 0 6px 6px;
+  }
+  #hcard {
+    display: none;
+  }
+}
+#vtimeline {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: block;
+  overflow: visible;
+}
+#vtimeline text {
+  font: 500 11px var(--body);
+  fill: var(--muted);
+}
+#vtimeline .yr {
+  font-weight: 600;
+  fill: var(--ink);
+}
+#vtimeline .ed {
+  cursor: pointer;
+}
+#vtimeline .ed:hover circle,
+#vtimeline .ed:focus-visible circle {
+  stroke: var(--ink);
+}
+#vtimeline .ed:focus {
+  outline: none;
+}
+.ev.flash {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.muted {
+  color: var(--muted);
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+button {
+  font: inherit;
+  color: inherit;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .logo .town {
+    --mr: #c9424a;
+    --mb: #245868;
+    --mt: #1c4d60;
+    --ms: #2c6a7c;
+    --mz: #1c4d60;
+    --mh: #33778a;
+    --mi: #296577;
+  }
+}
+:root[data-theme='dark'] .logo .town {
+  --mr: #c9424a;
+  --mb: #245868;
+  --mt: #1c4d60;
+  --ms: #2c6a7c;
+  --mz: #1c4d60;
+  --mh: #33778a;
+  --mi: #296577;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

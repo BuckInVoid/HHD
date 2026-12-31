@@ -1,0 +1,30 @@
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-width: 180px;
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(84px, auto) 1fr 28px;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.bar {
+  height: 12px;
+  border-radius: 6px;
+  background: var(--line);
+  overflow: hidden;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--accent);
+}
+.row .num {
+  text-align: right;
+  font-weight: 600;
+}

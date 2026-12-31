@@ -1,0 +1,98 @@
+/* Grafieken: op telefoon in te klappen, vanaf 900px altijd open */
+.fold > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+.fold > summary::after {
+  content: '';
+  width: 9px;
+  height: 9px;
+  margin: 0 4px 4px 0;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.fold[open] > summary::after {
+  transform: rotate(-135deg);
+  margin-bottom: -4px;
+}
+.fold > summary h2 {
+  margin: 0;
+}
+.fold[open] > summary {
+  margin-bottom: 12px;
+}
+@media (min-width: 900px) {
+  .fold > summary {
+    cursor: default;
+    pointer-events: none;
+  }
+  .fold > summary::after {
+    display: none;
+  }
+}
+/* Video: altijd dicht bij het openen, op elk scherm. De speler van Google Drive laadt pas na openklappen. */
+.vid {
+  padding: 0;
+}
+.vid > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 12px 18px;
+  border-radius: 16px;
+}
+.vid > summary::-webkit-details-marker {
+  display: none;
+}
+.vid > summary::after {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin: 0 4px 4px auto;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.vid[open] > summary::after {
+  transform: rotate(-135deg);
+  margin-bottom: -4px;
+}
+.vid > summary h2 {
+  margin: 0;
+}
+#videos {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0 18px 18px;
+}
+#videos p {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 500;
+}
+#videos iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16/9;
+  border: 0;
+  border-radius: 10px;
+  background: #000;
+}
+#videos a {
+  display: inline-block;
+  padding: 8px 0;
+  font-size: 13px;
+  color: var(--muted);
+}

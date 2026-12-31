@@ -1,0 +1,34 @@
+.scroll {
+  overflow-x: auto;
+}
+#timeline {
+  display: block;
+  width: 100%;
+  height: 120px;
+}
+#timeline text {
+  font: 500 12px var(--body);
+  fill: var(--muted);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 10px;
+  font-size: 13px;
+}
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: baseline;
+}
+.dot.ico {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+}

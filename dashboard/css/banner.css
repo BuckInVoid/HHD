@@ -1,0 +1,591 @@
+.hero {
+  --night:
+    radial-gradient(60% 75% at 74% 88%, rgba(255, 158, 92, 0.5), transparent), linear-gradient(172deg, #0a1f44, #0d4a6b 52%, #0d7a78);
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  padding: 20px;
+  color: #fff;
+  background: var(--night);
+  box-shadow: 0 18px 40px -20px rgba(8, 80, 100, 0.65);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 20px;
+  align-items: center;
+}
+/* Banner volgt het seizoen van de volgende editie (klasse s-…); rond de jaarwisseling de nachthemel met vuurwerk. */
+.hero {
+  --gl: #ffcf8a;
+  --v1: #1a6076;
+  --v2: #0a3f52;
+  --v3: #063444;
+  --v4: #042836;
+  --zo: #ffd27a;
+}
+.zon,
+.zwaluw,
+.blad,
+.kaal {
+  display: none;
+}
+.s-lente .blad,
+.s-zomer .blad,
+.s-herfst .blad,
+.s-winter .kaal,
+.s-zomer .zon,
+.s-lente .zon,
+.s-zomer .zwaluw,
+.s-lente .zwaluw {
+  display: inline;
+}
+.s-lente .shoot,
+.s-zomer .shoot,
+.s-lente .ster,
+.s-lente .moon,
+.s-zomer .moon {
+  display: none;
+}
+.s-zomer .ster {
+  opacity: 0.35;
+}
+.s-herfst .ster {
+  opacity: 0.6;
+}
+.hero.s-winter {
+  --night:
+    radial-gradient(60% 75% at 74% 88%, rgba(160, 205, 235, 0.45), transparent), linear-gradient(172deg, #0d1f42, #1f4a72 55%, #3f7796);
+  --gl: #d8ecff;
+  --v1: #dcebf5;
+  --v2: #86abc2;
+  --v3: #3f6d88;
+  --v4: #1f4a63;
+}
+.s-winter .town.nt {
+  --mr: #a53442;
+  --mb: #4a5f70;
+  --mt: #c9dbe8;
+  --ms: #5f7d92;
+  --mz: #e4eff7;
+  --mh: #54758c;
+  --mi: #476579;
+  --g0: #2a4256;
+}
+.hero.s-lente {
+  --night:
+    radial-gradient(55% 80% at 72% 92%, rgba(255, 196, 206, 0.75), transparent), linear-gradient(172deg, #1c4a78, #2f7da0 55%, #5fa9b4);
+  --gl: #fff0cf;
+  --zo: #fff1c4;
+  --v1: #6fb07c;
+  --v2: #357a5a;
+  --v3: #1f6149;
+  --v4: #124536;
+}
+.s-lente .town.nt {
+  --mr: #b8404a;
+  --mb: #8d8478;
+  --mt: #4b6478;
+  --ms: #c9c2b0;
+  --mz: #3f5a70;
+  --mh: #e6dfd2;
+  --mi: #c2b9ab;
+  --ml: #466478;
+  --g0: #5a4038;
+  --g1: #c9648a;
+  --g2: #ea94b2;
+  --g3: #ffd3e0;
+}
+.hero.s-zomer {
+  --night:
+    radial-gradient(60% 95% at 70% 92%, rgba(255, 150, 70, 0.85), transparent), linear-gradient(172deg, #2a2a66, #8a3f6e 58%, #d86a4c);
+  --gl: #ffd27a;
+  --zo: #ffcf6b;
+  --v1: #5f8a4a;
+  --v2: #2f5f45;
+  --v3: #234b3c;
+  --v4: #16352f;
+}
+.s-zomer .town.nt {
+  --mr: #9c2f3c;
+  --mb: #5b4450;
+  --mt: #3a3352;
+  --ms: #7d5a62;
+  --mz: #372f4e;
+  --mh: #8a636a;
+  --mi: #6f4f5c;
+  --g0: #2c2430;
+  --g1: #24533f;
+  --g2: #3a7449;
+  --g3: #a3b558;
+}
+.hero.s-herfst {
+  --night:
+    radial-gradient(60% 80% at 72% 92%, rgba(240, 140, 60, 0.6), transparent), linear-gradient(172deg, #1f1a3a, #4e2c4a 55%, #8a4a3c);
+  --gl: #ffb765;
+  --v1: #a8642f;
+  --v2: #6b3a26;
+  --v3: #4d2a22;
+  --v4: #331c1b;
+}
+.s-herfst .town.nt {
+  --mr: #a5323a;
+  --mb: #4c3835;
+  --mt: #33283a;
+  --ms: #6b4f47;
+  --mz: #30263a;
+  --mh: #74544a;
+  --mi: #5d433f;
+  --g0: #2b1a17;
+  --g1: #a8401f;
+  --g2: #d9742b;
+  --g3: #f6bd55;
+}
+.s-winter {
+  --chip: rgba(22, 56, 80, 0.72);
+  --vak: rgba(28, 66, 96, 0.92);
+}
+.s-lente {
+  --chip: rgba(16, 66, 54, 0.62);
+  --vak: rgba(24, 82, 104, 0.92);
+}
+.s-zomer {
+  --chip: rgba(20, 48, 42, 0.58);
+  --vak: rgba(74, 42, 84, 0.92);
+}
+.s-herfst {
+  --chip: rgba(62, 32, 28, 0.62);
+  --vak: rgba(74, 42, 60, 0.92);
+}
+.hero[class*='s-'] .strip > * {
+  background: var(--chip);
+}
+.hero[class*='s-'] .side {
+  background: var(--vak);
+}
+.hero > .deel {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+}
+.deel i {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  width: var(--s);
+  height: var(--s);
+  opacity: 0.85;
+  border-radius: 50%;
+  background: #fff;
+  animation: val var(--d) linear var(--w) infinite;
+}
+.s-lente .deel i {
+  border-radius: 80% 10% 80% 30%;
+  background: #ffc6d8;
+}
+.s-herfst .deel i {
+  border-radius: 90% 5% 90% 5%;
+  background: var(--c);
+}
+.s-zomer .deel i {
+  top: var(--y);
+  background: #ffe58a;
+  box-shadow: 0 0 7px 2px rgba(255, 220, 110, 0.65);
+  animation: vlieg var(--d) ease-in-out var(--w) infinite alternate;
+}
+@keyframes val {
+  from {
+    transform: translate3d(0, -20px, 0) rotate(0);
+  }
+  to {
+    transform: translate3d(var(--dx), 460px, 0) rotate(var(--rt));
+  }
+}
+@keyframes vlieg {
+  0% {
+    opacity: 0;
+    transform: none;
+  }
+  30% {
+    opacity: 0.9;
+  }
+  60% {
+    opacity: 0.15;
+  }
+  100% {
+    opacity: 0.85;
+    transform: translate3d(var(--dx), -22px, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .deel {
+    display: none;
+  }
+}
+/* Nachthemel boven Maastricht. Vuurwerk: canvas #fw. */
+.hero > .scene,
+.hero > #fw {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.town.nt {
+  --mr: #8c2f3b;
+  --mb: #1f3b46;
+  --mt: #0d2f42;
+  --ms: #1c4b5d;
+  --mz: #0b2c3f;
+  --mh: #133d50;
+  --mi: #0f3547;
+  transform: translate(560px, 160px) scale(0.74);
+}
+@media (max-width: 1279.98px) {
+  .town.nt {
+    transform: translate(655px, 161px) scale(0.66);
+  }
+}
+@media (max-width: 899.98px) {
+  .town.nt {
+    transform: translate(735px, 160px) scale(0.46);
+  }
+}
+@media (max-width: 480px) {
+  .town.nt {
+    transform: translate(757px, 168px) scale(0.44);
+  }
+}
+@media (min-width: 1280px) {
+  .hero {
+    min-height: 236px;
+    grid-template-rows: 1fr auto;
+  }
+}
+/* Maan in de echte stand van vandaag, en af en toe een vallende ster */
+.moon {
+  position: absolute !important;
+  z-index: 0 !important;
+  width: 44px;
+  height: 44px;
+  top: 20px;
+  right: 172px;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 0 9px rgba(255, 240, 205, 0.55));
+}
+.moon .dim {
+  fill: rgba(255, 255, 255, 0.07);
+}
+.moon .on {
+  fill: #fff3d6;
+}
+.moon .sea {
+  fill: #cdbb95;
+  opacity: 0.38;
+}
+@media (min-width: 1280px) {
+  .moon {
+    right: auto;
+    left: 39%;
+    top: 26px;
+  }
+}
+@media (max-width: 480px) {
+  .moon {
+    width: 34px;
+    height: 34px;
+    top: 14px;
+    right: 16px;
+  }
+}
+.shoot {
+  position: absolute !important;
+  z-index: 0 !important;
+  left: 58%;
+  top: 8%;
+  width: 120px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #fff);
+  opacity: 0;
+  pointer-events: none;
+  animation: shoot 17s linear 9s infinite;
+}
+@keyframes shoot {
+  0% {
+    opacity: 0;
+    transform: rotate(24deg) translateX(-160px) scaleX(0.3);
+  }
+  1.2% {
+    opacity: 0.95;
+  }
+  4.5% {
+    opacity: 0;
+    transform: rotate(24deg) translateX(230px) scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(24deg) translateX(230px);
+  }
+}
+/* Diepte: de heuvels schuiven een beetje mee met de muis */
+.scene .hl {
+  transform: translateX(calc(var(--px, 0) * var(--k) * 1px));
+  transition: transform 0.5s ease-out;
+}
+.hero > * {
+  position: relative;
+  z-index: 1;
+}
+.hero .kicker {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.hero h2 {
+  font-size: clamp(24px, 5vw, 34px);
+  line-height: 1.1;
+  margin: 4px 0 6px;
+}
+.hero .meta {
+  font-size: 15px;
+  opacity: 0.92;
+}
+.side {
+  min-width: 96px;
+  border-radius: 14px;
+  background: rgba(38, 84, 112, 0.9);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+.cd {
+  text-align: center;
+  padding: 10px 14px;
+}
+.cd b {
+  display: block;
+  font: 700 clamp(40px, 9vw, 60px)/1 var(--display);
+}
+.cd span {
+  display: block;
+  font-size: 13px;
+  margin-top: 4px;
+  opacity: 0.9;
+}
+.cd.word b {
+  font-size: clamp(24px, 5vw, 32px);
+}
+/* Agendaknop hoort bij de aftelling: één vlak, met een dun lijntje ertussen */
+.cal {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.cal svg {
+  flex: none;
+  opacity: 0.9;
+}
+.cal:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+.cal:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -3px;
+  border-radius: 12px;
+}
+/* Edities daarna. Breed: allemaal naast elkaar, namen breken af. Smal: alleen de eerstvolgende met een knop "+8"; die klapt de rest uit in twee kolommen. */
+.hero .after {
+  grid-column: 1/-1;
+  margin: 4px 0 -4px;
+  min-width: 0;
+}
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.nx {
+  display: flex;
+  min-width: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.nx button,
+.more {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  border-radius: 10px;
+  transition: background 0.15s;
+}
+.nx button:hover,
+.more:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+.nx button:focus-visible,
+.more:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+.nx .go {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.nx .go b {
+  margin-right: 7px;
+  white-space: nowrap;
+}
+.nx .cal2 {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  border-left: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 0 10px 10px 0;
+}
+.cal2 .ti {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.more {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 44px;
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.14);
+}
+.more::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border: solid currentColor;
+  border-width: 0 1.8px 1.8px 0;
+  transform: rotate(45deg);
+}
+.more[aria-expanded='true']::after {
+  transform: rotate(-135deg);
+  margin-top: 3px;
+}
+@media (max-width: 899.98px) {
+  .nx.first {
+    flex: 1 0 calc(100% - 64px);
+  }
+  .more {
+    width: 56px;
+    padding: 0 10px;
+  }
+  .nx .go {
+    padding: 9px 10px;
+  }
+  .nx.first .go span:not(.yy) {
+    display: inline-block;
+  }
+  .nx .cal2 {
+    width: 40px;
+  }
+  .nx:not(.first) {
+    flex: 0 0 calc(50% - 4px);
+  }
+  .strip:not(.open) .nx:not(.first),
+  .nx .yy {
+    display: none;
+  }
+}
+@media (min-width: 900px) {
+  .strip {
+    flex-wrap: nowrap;
+  }
+  .more {
+    display: none;
+  }
+  .nx {
+    flex: 1 1 auto;
+    min-width: 84px;
+  }
+  .nx .go b,
+  .nx .go span {
+    display: block;
+    margin: 0;
+  }
+  .nx .go .yy {
+    display: inline;
+  }
+}
+.ago {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin: 0;
+  padding: 10px 16px;
+  font-size: 14px;
+}
+.ago button {
+  all: unset;
+  padding: 3px 0;
+  cursor: pointer;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 3px;
+}
+.ago button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (max-width: 480px) {
+  .hero {
+    grid-template-columns: 1fr;
+  }
+  .side {
+    justify-self: start;
+    display: flex;
+    align-items: stretch;
+    margin-top: 4px;
+  }
+  .cd {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 8px 14px;
+    text-align: left;
+  }
+  .cd b {
+    font-size: 32px;
+  }
+  .cd.word b {
+    font-size: 22px;
+  }
+  .cd span {
+    margin: 0;
+  }
+  .cal {
+    min-height: 44px;
+    border-top: 0;
+    border-left: 1px solid rgba(255, 255, 255, 0.22);
+  }
+}

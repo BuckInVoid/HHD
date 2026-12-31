@@ -1,0 +1,38 @@
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+.tile {
+  background: linear-gradient(160deg, var(--glass), color-mix(in srgb, var(--accent) 13%, var(--glass)));
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: var(--shadow);
+}
+.tile {
+  position: relative;
+  overflow: hidden;
+}
+.tile b {
+  font-size: 44px;
+}
+@media (min-width: 1100px) {
+  .tile b {
+    font-size: 52px;
+  }
+}
+.tile b {
+  display: block;
+  font-family: var(--display);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--accent);
+}
+.tile span {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
