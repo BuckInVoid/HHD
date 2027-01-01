@@ -12,6 +12,7 @@
     "test:script": "node apps-script/build.js --check && node apps-script/test.js",
     "test:dashboard": "node tests/dashboard.test.js",
     "test:slot": "node tests/worker.test.js",
+    "check:dicht": "node cloudflare/oude-deuren.js",
     "lint": "eslint ."
   },
   "devDependencies": {
@@ -20,5 +21,8 @@
     "globals": "^17.15.1",
     "playwright": "1.66.1",
     "wrangler": "4.177.0"
+  },
+  "overrides": {
+    "ws": "^8.23.4"
   }
 }
