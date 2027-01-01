@@ -73,12 +73,31 @@ function loginPage(origin, status = 200, message = '') {
   });
 }
 
+/** Leest het inlogformulier tot hooguit MAX_LOGIN bytes, ook als de afzender de grootte niet opgeeft. Te groot geeft null. */
+async function readForm(request) {
+  if (Number(request.headers.get('content-length')) > MAX_LOGIN) return null;
+  const parts = [];
+  let size = 0;
+  const reader = request.body && request.body.getReader();
+  while (reader) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_LOGIN) { await reader.cancel(); return null; }
+    parts.push(value);
+  }
+  return new Response(new Blob(parts), { headers: { 'content-type': request.headers.get('content-type') || '' } }).formData();
+}
+
 async function login(request, env, origin) {
   const { success } = await env.LOGIN_LIMIT.limit({ key: visitor(request) });
   if (!success) return loginPage(origin, 429, 'Te veel pogingen. Wacht een minuut en probeer het opnieuw.');
-  if (Number(request.headers.get('content-length')) > MAX_LOGIN) return text(413, 'Te groot.');
   let given = '';
-  try { given = String((await request.formData()).get('password') || ''); } catch { /* geen geldig formulier: telt als fout wachtwoord */ }
+  try {
+    const form = await readForm(request);
+    if (!form) return text(413, 'Te groot.');
+    given = String(form.get('password') || '');
+  } catch { /* geen geldig formulier: telt als fout wachtwoord */ }
   if (!(await same(given.trim(), env.SITE_PASSWORD.trim()))) return loginPage(origin, 401, 'Dat wachtwoord klopt niet.');
   return secure(new Response(null, { status: 303, headers: { location: '/', 'set-cookie': await newCookie(env) } }), { 'cache-control': 'no-store' });
 }
