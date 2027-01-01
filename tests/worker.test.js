@@ -140,6 +140,12 @@ const cookieOf = (r) => (r.headers.get('set-cookie') || '').split(';')[0];
     }
     assert.strictEqual((await fetch(url + '/login', { method: 'POST', body: 'rommel' })).status, 401);
     assert.strictEqual((await login(url, 'x'.repeat(5000))).status, 413, 'te groot formulier');
+    // Zonder opgegeven grootte (in stukken verstuurd) geldt dezelfde grens.
+    const stukken = new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode('password=' + 'x'.repeat(5000))); c.close(); } });
+    const r413 = await fetch(url + '/login', { method: 'POST', redirect: 'manual', duplex: 'half', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: stukken });
+    assert.strictEqual(r413.status, 413, 'te groot formulier zonder opgegeven grootte');
+    const klein = new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode(String(new URLSearchParams({ password: PASSWORD })))); c.close(); } });
+    assert.strictEqual((await fetch(url + '/login', { method: 'POST', redirect: 'manual', duplex: 'half', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: klein })).status, 303, 'in stukken verstuurd met het goede wachtwoord');
     const r = await login(url, ` ${PASSWORD} `); // spatie erbij door plakken
     assert.strictEqual(r.status, 303);
     const c = r.headers.get('set-cookie');
