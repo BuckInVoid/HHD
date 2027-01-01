@@ -8,9 +8,10 @@
   },
   "scripts": {
     "test": "npm run test:script && npm run test:dashboard && npm run test:slot",
+    "build:dashboard": "node dashboard/build.js",
     "build:script": "node apps-script/build.js",
     "test:script": "node apps-script/build.js --check && node apps-script/test.js",
-    "test:dashboard": "node tests/dashboard.test.js",
+    "test:dashboard": "node dashboard/build.js --check && node tests/dashboard.test.js",
     "test:slot": "node tests/worker.test.js",
     "check:dicht": "node cloudflare/oude-deuren.js",
     "lint": "eslint ."

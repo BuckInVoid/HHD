@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HHD</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Alle HHD-edities sinds 2018: wie organiseerde, wat we deden en wat er komt.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="HHD">
+<meta property="og:title" content="HHD">
+<meta property="og:description" content="Alle edities sinds 2018: wie organiseerde, wat we deden en wat er komt.">
+<meta property="og:url" content="https://buckinvoid.github.io/HHD/">
+<meta property="og:image" content="https://buckinvoid.github.io/HHD/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="HHD: alle edities sinds 2018">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f7f9fc" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#121815" media="(prefers-color-scheme:dark)">
+<meta name="claude:search" content="Dashboard van een vriendengroep die sinds 2018 om de beurt een dag vol activiteiten organiseert. Toont kerncijfers, een tijdlijn, een verdeling per soort activiteit, een raster van maand en jaar, een raster van wie wanneer organiseerde en de geplande edities. De volledige lijst van edities is te filteren op soort en organisator. Bovenaan de volgende editie met aftelling. Statistiekenpagina, jaaroverzicht, tijdlijn per editie, raster per organisator.">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+<!-- invoegen: css/basis.css -->
+</style>
+</head>
+<body>
+<!-- invoegen: tekeningen/gebouwen.html -->
+<div class="sky" aria-hidden="true"><b><i></i></b></div>
+<!-- invoegen: tekeningen/hoogtelijnen.html -->
+<main>
+<aside class="card rail" aria-label="Tijdlijn">
+  <h2>Tijdlijn</h2>
+  <svg id="vtimeline" aria-label="Verticale tijdlijn van alle edities, oudste boven. Kies een editie om die in de lijst te tonen."></svg>
+</aside>
+
+<style>
+<!-- invoegen: css/kop.css -->
+</style>
+<header>
+  <h1><span class="sr">HHD</span><svg class="logo" viewBox="0 0 232 86" aria-hidden="true">
+<!-- invoegen: tekeningen/logo.html -->
+  </svg></h1>
+  <div class="hline">
+    <p class="muted">Alle edities sinds <span id="h-since"></span>: wie organiseerde en wat we deden. Stand na editie <span id="h-n"></span>.</p>
+    <p class="muted" id="h-status" role="status"></p>
+  </div>
+</header>
+
+<style>
+<!-- invoegen: css/banner.css -->
+</style>
+<div class="top">
+<section class="hero" id="hero" aria-labelledby="hero-title" hidden>
+  <svg class="scene" aria-hidden="true" preserveAspectRatio="xMidYMax slice" viewBox="0 0 1400 240">
+<!-- invoegen: tekeningen/banner.html -->
+  </svg>
+  <svg class="moon" id="moon" viewBox="-14 -14 28 28" aria-hidden="true"></svg>
+  <i class="shoot" aria-hidden="true"></i>
+  <span class="deel" id="deel" aria-hidden="true"></span>
+  <canvas id="fw" aria-hidden="true"></canvas>
+  <div>
+    <div class="kicker" id="hero-kicker">Volgende editie</div>
+    <h2 id="hero-title"></h2>
+    <div class="meta" id="hero-meta"></div>
+  </div>
+  <div class="side" id="hero-side">
+    <div class="cd num" id="hero-cd"></div>
+    <button class="cal" id="hero-cal" type="button" hidden><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 7V4.5a1 1 0 0 0-1-1h-9a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1H7M2.5 6.5h11M5.5 2v2.5M10.5 2v2.5M11.5 9.5v4M9.5 11.5h4"/></svg>Zet in agenda</button>
+  </div>
+  <div class="after" id="hero-after"><div class="strip" id="hero-strip" role="group" aria-label="Edities daarna"></div></div>
+</section>
+<p class="card ago" id="ago" hidden></p>
+
+<style>
+<!-- invoegen: css/cijfers.css -->
+</style>
+<section class="tiles" aria-label="Kerncijfers">
+  <div class="tile"><b class="num" id="t-ed"></b><span>edities</span></div>
+  <div class="tile"><b class="num" id="t-org"></b><span>organisatoren</span></div>
+  <div class="tile"><b class="num" id="t-jr"></b><span>jaar traditie</span></div>
+  <div class="tile" id="t-gap-tile"><b class="num" id="t-gap"></b><span id="t-gap-l">dagen langste pauze</span></div>
+</section>
+</div>
+
+
+<style>
+<!-- invoegen: css/onderrand.css -->
+</style>
+<div class="layout">
+<div class="colL">
+<style>
+<!-- invoegen: css/lijst.css -->
+</style>
+<section class="card listcard">
+  <h2>Alle edities</h2>
+  <div class="filters" id="filters"></div>
+  <p id="person" role="status" style="margin:0 0 6px;font-size:14px" hidden></p>
+  <div class="cntrow"><p class="muted" id="count" style="margin:0;font-size:13px"></p><button type="button" id="foldall"></button></div>
+  <ul id="list" aria-label="Edities: eerst gepland, daarna geweest met de nieuwste bovenaan"></ul>
+</section>
+<section class="card" id="factcard">
+  <h2>Weetjes</h2>
+  <ul id="facts" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px"></ul>
+</section>
+</div>
+<div class="colR">
+<style>
+<!-- invoegen: css/inklappen.css -->
+</style>
+
+<style>
+<!-- invoegen: css/tijdlijn.css -->
+</style>
+<details open class="card fold" id="hcard">
+  <summary><h2>Tijdlijn</h2></summary>
+  <div><svg id="timeline" role="img" aria-label="Tijdlijn van alle edities per datum, gekleurd per soort activiteit"></svg></div>
+  <div class="legend" id="legend"></div>
+</details>
+
+<style>
+<!-- invoegen: css/soorten.css -->
+</style>
+<style>
+<!-- invoegen: css/maanden.css -->
+</style>
+<details open class="card fold" data-open>
+  <summary><h2>Wanneer</h2></summary>
+  <div class="ym" id="ym"></div>
+  <p class="muted" style="margin:10px 0 0;font-size:12px">Kleur = soort activiteit, stippellijn = gepland. Tik op een editie om die in de lijst te tonen.</p>
+</details>
+
+<details open class="card fold">
+  <summary><h2>Soort activiteit</h2></summary>
+  <div class="rows" id="types"></div>
+</details>
+
+<style>
+<!-- invoegen: css/organisatoren.css -->
+</style>
+<details open class="card fold">
+  <summary><h2>Wie organiseerde wanneer</h2></summary>
+  <p class="muted" style="margin:-6px 0 12px;font-size:13px">Elke kolom is een editie (nummers bovenaan), een lijn markeert een nieuw jaar. De stip is gekleurd naar soort. Volgorde: wie het eerst organiseerde. Tik op een naam om de lijst te filteren.</p>
+  <div class="scroll"><div class="grid" id="orgs"></div></div>
+  <div class="legend" id="legend2"></div>
+</details>
+
+<details class="card vid" id="vcard" hidden>
+  <summary><h2>Video</h2></summary>
+  <div id="videos"></div>
+</details>
+
+
+</div>
+</div>
+</main>
+<footer class="end">
+  <svg aria-hidden="true" preserveAspectRatio="xMidYMax slice" viewBox="0 0 1400 330">
+<!-- invoegen: tekeningen/onderrand.html -->
+  </svg>
+  <p id="end-t"></p>
+<!-- invoegen: tekeningen/maker.html -->
+</footer>
+<script>
+<!-- invoegen: js/*.js -->
+</script>
+</body>
+</html>

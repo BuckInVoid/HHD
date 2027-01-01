@@ -1,0 +1,95 @@
+/* Logo: de letters zijn een raampje op Maastricht bij schemer, met sterren en wolken die voorbij drijven */
+header h1 {
+  line-height: 0;
+}
+.logo {
+  display: block;
+  height: clamp(58px, 7vw, 72px);
+  width: auto;
+  overflow: visible;
+}
+.logo text {
+  font: 700 116px var(--display);
+}
+.cl {
+  animation: cloud 26s ease-in-out infinite alternate;
+}
+.cl.b {
+  animation-duration: 38s;
+  animation-direction: alternate-reverse;
+}
+@keyframes cloud {
+  from {
+    transform: translateX(-16px);
+  }
+  to {
+    transform: translateX(20px);
+  }
+}
+.tw {
+  animation: tw 3.5s ease-in-out infinite alternate;
+}
+@keyframes tw {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.town {
+  --mr: #a8323a;
+  --mb: #0f3040;
+  --mt: #0a2636;
+  --md: #04141f;
+  --ms: #12384a;
+  --mz: #0a2636;
+  --mh: #154256;
+  --mi: #103648;
+  --ml: #ffd98f;
+}
+@media (min-width: 1560px) {
+  .logo {
+    height: 92px;
+  }
+  header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: end;
+    column-gap: 26px;
+  }
+  header .hline p,
+  #h-status.muted {
+    margin-top: 0;
+  }
+}
+header p {
+  margin: 8px 0 0;
+  max-width: 60ch;
+}
+header .muted {
+  color: color-mix(in srgb, var(--muted) 55%, var(--ink));
+}
+@media (min-width: 900px) {
+  header p {
+    max-width: none;
+  }
+}
+.hline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 24px;
+}
+#h-status {
+  font-size: 13px;
+  margin-top: 4px;
+}
+@media (min-width: 900px) {
+  #h-status {
+    margin-top: 8px;
+    text-align: right;
+    margin-left: auto;
+  }
+}

@@ -1,0 +1,469 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  align-items: center;
+}
+.fbtn {
+  border: 1px solid var(--line);
+  background: transparent;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.fbtn[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 82%, var(--ink));
+  color: var(--card);
+  border-color: var(--accent);
+}
+/* Mobiel (container <680px): dezelfde tabel, uitgezoomd. Kolommen: # | datum | organisatoren | overdag + 's avonds onder elkaar | soort als icoon.
+   Breed (≥680px): tabel met zes kolommen. */
+.listcard {
+  container-type: inline-size;
+}
+#list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+#list > li {
+  position: relative;
+}
+.ev,
+#list .hdr {
+  display: grid;
+  grid-template-columns: 20px 42px minmax(60px, 0.8fr) minmax(0, 1.7fr) 16px;
+  column-gap: 8px;
+  align-items: baseline;
+  padding: 7px 8px 7px 6px;
+  font-size: 12px;
+  line-height: 1.3;
+}
+.ev {
+  border-left: 3px solid var(--c);
+  border-bottom: 1px solid var(--line);
+}
+#list > li:last-child .ev {
+  border-bottom: 0;
+}
+.ev.alt {
+  background: color-mix(in srgb, var(--ink) 2.5%, var(--card));
+}
+.ev > * {
+  min-width: 0;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.ev .n {
+  grid-area: 1/1/3/2;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.ev .n .w {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.ev .d {
+  grid-area: 1/2/3/3;
+  white-space: nowrap;
+}
+.ev .d .y {
+  display: none;
+}
+.ev.next .d {
+  white-space: normal;
+}
+.ev .d .lg {
+  display: none;
+}
+.ev .who {
+  grid-area: 1/3/3/4;
+  font-style: italic;
+}
+.ev .f {
+  grid-column: 4;
+  font-weight: 600;
+}
+.ev .t {
+  grid-area: 1/5/3/6;
+  justify-self: center;
+  align-self: start;
+  margin-top: 1px;
+  color: color-mix(in srgb, var(--c) 75%, var(--ink));
+  white-space: nowrap;
+}
+.ev .t .tx {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ev .t .ti {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+}
+.ev .f .l {
+  color: var(--muted);
+  margin-right: 2px;
+}
+.ev .f.empty {
+  display: none;
+}
+.ev .none {
+  color: var(--muted);
+  opacity: 0.6;
+  font-weight: 400;
+}
+.ev .av .l {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  font-size: 0;
+}
+.ev .av .l::before {
+  content: 'avond ';
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.sr,
+.ev .l {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ev.next {
+  --c: var(--accent);
+  font-style: italic;
+  background: color-mix(in srgb, var(--accent) 6%, var(--card));
+}
+.ev.next .n,
+.ev.next .t {
+  font-style: normal;
+}
+#list .hdr {
+  background: color-mix(in srgb, var(--ink) 4%, var(--card));
+  border-bottom: 1px solid var(--line);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-left: 3px solid transparent;
+}
+#list .hdr .h-av,
+#list .hdr .h-t {
+  display: none;
+}
+#list .hdr .h-org,
+#list .hdr .h-dag {
+  font-size: 0;
+}
+#list .hdr .h-org::before {
+  content: 'Door';
+  font-size: 10px;
+}
+#list .hdr .h-dag::before {
+  content: 'Wat we deden';
+  font-size: 10px;
+}
+.cntrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+#foldall {
+  all: unset;
+  cursor: pointer;
+  padding: 4px 0;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--accent) 75%, var(--ink));
+}
+#foldall:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#foldall:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.yr h3 button {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px 6px;
+  cursor: pointer;
+}
+.yr h3 button::after {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 3px 3px 0 auto;
+  border: solid currentColor;
+  border-width: 0 1.8px 1.8px 0;
+  transform: rotate(-135deg);
+  opacity: 0.65;
+  transition: transform 0.15s;
+}
+.yr h3 button[aria-expanded='false']::after {
+  transform: rotate(45deg);
+  margin-top: -3px;
+}
+.yr h3 button:hover {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.yr h3 button:hover::after {
+  opacity: 1;
+}
+.yr h3 button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.yr h3 .cnt {
+  font: 400 12px var(--body);
+  letter-spacing: 0;
+  color: var(--muted);
+}
+#list > .last-closed h3 {
+  border-bottom: 0;
+}
+.yr h3 {
+  margin: 0;
+  font: 700 13px var(--display);
+  letter-spacing: 0.04em;
+  color: color-mix(in srgb, var(--accent) 60%, var(--ink));
+  background: color-mix(in srgb, var(--accent) 8%, var(--card));
+  border-bottom: 1px solid var(--line);
+}
+.ini {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 7px;
+  flex: none;
+}
+.ti {
+  flex: none;
+  vertical-align: -1px;
+  margin-right: 4px;
+}
+.fbtn .ti {
+  margin-right: 5px;
+}
+@container (min-width:680px) {
+  .ev,
+  #list .hdr {
+    grid-template-columns: 50px 92px minmax(110px, 0.75fr) 1fr 1fr 96px;
+    gap: 0 12px;
+    padding: 9px 12px 9px 10px;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  #list .hdr .h-av,
+  #list .hdr .h-t {
+    display: block;
+  }
+  #list .hdr .h-org,
+  #list .hdr .h-dag {
+    font-size: inherit;
+  }
+  #list .hdr .h-org::before,
+  #list .hdr .h-dag::before {
+    content: none;
+  }
+  #list .hdr {
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+  .ev:hover,
+  .ev.alt:hover {
+    background: color-mix(in srgb, var(--c) 8%, var(--card));
+  }
+  .ev > *,
+  .ev .n,
+  .ev .d,
+  .ev .t,
+  .ev .f,
+  .ev .who {
+    grid-area: auto;
+    order: 0;
+    align-self: baseline;
+  }
+  .ev .n {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .ev .d {
+    font-size: 14px;
+    color: var(--ink);
+  }
+  .ev .who {
+    font-size: 14px;
+    color: var(--ink);
+  }
+  .ev .t {
+    justify-self: start;
+    align-self: baseline;
+    margin: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 1px 9px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--c) 14%, transparent);
+    color: color-mix(in srgb, var(--c) 60%, var(--ink));
+  }
+  .ev .t .tx {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+  .ev .t .ti {
+    width: 12px;
+    height: 12px;
+    margin-right: 4px;
+  }
+  .ev .f.empty {
+    display: block;
+  }
+  .ev .av .l {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .ev .d .y,
+  .ev .d .lg {
+    display: inline;
+  }
+  .ev .d .sh {
+    display: none;
+  }
+  .ev .d {
+    white-space: nowrap;
+  }
+  .ev .wide {
+    grid-column: 4/6;
+  }
+}
+.listcard {
+  scroll-margin-top: 8px;
+}
+/* Geplande editie met vaste datum: het agenda-icoon is een knop, met ruim tikvlak */
+button.t {
+  all: unset;
+  cursor: pointer;
+  position: relative;
+}
+button.t::after {
+  content: '';
+  position: absolute;
+  inset: -12px;
+}
+button.t:hover {
+  filter: brightness(1.15);
+}
+.ev button.t:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.jub {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  font-style: normal;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--accent) 60%, var(--ink));
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+/* Android: na het openen van Google Agenda blijft onderin de uitweg voor andere agenda-apps staan */
+.calnote {
+  position: fixed;
+  z-index: 5;
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  max-width: 460px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 4px 4px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--card);
+  background: var(--ink);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+}
+.calnote span {
+  flex: 1;
+}
+.calnote button {
+  all: unset;
+  box-sizing: border-box;
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+.calnote .dl {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.calnote button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+  border-radius: 10px;
+}
+.chip {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  white-space: nowrap;
+}

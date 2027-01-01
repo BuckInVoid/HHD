@@ -68,7 +68,7 @@ Plak de URL in je browser. Je ziet dan tekst die begint met:
 
 ## URL in het dashboard zetten
 
-Geef de `/exec`-URL door aan degene die het dashboard beheert. Die zet de URL in `index.html` bij `DATA_URL`. Dat hoeft maar één keer.
+Geef de `/exec`-URL door aan degene die het dashboard beheert. Die zet de URL in `dashboard/js/10-gegevens.js` bij `DATA_URL` en maakt `index.html` opnieuw (`npm run build:dashboard`). Dat hoeft maar één keer.
 
 ## Na een wijziging in de code: nieuwe versie, dezelfde URL
 
@@ -86,7 +86,7 @@ Is ook `appsscript.json` gewijzigd, plak dat bestand dan ook (stap 4 en 5 van he
 
 > **Eenmalig, vanaf versie `2026-12-30.1`:** de fotofuncties zijn weg. Kijk na het plakken bij **Triggers** (klokje links) en verwijder alles behalve `updateOverview`. Een trigger voor een functie die niet meer bestaat, geeft foutmails.
 
-Zo blijft de URL gelijk. (De tijdtrigger voor het overzicht gebruikt altijd de laatst opgeslagen code; daarvoor is geen nieuwe versie nodig. Is `TRIGGER_MINUTES` gewijzigd, voer dan **installTrigger** opnieuw uit.) Kies **niet** opnieuw "Nieuwe implementatie", want dan krijg je een nieuwe URL en moet `index.html` ook worden aangepast.
+Zo blijft de URL gelijk. (De tijdtrigger voor het overzicht gebruikt altijd de laatst opgeslagen code; daarvoor is geen nieuwe versie nodig. Is `TRIGGER_MINUTES` gewijzigd, voer dan **installTrigger** opnieuw uit.) Kies **niet** opnieuw "Nieuwe implementatie", want dan krijg je een nieuwe URL en moet `DATA_URL` in het dashboard ook worden aangepast.
 
 ## Regels voor de groep (bij het bewerken van de doc)
 

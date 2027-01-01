@@ -1,5 +1,8 @@
 # Altijd dezelfde regeleinden, ook op Windows: Code.gs moet byte voor byte gelijk blijven aan apps-script/src/.
 * text=auto eol=lf
 *.gs text eol=lf
+# Samengevoegde bestanden: GitHub klapt ze dicht in een PR.
+index.html linguist-generated
+apps-script/Code.gs linguist-generated
 *.png binary
 *.jpg binary

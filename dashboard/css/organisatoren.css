@@ -1,0 +1,54 @@
+.grid {
+  display: grid;
+  grid-template-columns: minmax(58px, max-content) repeat(var(--n), minmax(9px, 1fr));
+  align-items: center;
+  row-gap: 2px;
+  font-size: 13px;
+}
+.grid .hd {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+  padding-bottom: 4px;
+  white-space: nowrap;
+  overflow: visible;
+}
+.grid .cell {
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-left: 1px solid transparent;
+}
+.grid .cell.yr,
+.grid .hd.yr {
+  border-left: 1px solid var(--line);
+}
+.grid .cell i {
+  display: block;
+  width: min(12px, 80%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--c);
+}
+.orgbtn {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  padding: 4px 8px 4px 6px;
+  margin-left: -6px;
+  border-radius: 8px;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.orgbtn:hover,
+.orgbtn[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.orgbtn:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.grid .row-hl {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
