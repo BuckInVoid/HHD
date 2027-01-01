@@ -34,6 +34,7 @@ const EV = [
   { n: 3, date: '2019-04-21', orgs: ['Anne', 'Deann'], dag: 'Klimpark', avond: '', type: 'Uitje' }
 ];
 
+const VANDAAG = new Date(Date.parse((html.match(/^\[\d+,"\d{4}-\d{2}-\d{2}"/gm) || []).map(x => x.split('"')[1]).sort().pop() + 'T12:00:00') + 864e5);
 async function open(browser, { width = 1440, height = 900, scheme = 'light', reply } = {}) {
   const page = await browser.newPage({ viewport: { width, height }, colorScheme: scheme });
   const errors = [];
@@ -41,6 +42,8 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
   // Lettertypen van Google zijn niet nodig voor de test.
   await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
   await page.route(/script\.google\.com/, r => reply ? reply(r) : r.abort());
+  // Vaste datum: de dag na de laatste editie in de ingebakken stand. Anders valt een test om zodra een geplande datum voorbij is.
+  await page.clock.setFixedTime(VANDAAG);
   await page.goto(URL);
   // Wachten tot de pagina klaar is met ophalen: status toont live of de terugval.
   await page.waitForFunction(() => /^Live|niet bereikbaar/.test(document.getElementById('h-status').textContent), null, { timeout: 15000 });
