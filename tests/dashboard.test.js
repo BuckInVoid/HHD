@@ -326,7 +326,7 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
     await test('weetjes: mediaan, duo\'s, rondes en jubileum kloppen; geen ranglijst', async () => {
       const { page } = await open(browser);
       const t = await page.innerText('#facts');
-      for (const x of ['16 van de 21 edities waren op zaterdag', 'rond de 119 dagen', '25 verschillende duo\'s', 'worden het er 39', 'Ronde 2 was rond bij editie 14', 'ronde 3 rond bij editie 23', 'Editie 25 is een jubileumeditie', 'Op 10 november 2028 bestaat HHD 10 jaar']) assert(t.includes(x), 'ontbreekt: ' + x);
+      for (const x of ['16 van de 22 edities waren op zaterdag', 'rond de 119 dagen', '26 verschillende duo\'s', 'worden het er 39', 'Ronde 2 was rond bij editie 14', 'ronde 3 rond bij editie 23', 'Editie 25 is een jubileumeditie', 'Op 10 november 2028 bestaat HHD 10 jaar']) assert(t.includes(x), 'ontbreekt: ' + x);
       assert(!/vaakst:/.test(t), 'ranglijst gevonden');
       assert.strictEqual(await page.locator('.jub').count(), 1);
       await page.close();
@@ -475,12 +475,12 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       assert.strictEqual(await head('2019').textContent(), '20194 edities');
       assert.strictEqual(await head('2019').getAttribute('aria-expanded'), 'false');
       await head('Gepland').click();
-      assert.strictEqual(await vis(), all - 14);
+      assert.strictEqual(await vis(), all - 13);
       await page.evaluate(() => renderList());
-      assert.strictEqual(await vis(), all - 14, 'verversen hoort de keuze te bewaren');
+      assert.strictEqual(await vis(), all - 13, 'verversen hoort de keuze te bewaren');
       await page.click('#ym button >> nth=1');
       assert(await page.isVisible('#ed-2'), 'doorklikken hoort het jaar te openen');
-      assert.strictEqual(await vis(), all - 10);
+      assert.strictEqual(await vis(), all - 9);
       await page.click('[data-type="Sportief"]');
       assert.strictEqual(await vis(), 6, 'filter toont alle treffers');
       await page.click('[data-type=""]');
@@ -495,17 +495,17 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
     await test('volgorde: gepland oplopend bovenaan, daaronder geweest van nieuw naar oud', async () => {
       for (const width of [390, 1440]) {
         const { page } = await open(browser, { width });
-        await page.clock.setFixedTime(new Date('2026-12-31T23:00:00')); await page.evaluate(() => tick());
+        await page.clock.setFixedTime(new Date('2027-05-22T23:00:00')); await page.evaluate(() => tick());
         const nrs = () => page.$$eval('#list .ev', e => e.map(x => +x.id.slice(3)));
         const down = n => Array.from({ length: n }, (_, i) => n - i);
-        assert.deepStrictEqual(await nrs(), [22, 23, 24, 25, 26, 27, 28, 29, 30, 31, ...down(21)]);
-        // Dag na de datum: editie 22 schuift vanzelf door, zonder herladen.
-        await page.clock.setFixedTime(new Date('2027-01-01T00:05:00')); await page.evaluate(() => tick());
         assert.deepStrictEqual(await nrs(), [23, 24, 25, 26, 27, 28, 29, 30, 31, ...down(22)]);
-        assert.strictEqual(await page.locator('#ed-22.next').count(), 0);
-        assert(/31 dec/.test(await page.textContent('#ed-22')) && /Nieuwjaarseditie/.test(await page.textContent('#ed-22')), await page.textContent('#ed-22'));
-        assert(/editie 22 nog aan te vullen/.test(await page.textContent('#count')), await page.textContent('#count'));
-        assert(/23/.test(await page.textContent('#hero-kicker')), 'hero hoort de volgende editie te tonen');
+        // Dag na de datum: editie 23 schuift vanzelf door, zonder herladen.
+        await page.clock.setFixedTime(new Date('2027-05-23T00:05:00')); await page.evaluate(() => tick());
+        assert.deepStrictEqual(await nrs(), [24, 25, 26, 27, 28, 29, 30, 31, ...down(23)]);
+        assert.strictEqual(await page.locator('#ed-23.next').count(), 0);
+        assert(/22 mei/.test(await page.textContent('#ed-23')), await page.textContent('#ed-23'));
+        assert(/editie 23 nog aan te vullen/.test(await page.textContent('#count')), await page.textContent('#count'));
+        assert(/24/.test(await page.textContent('#hero-kicker')), 'hero hoort de volgende editie te tonen');
         await page.close();
       }
     });
