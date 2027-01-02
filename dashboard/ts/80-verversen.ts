@@ -1,13 +1,13 @@
 // Status in de kop
-const setStatus = (t) => {
+const setStatus = (t: string) => {
   $('h-status').textContent = t;
 };
 let shownStand = FALLBACK_STAND;
-const fallbackStatus = (extra) => `Laatst bekende stand (${shownStand}).` + (extra ? ' ' + extra : '');
+const fallbackStatus = (extra?: string) => `Laatst bekende stand (${shownStand}).` + (extra ? ' ' + extra : '');
 
 // Laatste live antwoord, bewaard op dit toestel. Wordt bij het openen direct getoond en opnieuw gecontroleerd als elke andere invoer.
 const LAST_KEY = 'hhd-laatste-stand';
-const saveLast = (j) => {
+const saveLast = (j: Ruw) => {
   try {
     localStorage.setItem(LAST_KEY, JSON.stringify({ at: Date.now(), events: j.events, planned: j.planned, videos: j.videos }));
   } catch {
@@ -15,17 +15,18 @@ const saveLast = (j) => {
   }
 };
 /** Controleert ruwe gegevens. Een geplande editie die al bij de gehouden edities staat, telt niet meer mee. */
-function cleanAll(raw) {
+function cleanAll(raw: Ruw): Gegevens {
   const events = cleanEvents(raw.events),
     done = new Set(events.map((e) => e.n));
   return { events, planned: cleanPlanned(raw.planned).filter((p) => !done.has(p.n)), videos: cleanVideos(raw.videos) };
 }
-function readLast() {
+function readLast(): (Gegevens & { stand: string }) | null {
   try {
-    const s = JSON.parse(localStorage.getItem(LAST_KEY)),
-      at = new Date(s.at),
+    const s: unknown = JSON.parse(localStorage.getItem(LAST_KEY) ?? 'null');
+    if (!isObj(s) || typeof s.at !== 'number') return null;
+    const at = new Date(s.at),
       data = cleanAll(s);
-    if (!data.events.length || typeof s.at !== 'number' || isNaN(at)) return null;
+    if (!data.events.length || isNaN(+at)) return null;
     return {
       ...data,
       stand: `${at.getDate()} ${MND[at.getMonth()]} ${at.getFullYear()}, ${at.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}`,
@@ -34,7 +35,7 @@ function readLast() {
     return null;
   }
 }
-const dataKey = (x) => JSON.stringify([x.events.map((e) => [e.n, +e.d, e.orgs, e.dag, e.avond, e.type]), x.planned]);
+const dataKey = (x: Gegevens) => JSON.stringify([x.events.map((e) => [e.n, +e.d, e.orgs, e.dag, e.avond, e.type]), x.planned]);
 
 async function loadLive() {
   const ctl = new AbortController(),
@@ -52,9 +53,9 @@ async function loadLive() {
       location.reload();
     }
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    const j = await r.json();
-    if (!j || j.ok !== true || j.version !== 1)
-      throw new Error('bron meldt fout: ' + (j && typeof j.error === 'string' ? j.error : 'onbekend'));
+    const j: unknown = await r.json();
+    if (!isObj(j) || j.ok !== true || j.version !== 1)
+      throw new Error('bron meldt fout: ' + (isObj(j) && typeof j.error === 'string' ? j.error : 'onbekend'));
     if (Array.isArray(j.warnings) && j.warnings.length) console.warn('HHD: meldingen van het overzichtsdocument', j.warnings);
     const data = cleanAll(j);
     if (!data.events.length) throw new Error('geen geldige edities');
@@ -93,7 +94,7 @@ else {
         const dm = typeof live.docModified === 'string' ? new Date(live.docModified) : null;
         setStatus(
           `Live uit het overzichtsdocument, bijgewerkt om ${hm}.` +
-            (dm && !isNaN(dm)
+            (dm && !isNaN(+dm)
               ? ` Document laatst gewijzigd op ${dm.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' })}.`
               : ''),
         );
@@ -117,7 +118,7 @@ async function checkVersion() {
   try {
     const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }),
       lm = r.ok && r.headers.get('last-modified'),
-      t = Date.parse(lm);
+      t = Date.parse(lm || '');
     if (!lm || !(t > Date.parse(document.lastModified) + 1000) || sessionStorage.getItem('hhd-versie') === lm) return;
     sessionStorage.setItem('hhd-versie', lm); // hooguit één keer per versie, dus nooit een lus
     await fetch(location.pathname, { cache: 'reload' });
@@ -127,6 +128,6 @@ async function checkVersion() {
   }
 }
 // Onderaan is de paginakleur water, zodat doorveren op een telefoon geen lichte rand toont.
-new IntersectionObserver(([e]) => document.body.classList.toggle('onder', e.isIntersecting)).observe(document.querySelector('footer.end'));
+new IntersectionObserver(([e]) => document.body.classList.toggle('onder', e!.isIntersecting)).observe(document.querySelector('footer.end')!);
 checkVersion();
 document.addEventListener('visibilitychange', checkVersion);

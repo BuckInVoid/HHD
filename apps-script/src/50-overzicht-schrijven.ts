@@ -2,19 +2,19 @@
 /* Overzicht: doc schrijven en trigger (dunne laag rond DocumentApp)     */
 /* ------------------------------------------------------------------ */
 
-function isOverviewTab_(tab) {
+function isOverviewTab_(tab: GTab) {
   var title = '';
   try { title = typeof tab.getTitle === 'function' ? tab.getTitle() : ''; } catch (e) { title = ''; }
   return normalizeHeader(title) === normalizeHeader(OVERVIEW_TAB_TITLE);
 }
 
-function findOverviewTab_(doc) {
+function findOverviewTab_(doc: GDoc) {
   if (typeof doc.getTabs !== 'function') return null;
-  var found = null;
-  var walk = function (tabs) {
+  var found = null as GTab | null;
+  var walk = function (tabs: GTab[]) {
     for (var i = 0; i < tabs.length && !found; i++) {
-      if (isOverviewTab_(tabs[i])) { found = tabs[i]; return; }
-      if (typeof tabs[i].getChildTabs === 'function') walk(tabs[i].getChildTabs());
+      if (isOverviewTab_(tabs[i]!)) { found = tabs[i]!; return; }
+      if (typeof tabs[i]!.getChildTabs === 'function') walk(tabs[i]!.getChildTabs());
     }
   };
   walk(doc.getTabs() || []);
@@ -66,11 +66,11 @@ function stampNow_() {
   var tz = 'Europe/Amsterdam';
   try { tz = Session.getScriptTimeZone() || tz; } catch (e) { /* standaard */ }
   var p = Utilities.formatDate(new Date(), tz, 'd|M|yyyy|HH:mm').split('|');
-  return p[0] + ' ' + MONTH_ABBR[+p[1] - 1] + ' ' + p[2] + ', ' + p[3];
+  return p[0]! + ' ' + MONTH_ABBR[+p[1]! - 1] + ' ' + p[2]! + ', ' + p[3]!;
 }
 
 /** Schrijft blokken naar een (tab-)body. Alles wat er stond verdwijnt. */
-function writeBlocks_(body, blocks) {
+function writeBlocks_(body: GBody, blocks: Blok[]) {
   // Lege slotparagraaf vóór clear(): clear() kan falen als de body op een
   // lijstitem of tabel eindigt (en na de eerste run eindigt hij op een lijst).
   body.appendParagraph('');
@@ -80,12 +80,12 @@ function writeBlocks_(body, blocks) {
   var leftover = body.getNumChildren() > 0 ? body.getChild(0) : null;
   var H = DocumentApp.ParagraphHeading;
   for (var i = 0; i < blocks.length; i++) {
-    var b = blocks[i];
+    var b = blocks[i]!;
     if (b.type === 'table') {
       var table = body.appendTable(b.rows);
       for (var r = 0; r < b.rows.length; r++) {
-        for (var c = 0; c < b.rows[r].length; c++) {
-          if (b.rows[r][c] === '') continue;
+        for (var c = 0; c < b.rows[r]!.length; c++) {
+          if (b.rows[r]![c] === '') continue;
           table.getRow(r).getCell(c).editAsText().setBold(!!b.header && r === 0);
         }
       }
@@ -109,7 +109,7 @@ function writeBlocks_(body, blocks) {
 function installTrigger() {
   var triggers = ScriptApp.getProjectTriggers();
   for (var i = 0; i < triggers.length; i++) {
-    if (triggers[i].getHandlerFunction() === 'updateOverview') ScriptApp.deleteTrigger(triggers[i]);
+    if (triggers[i]!.getHandlerFunction() === 'updateOverview') ScriptApp.deleteTrigger(triggers[i]!);
   }
   ScriptApp.newTrigger('updateOverview').timeBased().everyMinutes(TRIGGER_MINUTES).create();
   // Voor elk uur: .everyHours(1) in plaats van .everyMinutes(TRIGGER_MINUTES)

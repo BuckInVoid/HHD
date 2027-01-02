@@ -41,6 +41,8 @@ jobs:
         run: npm ci --ignore-scripts
       - name: Codecontrole (ESLint)
         run: npm run lint
+      - name: Typecontrole (TypeScript)
+        run: npm run check:types
       - name: Apps Script-tests
         run: npm run test:script
       # Alleen de browser zonder venster; de systeempakketten staan al op de runner van GitHub.

@@ -1,14 +1,14 @@
 // Actuele gegevens; render() vult ze en tekent alles opnieuw.
-let EV = [],
-  byOrg = new Map(),
-  maxGap = null;
-const state = { type: null, org: null };
+let EV: Editie[] = [],
+  byOrg = new Map<string, Editie[]>(),
+  maxGap: Gat | null = null;
+const state: { type: Soort | null; org: string | null } = { type: null, org: null };
 
 function drawTimeline() {
   const s = $('timeline');
   s.replaceChildren();
   if (!EV.length) return;
-  const W = Math.max(280, s.clientWidth || s.parentNode.clientWidth || 600),
+  const W = Math.max(280, s.clientWidth || s.parentElement!.clientWidth || 600),
     small = W < 560,
     r = small ? 7 : 10,
     pad = small ? 10 : 30;
@@ -17,7 +17,7 @@ function drawTimeline() {
     y1 = Math.max(...EV.map((e) => e.d.getUTCFullYear())) + 1,
     t0 = Date.UTC(y0, 0, 1),
     t1 = Date.UTC(y1, 0, 1),
-    x = (d) => pad + ((d - t0) / (t1 - t0)) * (W - 2 * pad);
+    x = (d: Date | number) => pad + ((+d - t0) / (t1 - t0)) * (W - 2 * pad);
   s.append(svg('line', { x1: pad, x2: W - pad, y1: 70, y2: 70, stroke: 'var(--line)', 'stroke-width': 2 }));
   for (let y = y0; y <= y1; y++) {
     const px = x(Date.UTC(y, 0, 1));
@@ -45,10 +45,10 @@ function drawTimeline() {
     lastX = [-1e9, -1e9, -1e9];
   EV.forEach((e) => {
     const px = x(e.d);
-    let L = lanes.findIndex((_, i) => px - lastX[i] >= 2 * r + 1);
+    let L = lanes.findIndex((_, i) => px - lastX[i]! >= 2 * r + 1);
     if (L < 0) L = 0;
     lastX[L] = px;
-    const cy = lanes[L];
+    const cy = lanes[L]!;
     if (L) s.append(svg('line', { x1: px, x2: px, y1: 70, y2: cy, stroke: 'var(--line)', 'stroke-width': 1.5 }));
     const g = svg('g', {}),
       c = svg('circle', { cx: px, cy, r, fill: TC[e.tk], stroke: 'var(--card)', 'stroke-width': 2 });
@@ -72,7 +72,7 @@ function drawVTimeline() {
     bot = 14,
     lx = 34,
     cx = 52;
-  const plan = PLANNED.map((p) => ({ p, w: parseWhen(p.when) })).filter((x) => x.w && x.w.d);
+  const plan = PLANNED.map((p) => ({ p, w: parseWhen(p.when) })).filter((x): x is { p: Gepland; w: { d: Date; exact: boolean } } => !!x.w?.d);
   const now = new Date(),
     today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
   const dates = [...EV.map((e) => +e.d), ...plan.map((x) => +x.w.d), today];
@@ -80,7 +80,7 @@ function drawVTimeline() {
     y1 = new Date(Math.max(...dates)).getUTCFullYear() + 1,
     t0 = Date.UTC(y0, 0, 1),
     t1 = Date.UTC(y1, 0, 1);
-  const y = (t) => top + ((t - t0) / (t1 - t0)) * (H - top - bot);
+  const y = (t: number) => top + ((t - t0) / (t1 - t0)) * (H - top - bot);
   s.setAttribute('viewBox', `0 0 ${W} ${H}`);
   s.append(svg('line', { x1: cx, x2: cx, y1: top, y2: H - bot, stroke: 'var(--line)', 'stroke-width': 2 }));
   for (let yr = y0; yr <= y1; yr++) {
@@ -150,7 +150,7 @@ function drawVTimeline() {
     s.append(g);
   });
 }
-function showRow(n) {
+function showRow(n: number) {
   if (state.type || state.org) {
     state.type = null;
     state.org = null;
@@ -158,11 +158,11 @@ function showRow(n) {
   }
   const r = $(`ed-${n}`);
   if (!r) return;
-  const li = r.closest('li');
+  const li = r.closest('li')!;
   if (li.hidden) {
-    let h = li;
-    while (h && !h.classList.contains('yr')) h = h.previousElementSibling;
-    if (h) closedGroups.delete(h.dataset.g);
+    let h: HTMLElement | null = li;
+    while (h && !h.classList.contains('yr')) h = h.previousElementSibling as HTMLElement | null;
+    if (h) closedGroups.delete(h.dataset.g!);
     applyFolds();
   }
   r.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'center' });

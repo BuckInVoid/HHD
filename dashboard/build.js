@@ -4,6 +4,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const { zonderTypen } = require('../scripts/zonder-typen');
 
 const OUT = path.join(__dirname, '..', 'index.html');
 
@@ -13,14 +14,15 @@ function read(file) {
   return text;
 }
 
-/** Vervangt elke regel <!-- invoegen: pad --> door dat bestand; "map/*.js" is alles in die map, op volgorde van naam. */
+/** Vervangt elke regel <!-- invoegen: pad --> door dat bestand; "map/*.ts" is alles in die map, op volgorde van naam. Van TypeScript gaan de typen eraf. */
 function bundle() {
   return read('pagina.html').replace(/^<!-- invoegen: (\S+) -->\n/gm, (_, ref) => {
     const [dir, ext] = ref.split('/*');
     if (!ext) return read(ref);
     const files = fs.readdirSync(path.join(__dirname, dir)).filter((f) => f.endsWith(ext)).sort();
     if (!files.length) throw new Error(`geen bestanden voor ${ref}`);
-    return files.map((f) => read(`${dir}/${f}`)).join('');
+    const text = files.map((f) => read(`${dir}/${f}`)).join('');
+    return ext === '.ts' ? zonderTypen(text) : text;
   });
 }
 

@@ -19,15 +19,15 @@ function drawTypes() {
 }
 
 /** Raster maand x jaar: elke editie als vakje, gepland met stippellijn. Geplande datums ver vooruit (typefout in het jaar) tellen niet mee. */
-function drawMonths(d0, d1) {
+function drawMonths(d0: Date, d1: Date) {
   const kids = [el('div', {})],
-    by = new Map(),
-    put = (d, x) => {
+    by = new Map<number, { n: number; t: string; c?: string }[]>(),
+    put = (d: Date, x: { n: number; t: string; c?: string }) => {
       const k = d.getUTCFullYear() * 12 + d.getUTCMonth();
       if (!by.has(k)) by.set(k, []);
-      by.get(k).push(x);
+      by.get(k)!.push(x);
     };
-  MND.forEach((m) => kids.push(el('div', { class: 'mh', 'aria-hidden': 'true' }, m[0])));
+  MND.forEach((m) => kids.push(el('div', { class: 'mh', 'aria-hidden': 'true' }, m[0]!)));
   EV.forEach((e) => put(e.d, { n: e.n, c: TC[e.tk], t: `Editie ${e.n} · ${fmt(e.d)} · ${e.type} · ${e.orgs.join(' + ')}` }));
   let yMax = d1.getUTCFullYear();
   const lim = Math.max(yMax, new Date().getFullYear()) + 2;
@@ -69,13 +69,13 @@ function drawMonths(d0, d1) {
 /** Raster: rij per organisator (volgorde van eerste beurt, geen ranglijst), kolom per editie. */
 function drawOrgs() {
   const g = $('orgs'),
-    order = [...byOrg].sort((a, b) => a[1][0].n - b[1][0].n || a[0].localeCompare(b[0], 'nl')),
+    order = [...byOrg].sort((a, b) => a[1][0]!.n - b[1][0]!.n || a[0].localeCompare(b[0], 'nl')),
     cols = [...EV].sort((a, b) => a.n - b.n);
-  g.style.setProperty('--n', cols.length);
+  g.style.setProperty('--n', String(cols.length));
   const kids = [el('div', { 'aria-hidden': 'true' })];
   cols.forEach((e, i) => {
     const y = e.d.getUTCFullYear(),
-      newY = i === 0 || cols[i - 1].d.getUTCFullYear() !== y;
+      newY = i === 0 || cols[i - 1]!.d.getUTCFullYear() !== y;
     kids.push(
       el(
         'div',
@@ -102,7 +102,7 @@ function drawOrgs() {
               state.org = state.org === o ? null : o;
               renderList();
               if (state.org)
-                document.querySelector('.listcard').scrollIntoView({
+                document.querySelector('.listcard')!.scrollIntoView({
                   behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth',
                   block: 'start',
                 });
@@ -114,7 +114,7 @@ function drawOrgs() {
       ),
     );
     cols.forEach((e, i) => {
-      const yr = i > 0 && cols[i - 1].d.getUTCFullYear() !== e.d.getUTCFullYear(),
+      const yr = i > 0 && cols[i - 1]!.d.getUTCFullYear() !== e.d.getUTCFullYear(),
         on = set.has(e.n);
       kids.push(
         el(

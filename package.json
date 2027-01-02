@@ -4,7 +4,7 @@
   "private": true,
   "description": "HHD-dashboard: statische pagina, Apps Script-koppeling met de Google Doc en een wachtwoordslot op Cloudflare.",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13"
   },
   "scripts": {
     "test": "npm run test:script && npm run test:dashboard && npm run test:slot",
@@ -14,13 +14,16 @@
     "test:dashboard": "node dashboard/build.js --check && node tests/dashboard.test.js",
     "test:slot": "node tests/worker.test.js",
     "check:dicht": "node cloudflare/oude-deuren.js",
+    "check:types": "tsc && tsc -p apps-script",
     "lint": "eslint ."
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@types/google-apps-script": "^2.0.19",
     "eslint": "^10.17.0",
     "globals": "^17.15.1",
     "playwright": "1.66.1",
+    "typescript": "7.1.2",
     "wrangler": "4.177.0"
   },
   "overrides": {

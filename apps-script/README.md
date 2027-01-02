@@ -68,7 +68,7 @@ Plak de URL in je browser. Je ziet dan tekst die begint met:
 
 ## URL in het dashboard zetten
 
-Geef de `/exec`-URL door aan degene die het dashboard beheert. Die zet de URL in `dashboard/js/10-gegevens.js` bij `DATA_URL` en maakt `index.html` opnieuw (`npm run build:dashboard`). Dat hoeft maar één keer.
+Geef de `/exec`-URL door aan degene die het dashboard beheert. Die zet de URL in `dashboard/ts/10-gegevens.ts` bij `DATA_URL` en maakt `index.html` opnieuw (`npm run build:dashboard`). Dat hoeft maar één keer.
 
 ## Na een wijziging in de code: nieuwe versie, dezelfde URL
 

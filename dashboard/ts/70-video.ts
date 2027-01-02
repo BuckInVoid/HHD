@@ -1,5 +1,5 @@
 // Speler weghalen bij dichtklappen: zo stopt het geluid. loading=lazy: pas iets bij Google ophalen als je naar beneden scrolt.
-let VIDEOS = [];
+let VIDEOS: Video[] = [];
 function drawVideos() {
   const c = $('vcard');
   c.hidden = !VIDEOS.length;
@@ -17,7 +17,7 @@ function drawVideos() {
   );
 }
 // Alleen opnieuw tekenen als de lijst echt anders is, anders stopt een lopende video bij elke verversing.
-function setVideos(list) {
+function setVideos(list: Video[]) {
   if (JSON.stringify(list) === JSON.stringify(VIDEOS)) return;
   VIDEOS = list;
   drawVideos();

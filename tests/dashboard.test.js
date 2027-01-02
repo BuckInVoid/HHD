@@ -65,6 +65,17 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
     assert(!/line-through/.test(html), 'line-through gevonden');
     assert(!/class="gone"|\.gone\b|\bGONE\b/.test(html), 'gone-markering gevonden');
   });
+  await test('elk id in typen.d.ts staat op de pagina, met het juiste soort element', () => {
+    const typen = fs.readFileSync(path.join(__dirname, '..', 'dashboard', 'typen.d.ts'), 'utf8');
+    const delen = [...typen.match(/interface PaginaDelen \{([^}]*)\}/)[1].matchAll(/^ {2}'?([\w-]+)'?: (\w+);/gm)];
+    assert(delen.length > 30, 'PaginaDelen niet gelezen');
+    const soort = { button: 'HTMLButtonElement', details: 'HTMLDetailsElement', canvas: 'HTMLCanvasElement', svg: 'SVGSVGElement', g: 'SVGGElement' };
+    const fout = delen.filter(([, id, type]) => {
+      const tag = (html.match(new RegExp(`<(\\w+)[^>]* id="${id}"`)) || [])[1];
+      return !tag || (soort[tag] || 'HTMLElement') !== type;
+    }).map(([, id]) => id);
+    assert(!fout.length, 'ontbreekt of ander element: ' + fout.join(', '));
+  });
   await test('link-preview: og:image bestaat in de repo', () => {
     const m = html.match(/property="og:image" content="[^"]*\/([^"/]+)"/);
     assert(m, 'og:image ontbreekt');
