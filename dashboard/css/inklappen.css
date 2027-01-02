@@ -37,7 +37,7 @@
     display: none;
   }
 }
-/* Video: altijd dicht bij het openen, op elk scherm. De speler van Google Drive laadt pas na openklappen. */
+/* Video: open bij het laden, op elk scherm in te klappen. De speler van Google Drive laadt pas als het blok in de buurt van het scherm komt. */
 .vid {
   padding: 0;
 }

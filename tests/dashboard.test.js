@@ -118,15 +118,17 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
         await page.close();
       }
     });
-    await test('onderaan: klein logo van de maker, onder de afsluiter en binnen beeld', async () => {
+    await test('onderaan: Powered by met het logo van de maker, onder de afsluiter en binnen beeld', async () => {
       const { page } = await open(browser, { width: 320, height: 700 });
       try {
         const m = await page.evaluate(() => {
-          const r = (s) => document.querySelector(s).getBoundingClientRect(), end = r('footer.end'), logo = r('.maker svg');
+          const r = (s) => document.querySelector(s).getBoundingClientRect(), end = r('footer.end'), logo = r('.maker img');
           return { gat: r('.maker').top - r('#end-t').bottom, onder: end.bottom - logo.bottom, links: logo.left, rechts: innerWidth - logo.right, hoog: logo.height };
         });
-        assert.strictEqual(await page.getAttribute('.maker svg', 'aria-label'), 'Bucks Software');
-        assert(m.gat >= 0 && m.onder >= 0 && m.links >= 0 && m.rechts >= 0 && m.hoog > 10 && m.hoog < 30, JSON.stringify(m));
+        assert.strictEqual((await page.textContent('.maker')).trim(), 'Powered by');
+        assert.strictEqual(await page.getAttribute('.maker img', 'alt'), 'Bucks Software');
+        assert(await page.evaluate(() => document.querySelector('.maker img').naturalWidth > 0), 'logo laadt niet');
+        assert(m.gat >= 0 && m.onder >= 0 && m.links >= 0 && m.rechts >= 0 && m.hoog > 40 && m.hoog < 60, JSON.stringify(m));
       } finally { await page.close(); }
     });
     await test('laatst bekende stand: laadt zonder fouten, alle edities, hero en tegels', async () => {
@@ -576,7 +578,7 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
       await page.close();
     });
 
-    await test('video: dicht bij openen, speler laadt pas na openklappen, blijft staan bij verversen en stopt bij dichtklappen', async () => {
+    await test('video: open bij het laden, speler laadt uitgesteld, blijft staan bij verversen, stopt bij dichtklappen en komt terug', async () => {
       const id = 'TESTVIDEO_12345-x';
       for (const width of [390, 1440]) {
         const videos = [{ title: 'De clip', url: `https://drive.google.com/file/d/${id}/view?usp=sharing` }, { title: 'Kwaad', url: 'javascript:alert(1)' },
@@ -589,16 +591,20 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
         await page.route(/script\.google\.com/, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ...JSON.parse(live(EV, [])), videos }) }));
         await page.goto(URL);
         await page.waitForSelector('#vcard:not([hidden])');
-        assert.strictEqual(await page.evaluate(() => document.getElementById('vcard').open), false, 'staat open');
-        assert.deepStrictEqual(drive, [], 'laadt al iets van Drive');
-        await page.click('#vcard summary');
-        await page.waitForSelector('#videos iframe');
+        assert.strictEqual(await page.evaluate(() => document.getElementById('vcard').open), true, 'staat dicht');
+        // De testpagina is kort, dus de speler is altijd dichtbij; daarom alleen controleren dat uitgesteld laden aan staat.
+        assert.strictEqual(await page.getAttribute('#videos iframe', 'loading'), 'lazy');
+        await page.evaluate(() => document.getElementById('vcard').scrollIntoView());
+        for (let i = 0; i < 50 && !drive.length; i++) await page.waitForTimeout(100);
+        assert.deepStrictEqual(drive, [`https://drive.google.com/file/d/${id}/preview`]);
         assert.deepStrictEqual(await page.$$eval('#videos iframe', f => f.map(x => x.src)), [`https://drive.google.com/file/d/${id}/preview`]);
         await page.evaluate(() => { document.querySelector('#videos iframe').dataset.zelfde = '1'; document.dispatchEvent(new Event('visibilitychange')); });
         await page.waitForTimeout(400);
         assert.strictEqual(await page.getAttribute('#videos iframe', 'data-zelfde'), '1', 'speler is vervangen bij verversen');
         await page.click('#vcard summary');
         await page.waitForFunction(() => !document.querySelector('#videos iframe'));
+        await page.click('#vcard summary');
+        await page.waitForSelector('#videos iframe');
         assert.deepStrictEqual(errors, []);
         await page.close();
       }

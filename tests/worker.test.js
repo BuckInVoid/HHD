@@ -223,7 +223,7 @@ const cookieOf = (r) => (r.headers.get('set-cookie') || '').split(';')[0];
       await live();
       assert(/Uit de bron/.test(await page.textContent('#list')));
       // De browser laadt alleen wat mag: de speler van Google wel, vreemde code en vreemde adressen niet.
-      await page.click('#vcard > summary');
+      await page.evaluate(() => document.getElementById('vcard').scrollIntoView());
       await page.frameLocator('#videos iframe').getByText('speler').waitFor();
       assert.deepStrictEqual(errors, []);
       assert.deepStrictEqual(await page.evaluate(async () => {
