@@ -21,7 +21,7 @@ function renderHero() {
   drawSfeer(h.classList.contains('ny') ? '' : seizoen((w && w.d) || new Date()));
   calPick = w && w.d && w.exact ? { p, d: w.d } : null;
   $('hero-cal').hidden = !calPick;
-  let big = null,
+  let big: string | null = null,
     small = '',
     word = false;
   if (w && w.d) {
@@ -59,8 +59,8 @@ function renderHero() {
   // Het jaar valt op een smal scherm weg als de datum binnen een jaar ligt.
   const st = $('hero-strip'),
     rest = up.length - 2,
-    soon = (d) => d && days(today, +d) < 365;
-  const wanneer = (q, d) => {
+    soon = (d: Date | null) => d && days(today, +d) < 365;
+  const wanneer = (q: Gepland, d: Date | null) => {
     const m = soon(d) && q.when.match(/^(.*\D)(\s+\d{4})$/);
     return q.when ? (m ? [' · ' + m[1], el('span', { class: 'yy' }, m[2])] : [' · ' + q.when]) : [];
   };

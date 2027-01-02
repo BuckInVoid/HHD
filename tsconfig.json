@@ -1,0 +1,18 @@
+// Typecontrole van het dashboard. Uitvoeren: npm run check:types
+// De bestanden in dashboard/ts/ hebben geen import of export: ze delen hun namen, net als in de samengevoegde pagina.
+{
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "types": [],
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    // dashboard/build.js haalt alleen typen weg. Schrijfwijzen die echte code opleveren (enum, namespace) mogen dus niet.
+    "erasableSyntaxOnly": true,
+    "noEmit": true
+  },
+  "include": ["dashboard/typen.d.ts", "dashboard/ts/*.ts"]
+}

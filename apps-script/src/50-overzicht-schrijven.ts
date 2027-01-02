@@ -2,16 +2,16 @@
 /* Overzicht: doc schrijven en trigger (dunne laag rond DocumentApp)     */
 /* ------------------------------------------------------------------ */
 
-function isOverviewTab_(tab) {
+function isOverviewTab_(tab: GTab) {
   var title = '';
   try { title = typeof tab.getTitle === 'function' ? tab.getTitle() : ''; } catch (e) { title = ''; }
   return normalizeHeader(title) === normalizeHeader(OVERVIEW_TAB_TITLE);
 }
 
-function findOverviewTab_(doc) {
+function findOverviewTab_(doc: GDoc) {
   if (typeof doc.getTabs !== 'function') return null;
-  var found = null;
-  var walk = function (tabs) {
+  var found = null as GTab | null;
+  var walk = function (tabs: GTab[]) {
     for (var i = 0; i < tabs.length && !found; i++) {
       if (isOverviewTab_(tabs[i])) { found = tabs[i]; return; }
       if (typeof tabs[i].getChildTabs === 'function') walk(tabs[i].getChildTabs());
@@ -70,7 +70,7 @@ function stampNow_() {
 }
 
 /** Schrijft blokken naar een (tab-)body. Alles wat er stond verdwijnt. */
-function writeBlocks_(body, blocks) {
+function writeBlocks_(body: GBody, blocks: Blok[]) {
   // Lege slotparagraaf vóór clear(): clear() kan falen als de body op een
   // lijstitem of tabel eindigt (en na de eerste run eindigt hij op een lijst).
   body.appendParagraph('');

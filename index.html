@@ -2333,7 +2333,7 @@ const iconG = (t, cx, cy, sz) => {
     'pointer-events': 'none',
     'aria-hidden': 'true',
   });
-  (TI[t] || []).forEach((d) => g.append(svg('path', { d })));
+  TI[t].forEach((d) => g.append(svg('path', { d })));
   return g;
 };
 const typeIcon = (t) => {
@@ -2349,7 +2349,7 @@ const typeIcon = (t) => {
     'stroke-linecap': 'round',
     'stroke-linejoin': 'round',
   });
-  (TI[t] || []).forEach((d) => s.append(svg('path', { d })));
+  TI[t].forEach((d) => s.append(svg('path', { d })));
   return s;
 };
 // Vaste kleur per lid: een klein stipje in "Wie organiseerde wanneer".
@@ -2378,7 +2378,7 @@ let AVMAP = new Map();
 const avReset = () => {
   AVMAP = new Map();
   [...EV]
-    .sort((a, b) => a.d - b.d || a.n - b.n)
+    .sort((a, b) => +a.d - +b.d || a.n - b.n)
     .flatMap((e) => e.orgs)
     .concat(PLANNED.flatMap((p) => p.orgs))
     .forEach((o) => {
@@ -2391,26 +2391,26 @@ const people = (orgs, empty) => (orgs.length ? [orgs.join(' + ')] : [empty]);
 const MND = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
 const MAAND = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
 const DAG = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
-const $ = (id) => document.getElementById(id);
-const el = (tag, props = {}, ...kids) => {
+const $ = ((id) => document.getElementById(id));
+const el = ((tag, props = {}, ...kids) => {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
     if (k === 'class') e.className = v;
     else if (k === 'style') e.style.cssText = v;
-    else if (k in e && k !== 'list') e[k] = v;
-    else e.setAttribute(k, v);
+    else if (k in e && k !== 'list') (e)[k] = v;
+    else e.setAttribute(k, String(v));
   }
   e.append(...kids);
   return e;
-};
-const svg = (tag, attrs = {}, text) => {
+});
+const svg = ((tag, attrs = {}, text) => {
   const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
-  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
-  if (text != null) e.textContent = text;
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+  if (text != null) e.textContent = String(text);
   return e;
-};
+});
 const fmt = (d) => `${d.getUTCDate()} ${MND[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
-const days = (a, b) => Math.round((b - a) / 864e5);
+const days = (a, b) => Math.round((+b - +a) / 864e5);
 const count = (arr, f) =>
   arr.reduce((m, x) => {
     const k = f(x);
@@ -2419,6 +2419,7 @@ const count = (arr, f) =>
   }, new Map());
 const lijst = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' en ' + a[a.length - 1] : String(a[0] ?? ''));
 const str = (v) => (typeof v === 'string' ? v.trim() : '');
+const isObj = (v) => !!v && typeof v === 'object';
 // Data uit het document is onbetrouwbare tekst: hier gecontroleerd en opgeschoond, daarna alleen via textContent getoond.
 function cleanEvents(raw) {
   const out = [],
@@ -2426,12 +2427,12 @@ function cleanEvents(raw) {
   if (!Array.isArray(raw)) return out;
   raw.forEach((r, i) => {
     const bad = (why) => console.warn(`HHD: editie-rij ${i} overgeslagen (${why})`, r);
-    if (!r || typeof r !== 'object') return bad('geen object');
+    if (!isObj(r)) return bad('geen object');
     if (typeof r.n !== 'number' || !Number.isInteger(r.n) || r.n < 1) return bad('ongeldig nummer');
     if (seen.has(r.n)) return bad('dubbel nummer');
     if (typeof r.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(r.date)) return bad('ongeldige datum');
     const d = new Date(r.date + 'T12:00:00Z');
-    if (isNaN(d) || d.toISOString().slice(0, 10) !== r.date) return bad('ongeldige datum');
+    if (isNaN(+d) || d.toISOString().slice(0, 10) !== r.date) return bad('ongeldige datum');
     if (!Array.isArray(r.orgs)) return bad('organisatoren ontbreken');
     const raw = str(r.type),
       known = TYPES.find(([t]) => t.toLowerCase() === raw.toLowerCase()),
@@ -2455,8 +2456,7 @@ function cleanVideos(raw) {
   if (!Array.isArray(raw)) return out;
   raw.forEach((r) => {
     const m =
-      r &&
-      typeof r === 'object' &&
+      isObj(r) &&
       /^https:\/\/drive\.google\.com\/(?:file\/d\/|(?:open|uc)\?(?:[^#]*&)?id=)([\w-]{10,})(?=[/?&#]|$)/.exec(str(r.url));
     if (m && !out.some((v) => v.id === m[1])) out.push({ id: m[1], title: str(r.title) || 'Video' });
   });
@@ -2465,7 +2465,7 @@ function cleanVideos(raw) {
 function cleanPlanned(raw) {
   if (!Array.isArray(raw)) return [];
   return raw
-    .filter((r) => r && typeof r === 'object' && typeof r.n === 'number' && Number.isFinite(r.n) && Array.isArray(r.orgs))
+    .filter((r) => isObj(r) && typeof r.n === 'number' && Number.isFinite(r.n) && Array.isArray(r.orgs))
     .map((r) => ({ n: r.n, when: str(r.when), orgs: r.orgs.map(str).filter(Boolean), thema: str(r.thema), status: str(r.status) }))
     .sort((a, b) => a.n - b.n);
 }
@@ -2479,7 +2479,7 @@ function drawTimeline() {
   const s = $('timeline');
   s.replaceChildren();
   if (!EV.length) return;
-  const W = Math.max(280, s.clientWidth || s.parentNode.clientWidth || 600),
+  const W = Math.max(280, s.clientWidth || s.parentElement.clientWidth || 600),
     small = W < 560,
     r = small ? 7 : 10,
     pad = small ? 10 : 30;
@@ -2488,7 +2488,7 @@ function drawTimeline() {
     y1 = Math.max(...EV.map((e) => e.d.getUTCFullYear())) + 1,
     t0 = Date.UTC(y0, 0, 1),
     t1 = Date.UTC(y1, 0, 1),
-    x = (d) => pad + ((d - t0) / (t1 - t0)) * (W - 2 * pad);
+    x = (d) => pad + ((+d - t0) / (t1 - t0)) * (W - 2 * pad);
   s.append(svg('line', { x1: pad, x2: W - pad, y1: 70, y2: 70, stroke: 'var(--line)', 'stroke-width': 2 }));
   for (let y = y0; y <= y1; y++) {
     const px = x(Date.UTC(y, 0, 1));
@@ -2543,7 +2543,7 @@ function drawVTimeline() {
     bot = 14,
     lx = 34,
     cx = 52;
-  const plan = PLANNED.map((p) => ({ p, w: parseWhen(p.when) })).filter((x) => x.w && x.w.d);
+  const plan = PLANNED.map((p) => ({ p, w: parseWhen(p.when) })).filter((x) => !!x.w?.d);
   const now = new Date(),
     today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
   const dates = [...EV.map((e) => +e.d), ...plan.map((x) => +x.w.d), today];
@@ -2661,7 +2661,7 @@ const whenCell = (t) => {
 // Is een geplande editie voorbij? Een datum telt vanaf de dag erna, "22-24 mei" na de laatste dag, alleen een maand na die maand.
 const extraDays = (p, d) => {
   const m = p.when.match(/(?<!\d)(\d{1,2})\s*(?:-|–|t\/m|tot|en)\s*(\d{1,2})\s+[a-z]/i);
-  return m && +m[1] === d.getUTCDate() && +m[2] > +m[1] ? m[2] - m[1] : 0;
+  return m && +m[1] === d.getUTCDate() && +m[2] > +m[1] ? +m[2] - +m[1] : 0;
 };
 const isPast = (p) => {
   const w = parseWhen(p.when),
@@ -2676,7 +2676,7 @@ const noThema = (t) => /^((thema\s+)?(nog\s+)?(niet bekend|onbekend)|n\.?t\.?b\.
 const calDate = (p) => {
   const w = parseWhen(p.when),
     now = new Date();
-  return w && w.d && w.exact && w.d >= Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) ? w.d : null;
+  return w && w.d && w.exact && +w.d >= Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) ? w.d : null;
 };
 // Soort-kolom bij een geplande editie: met een vaste datum een knop die hem in je agenda zet, anders alleen de status.
 const planTag = (p) => {
@@ -2741,7 +2741,7 @@ function applyFolds() {
     }
   });
   count();
-  if (head && !open) head.classList.add('last-closed');
+  if (!open) (head)?.classList.add('last-closed');
   const b = $('foldall');
   b.hidden = !head;
   b.textContent = groups().every((g) => closedGroups.has(g)) ? 'Alles uitklappen' : 'Alles inklappen';
@@ -2789,7 +2789,7 @@ function renderList() {
   // Voorbij maar nog niet in "Alle evenementen": schuift vanzelf door naar de lijst eronder, tot de editie in het document is aangevuld.
   const open = planned.filter(isPast).map((p) => ({ ...p, d: parseWhen(p.when).d, open: true }));
   const done = EV.filter((e) => (!state.type || e.tk === state.type) && (!state.org || e.orgs.includes(state.org))),
-    rows = [...done, ...open].sort((a, b) => b.d - a.d || b.n - a.n);
+    rows = [...done, ...open].sort((a, b) => +b.d - +a.d || b.n - a.n);
   const items = [
     el(
       'li',
@@ -2914,14 +2914,14 @@ function parseWhen(t) {
     const x = new Date(Date.UTC(y, mo, d));
     return x.getUTCMonth() === mo && x.getUTCDate() === d ? x : null;
   };
-  if ((m = t.match(/(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)/))) return { d: mk(+m[1], m[2] - 1, +m[3]), exact: true };
+  if ((m = t.match(/(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)/))) return { d: mk(+m[1], +m[2] - 1, +m[3]), exact: true };
   if ((m = t.match(/(?<!\d)(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})(?!\d)/)))
-    return { d: mk(m[3].length === 2 ? 2000 + +m[3] : +m[3], m[2] - 1, +m[1]), exact: true };
+    return { d: mk(m[3].length === 2 ? 2000 + +m[3] : +m[3], +m[2] - 1, +m[1]), exact: true };
   const mi = (s) => (s.startsWith('mrt') ? 2 : s.length < 3 ? -1 : MAAND.findIndex((x) => x.startsWith(s.slice(0, 3))));
   if ((m = t.match(/(?<!\d)(\d{1,2})(?:\s*(?:-|–|t\/m|tot|en)\s*\d{1,2})?\s+([a-z]+)\.?\s+(\d{4})/)) && mi(m[2]) >= 0)
     return { d: mk(+m[3], mi(m[2]), +m[1]), exact: true };
   if (/jaarwisseling|oud\s*(en|&)\s*nieuw|oudjaar/.test(t) && (m = t.match(/\d{4}/))) return { d: mk(+m[0], 11, 31), exact: true };
-  if (/nieuwjaar/.test(t) && (m = t.match(/\d{4}/))) return { d: mk(m[0] - 1, 11, 31), exact: true };
+  if (/nieuwjaar/.test(t) && (m = t.match(/\d{4}/))) return { d: mk(+m[0] - 1, 11, 31), exact: true };
   if ((m = t.match(/([a-z]+)\.?\s+(\d{4})/)) && mi(m[1]) >= 0) return { d: mk(+m[2], mi(m[1]), 1), exact: false };
   return null;
 }
@@ -2982,7 +2982,7 @@ let calPick = null;
 // Als app op het beginscherm van een iPhone doet een download vaak niets; daar openen we het deelmenu met het bestand.
 const standalone = () => navigator.standalone === true || matchMedia('(display-mode:standalone)').matches;
 function addToCal(x) {
-  if (!isAndroid) return saveIcs(x);
+  if (!isAndroid) return void saveIcs(x);
   const a = el('a', { href: googleCal(x.p, x.d), target: '_blank', rel: 'noopener' });
   document.body.append(a);
   a.click();
@@ -3026,7 +3026,7 @@ async function saveIcs({ p, d }) {
       await navigator.share({ files: [file] });
       return;
     } catch (e) {
-      if (e.name === 'AbortError') return;
+      if ((e).name === 'AbortError') return;
     }
   }
   const u = URL.createObjectURL(file),
@@ -3046,7 +3046,7 @@ function renderAgo() {
     now = new Date(),
     e = EV.filter(
       (e) => e.d.getUTCMonth() === now.getMonth() && e.d.getUTCDate() === now.getDate() && e.d.getUTCFullYear() < now.getFullYear(),
-    ).sort((x, y) => x.d - y.d)[0];
+    ).sort((x, y) => +x.d - +y.d)[0];
   b.hidden = !e;
   if (!e) return;
   const wat = e.dag || e.avond;
@@ -3202,7 +3202,7 @@ function fwShow() {
     );
 }
 $('hero').addEventListener('click', (e) => {
-  if (e.target.closest('button')) return;
+  if ((e.target).closest('button')) return;
   const b = $('hero').getBoundingClientRect();
   fwLaunch(e.clientX - b.left, Math.max(16, e.clientY - b.top));
 });
@@ -3409,7 +3409,7 @@ document.addEventListener('visibilitychange', tick);
 // Eenmalig: soortfilters, legenda, resize en export (gebruiken altijd de actuele gegevens).
 (() => {
   const f = $('filters');
-  [['Alles', ''], ...TYPES.map(([t]) => [t, t])].forEach(([l, t]) =>
+  ([['Alles', ''], ...TYPES.map(([t]) => [t, t])]).forEach(([l, t]) =>
     f.append(
       el(
         'button',
@@ -3444,7 +3444,7 @@ document.addEventListener('visibilitychange', tick);
     ),
   );
   TYPES.forEach(([t]) =>
-    ['legend', 'legend2'].forEach((id) =>
+    (['legend', 'legend2']).forEach((id) =>
       $(id).append(
         el(
           'span',
@@ -3604,7 +3604,7 @@ function drawOrgs() {
   const g = $('orgs'),
     order = [...byOrg].sort((a, b) => a[1][0].n - b[1][0].n || a[0].localeCompare(b[0], 'nl')),
     cols = [...EV].sort((a, b) => a.n - b.n);
-  g.style.setProperty('--n', cols.length);
+  g.style.setProperty('--n', String(cols.length));
   const kids = [el('div', { 'aria-hidden': 'true' })];
   cols.forEach((e, i) => {
     const y = e.d.getUTCFullYear(),
@@ -3832,7 +3832,7 @@ function render(events, planned) {
       byOrg.get(o).push(e);
     }),
   );
-  const byDate = [...EV].sort((a, b) => a.d - b.d || a.n - b.n);
+  const byDate = [...EV].sort((a, b) => +a.d - +b.d || a.n - b.n);
   const gaps = byDate.slice(1).map((e, i) => ({ d: days(byDate[i].d, e.d), a: byDate[i], b: e }));
   maxGap = gaps.length ? gaps.reduce((a, b) => (b.d > a.d ? b : a)) : null;
   const minGap = gaps.length ? gaps.reduce((a, b) => (b.d < a.d ? b : a)) : null;
@@ -3845,13 +3845,13 @@ function render(events, planned) {
   const d0 = EV.reduce((a, e) => (e.d < a ? e.d : a), first.d),
     d1 = EV.reduce((a, e) => (e.d > a ? e.d : a), first.d);
   $('h-since').textContent = `${MAAND[d0.getUTCMonth()]} ${d0.getUTCFullYear()}`;
-  $('h-n').textContent = last.n;
-  $('t-ed').textContent = N;
-  $('t-org').textContent = byOrg.size;
-  $('t-jr').textContent = Math.round(days(d0, d1) / 365.25);
+  $('h-n').textContent = String(last.n);
+  $('t-ed').textContent = String(N);
+  $('t-org').textContent = String(byOrg.size);
+  $('t-jr').textContent = String(Math.round(days(d0, d1) / 365.25));
   $('t-gap-tile').hidden = !maxGap;
   if (maxGap) {
-    $('t-gap').textContent = maxGap.d;
+    $('t-gap').textContent = String(maxGap.d);
     $('t-gap-l').textContent = `dagen langste pauze: ${fmt(maxGap.a.d)} tot ${fmt(maxGap.b.d)}`;
   }
 
@@ -3896,10 +3896,11 @@ function cleanAll(raw) {
 }
 function readLast() {
   try {
-    const s = JSON.parse(localStorage.getItem(LAST_KEY)),
-      at = new Date(s.at),
+    const s = JSON.parse(localStorage.getItem(LAST_KEY) ?? 'null');
+    if (!isObj(s) || typeof s.at !== 'number') return null;
+    const at = new Date(s.at),
       data = cleanAll(s);
-    if (!data.events.length || typeof s.at !== 'number' || isNaN(at)) return null;
+    if (!data.events.length || isNaN(+at)) return null;
     return {
       ...data,
       stand: `${at.getDate()} ${MND[at.getMonth()]} ${at.getFullYear()}, ${at.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}`,
@@ -3927,8 +3928,8 @@ async function loadLive() {
     }
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const j = await r.json();
-    if (!j || j.ok !== true || j.version !== 1)
-      throw new Error('bron meldt fout: ' + (j && typeof j.error === 'string' ? j.error : 'onbekend'));
+    if (!isObj(j) || j.ok !== true || j.version !== 1)
+      throw new Error('bron meldt fout: ' + (isObj(j) && typeof j.error === 'string' ? j.error : 'onbekend'));
     if (Array.isArray(j.warnings) && j.warnings.length) console.warn('HHD: meldingen van het overzichtsdocument', j.warnings);
     const data = cleanAll(j);
     if (!data.events.length) throw new Error('geen geldige edities');
@@ -3967,7 +3968,7 @@ else {
         const dm = typeof live.docModified === 'string' ? new Date(live.docModified) : null;
         setStatus(
           `Live uit het overzichtsdocument, bijgewerkt om ${hm}.` +
-            (dm && !isNaN(dm)
+            (dm && !isNaN(+dm)
               ? ` Document laatst gewijzigd op ${dm.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' })}.`
               : ''),
         );
@@ -3991,7 +3992,7 @@ async function checkVersion() {
   try {
     const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }),
       lm = r.ok && r.headers.get('last-modified'),
-      t = Date.parse(lm);
+      t = Date.parse(lm || '');
     if (!lm || !(t > Date.parse(document.lastModified) + 1000) || sessionStorage.getItem('hhd-versie') === lm) return;
     sessionStorage.setItem('hhd-versie', lm); // hooguit één keer per versie, dus nooit een lus
     await fetch(location.pathname, { cache: 'reload' });

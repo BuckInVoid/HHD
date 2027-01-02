@@ -1,7 +1,7 @@
 // Eenmalig: soortfilters, legenda, resize en export (gebruiken altijd de actuele gegevens).
 (() => {
   const f = $('filters');
-  [['Alles', ''], ...TYPES.map(([t]) => [t, t])].forEach(([l, t]) =>
+  ([['Alles', ''], ...TYPES.map(([t]) => [t, t])] as [string, Soort | ''][]).forEach(([l, t]) =>
     f.append(
       el(
         'button',
@@ -36,7 +36,7 @@
     ),
   );
   TYPES.forEach(([t]) =>
-    ['legend', 'legend2'].forEach((id) =>
+    (['legend', 'legend2'] as const).forEach((id) =>
       $(id).append(
         el(
           'span',
@@ -59,11 +59,11 @@
 // Telefoon: alleen "Wanneer" staat open, de rest klapt open na een tik. Breed scherm: alles open.
 {
   const wide = matchMedia('(min-width:900px)'),
-    folds = [...document.querySelectorAll('.fold')];
+    folds = [...document.querySelectorAll<HTMLDetailsElement>('.fold')];
   const set = () =>
     folds.forEach((f) => {
       f.open = wide.matches || 'open' in f.dataset;
-      f.querySelector('summary').tabIndex = wide.matches ? -1 : 0;
+      f.querySelector('summary')!.tabIndex = wide.matches ? -1 : 0;
     });
   set();
   wide.addEventListener('change', set);
@@ -73,8 +73,8 @@
 {
   const two = matchMedia('(min-width:1280px)'),
     put = () => {
-      document.querySelector(two.matches ? '.colR' : '.colL').append($('factcard'));
-      $('vcard').parentElement.append($('vcard'));
+      document.querySelector(two.matches ? '.colR' : '.colL')!.append($('factcard'));
+      $('vcard').parentElement!.append($('vcard'));
     };
   put();
   two.addEventListener('change', put);

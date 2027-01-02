@@ -1,0 +1,13 @@
+// Typecontrole van het Apps Script. Uitvoeren: npm run check:types
+// Apart van het dashboard: dit draait bij Google en kent geen browserpagina.
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["es2020"],
+    "types": ["google-apps-script"],
+    // Code.gs moet gelijk blijven aan wat bij Google staat; ongebruikte namen ruimen we daarom niet op.
+    "noUnusedLocals": false,
+    "noUnusedParameters": false
+  },
+  "include": ["typen.d.ts", "src/*.ts"]
+}

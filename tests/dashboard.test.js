@@ -65,6 +65,13 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
     assert(!/line-through/.test(html), 'line-through gevonden');
     assert(!/class="gone"|\.gone\b|\bGONE\b/.test(html), 'gone-markering gevonden');
   });
+  await test('elk id in typen.d.ts staat op de pagina', () => {
+    const typen = fs.readFileSync(path.join(__dirname, '..', 'dashboard', 'typen.d.ts'), 'utf8');
+    const ids = [...typen.match(/interface PaginaDelen \{([^}]*)\}/)[1].matchAll(/^ {2}'?([\w-]+)'?:/gm)].map(m => m[1]);
+    assert(ids.length > 30, 'PaginaDelen niet gelezen');
+    const weg = ids.filter(id => !html.includes(` id="${id}"`));
+    assert(!weg.length, 'niet op de pagina: ' + weg.join(', '));
+  });
   await test('link-preview: og:image bestaat in de repo', () => {
     const m = html.match(/property="og:image" content="[^"]*\/([^"/]+)"/);
     assert(m, 'og:image ontbreekt');

@@ -8,11 +8,18 @@
 |---|---|
 | `css/` | Opmaak per onderdeel van de pagina |
 | `tekeningen/` | De getekende gebouwen, heuvels, het logo en de rivier |
-| `js/10-gegevens.js` | Adres van de bron en de laatst bekende stand (`FALLBACK`) |
-| `js/20-soorten.js`, `25-hulp.js` | Kleuren en iconen per soort, kleine hulpfuncties |
-| `js/30-controleren.js` | Controleert alles wat uit de doc komt. Niets komt ongecontroleerd op de pagina |
-| `js/40-tijdlijnen.js` t/m `js/74-weetjes.js` | De onderdelen van de pagina, elk in een eigen bestand |
-| `js/75-tekenen.js` | `render()`: tekent alles opnieuw uit gecontroleerde gegevens |
-| `js/80-verversen.js` | Start: laatst bekende stand tonen, live gegevens ophalen, nieuwe versie herkennen |
+| `typen.d.ts` | Vormen van de gegevens en alle id's op de pagina. Alleen voor de typecontrole |
+| `ts/10-gegevens.ts` | Adres van de bron en de laatst bekende stand (`FALLBACK`) |
+| `ts/20-soorten.ts`, `25-hulp.ts` | Kleuren en iconen per soort, kleine hulpfuncties |
+| `ts/30-controleren.ts` | Controleert alles wat uit de doc komt. Niets komt ongecontroleerd op de pagina |
+| `ts/40-tijdlijnen.ts` t/m `ts/74-weetjes.ts` | De onderdelen van de pagina, elk in een eigen bestand |
+| `ts/75-tekenen.ts` | `render()`: tekent alles opnieuw uit gecontroleerde gegevens |
+| `ts/80-verversen.ts` | Start: laatst bekende stand tonen, live gegevens ophalen, nieuwe versie herkennen |
 
-De bestanden in `js/` worden op volgorde van naam achter elkaar gezet en delen hun namen; vandaar de nummers.
+De bestanden in `ts/` worden op volgorde van naam achter elkaar gezet en delen hun namen; vandaar de nummers.
+
+## TypeScript
+
+- `npm run check:types` vindt typefouten. Het bouwen zelf haalt de typen alleen weg en controleert niets.
+- Gegevens van buiten zijn `unknown` tot `ts/30-controleren.ts` ze heeft gecontroleerd; daarna hebben ze een vaste vorm (`Editie`, `Gepland`, `Video`).
+- Een nieuw `id` in `pagina.html` zet je ook in `PaginaDelen` in `typen.d.ts`.

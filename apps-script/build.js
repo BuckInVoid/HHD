@@ -1,21 +1,22 @@
-// Maakt apps-script/Code.gs uit de losse bestanden in apps-script/src/, op volgorde van bestandsnaam.
+// Maakt apps-script/Code.gs uit de losse bestanden in apps-script/src/, op volgorde van bestandsnaam en zonder de typen: Google draait alleen JavaScript.
 // Uitvoeren: npm run build:script (of node apps-script/build.js; er zijn geen pakketten voor nodig). Alleen controleren of Code.gs bij is: node apps-script/build.js --check
 // Code.gs is het bestand dat in script.google.com wordt geplakt. Wijzig het niet met de hand: pas src/ aan en maak het opnieuw.
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const { zonderTypen } = require('../scripts/zonder-typen');
 
 const SRC = path.join(__dirname, 'src');
 const OUT = path.join(__dirname, 'Code.gs');
 
 function bundle() {
-  const files = fs.readdirSync(SRC).filter((f) => f.endsWith('.gs')).sort();
-  if (!files.length) throw new Error('geen .gs-bestanden in apps-script/src/');
-  return files.map((f) => {
+  const files = fs.readdirSync(SRC).filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts')).sort();
+  if (!files.length) throw new Error('geen .ts-bestanden in apps-script/src/');
+  return zonderTypen(files.map((f) => {
     const text = fs.readFileSync(path.join(SRC, f), 'utf8');
     if (!text.endsWith('\n')) throw new Error(`src/${f} moet eindigen op een regeleinde`);
     return text;
-  }).join('');
+  }).join(''));
 }
 
 module.exports = { bundle, OUT };

@@ -3,7 +3,7 @@
 /* ------------------------------------------------------------------ */
 
 /** Open weg zonder sleutel, voor het dashboard op GitHub Pages. Dicht zodra Script Property OPEN_LINK "nee" is. */
-function doGet(e) {
+function doGet(e: GoogleAppsScript.Events.DoGet) {
   var open;
   try {
     open = String(PropertiesService.getScriptProperties().getProperty('OPEN_LINK') || 'ja').trim().toLowerCase() !== 'nee';
@@ -14,8 +14,8 @@ function doGet(e) {
 }
 
 /** Weg met sleutel, voor het afgeschermde dashboard. Verwacht {"key":"..."}; zonder ingestelde FEED_KEY altijd dicht. */
-function doPost(e) {
-  var given, key;
+function doPost(e: GoogleAppsScript.Events.DoPost) {
+  var given: unknown, key;
   try {
     given = JSON.parse(e.postData.contents).key;
     key = PropertiesService.getScriptProperties().getProperty('FEED_KEY');
@@ -40,14 +40,14 @@ function refuse_() {
   return json_(JSON.stringify({ ok: false, error: 'geen toegang' }));
 }
 
-function json_(body) {
+function json_(body: string) {
   return ContentService.createTextOutput(body)
     .setMimeType(ContentService.MimeType.JSON);
 }
 
 function getPayloadCached_() {
   var docId = getDocId_();
-  var cache = null;
+  var cache: GoogleAppsScript.Cache.Cache | null = null;
   var key = 'hhd-json-v' + CONTRACT_VERSION + '-' + SCRIPT_BUILD + '-' + docId;
   if (CACHE_SECONDS > 0) {
     try { cache = CacheService.getScriptCache(); } catch (e) { cache = null; }
@@ -71,7 +71,7 @@ function getDocId_() {
   return DOC_ID;
 }
 
-function buildPayload_(docId) {
+function buildPayload_(docId: string) {
   var doc;
   try {
     doc = DocumentApp.openById(docId);
@@ -96,7 +96,7 @@ function buildPayload_(docId) {
   };
 }
 
-function getDocModified_(docId) {
+function getDocModified_(docId: string) {
   if (!USE_DRIVE_MODIFIED) return null;
   try {
     return DriveApp.getFileById(docId).getLastUpdated().toISOString();
@@ -105,7 +105,7 @@ function getDocModified_(docId) {
   }
 }
 
-function shortError_(err) {
+function shortError_(err: any): string {
   var msg = (err && err.message) ? err.message : String(err);
   return msg.length > 200 ? msg.slice(0, 200) : msg;
 }

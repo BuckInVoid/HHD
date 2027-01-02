@@ -7,39 +7,39 @@ var WEEKDAYS = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijda
 var WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0]; // ma..zo, voor gelijke aantallen
 
 /** "YYYY-MM-DD" → dagnummer (UTC, dus geen zomertijdgedoe). */
-function isoToDayNumber_(iso) {
+function isoToDayNumber_(iso: string) {
   var p = String(iso).split('-');
   return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 86400000);
 }
-function isoWeekday_(iso) {
+function isoWeekday_(iso: string) {
   var p = String(iso).split('-');
   return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay();
 }
 /** "2020-03-14" → "14 mrt 2020" */
-function formatDayMonthYear(iso) {
+function formatDayMonthYear(iso: string) {
   var p = String(iso).split('-');
   return (+p[2]) + ' ' + MONTH_ABBR[+p[1] - 1] + ' ' + p[0];
 }
 /** "2021-11-06" → "nov 2021" */
-function formatMonthYear(iso) {
+function formatMonthYear(iso: string) {
   var p = String(iso).split('-');
   return MONTH_ABBR[+p[1] - 1] + ' ' + p[0];
 }
 /** ["a"] → "a"; ["a","b"] → "a en b"; ["a","b","c"] → "a, b en c" */
-function joinNl(list) {
+function joinNl(list: (string | number)[]) {
   if (!list.length) return '';
   if (list.length === 1) return String(list[0]);
   return list.slice(0, -1).join(', ') + ' en ' + list[list.length - 1];
 }
-function plural_(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+function plural_(n: number, one: string, many: string) { return n + ' ' + (n === 1 ? one : many); }
 /** Getal met 1 decimaal en komma: 2.3157 → "2,3" */
-function formatDecimal1(x) { return (Math.round(x * 10) / 10).toFixed(1).replace('.', ','); }
+function formatDecimal1(x: number) { return (Math.round(x * 10) / 10).toFixed(1).replace('.', ','); }
 
 /**
  * Bereken alle overzichtscijfers uit de records van extractFromGrids.
  * events: [{n, date:'YYYY-MM-DD', orgs:[...]}], planned: [{n, orgs:[...]}].
  */
-function computeOverview(events, planned) {
+function computeOverview(events: EventRij[], planned: PlanRij[]): Overzicht {
   events = (events || []).filter(function (e) { return e && e.date; });
   planned = planned || [];
   var byN = events.slice().sort(function (a, b) { return a.n - b.n; });
@@ -51,8 +51,8 @@ function computeOverview(events, planned) {
   byN.forEach(function (e) { if (e.n > maxN) maxN = e.n; });
 
   // Organisatoren (volgorde van eerste optreden, op editienummer)
-  var orgs = {};
-  var orgList = [];
+  var orgs: Record<string, Organisator> = {};
+  var orgList: Organisator[] = [];
   byN.forEach(function (e) {
     (e.orgs || []).forEach(function (name) {
       var o = orgs[name];
@@ -68,8 +68,8 @@ function computeOverview(events, planned) {
   // Kerncijfers
   var firstDate = count ? byDate[0].date : null;
   var lastDate = count ? byDate[count - 1].date : null;
-  var spanDays = count ? isoToDayNumber_(lastDate) - isoToDayNumber_(firstDate) : 0;
-  var gaps = [];
+  var spanDays = count ? isoToDayNumber_(lastDate!) - isoToDayNumber_(firstDate!) : 0;
+  var gaps: Pauze[] = [];
   for (var i = 1; i < byDate.length; i++) {
     gaps.push({
       days: isoToDayNumber_(byDate[i].date) - isoToDayNumber_(byDate[i - 1].date),
@@ -77,7 +77,7 @@ function computeOverview(events, planned) {
       fromN: byDate[i - 1].n, toN: byDate[i].n
     });
   }
-  var longest = null, shortest = null;
+  var longest = null as Pauze | null, shortest = null as Pauze | null;
   gaps.forEach(function (g) {
     if (!longest || g.days > longest.days) longest = g;
     if (!shortest || g.days < shortest.days) shortest = g;
@@ -103,16 +103,16 @@ function computeOverview(events, planned) {
   var average = orgList.length ? total / orgList.length : 0;
 
   // Edities per jaar (ook jaren zonder editie)
-  var perYear = [];
+  var perYear: Overzicht['perYear'] = [];
   if (count) {
-    var y0 = +firstDate.slice(0, 4), y1 = +lastDate.slice(0, 4);
-    var perYearMap = {};
+    var y0 = +firstDate!.slice(0, 4), y1 = +lastDate!.slice(0, 4);
+    var perYearMap: Record<number, number> = {};
     events.forEach(function (e) { var y = +e.date.slice(0, 4); perYearMap[y] = (perYearMap[y] || 0) + 1; });
     for (var y = y0; y <= y1; y++) perYear.push({ year: y, count: perYearMap[y] || 0 });
   }
 
   // Weetjes
-  var facts = [];
+  var facts: string[] = [];
   if (shortest) {
     facts.push('Snelste opvolging: ' + plural_(shortest.days, 'dag', 'dagen') +
       ' tussen editie ' + shortest.fromN + ' en ' + shortest.toN + '.');
@@ -154,7 +154,7 @@ function computeOverview(events, planned) {
 }
 
 /** Date of al opgemaakte string → "19 dec 2026, 14:05" (lokale tijd van de runtime). */
-function formatStamp(now) {
+function formatStamp(now?: Date | string) {
   if (typeof now === 'string') return now;
   var d = now || new Date();
   var hh = d.getHours(), mm = d.getMinutes();
@@ -166,8 +166,8 @@ function formatStamp(now) {
  * Overzicht → lijst blokken voor de doc. Typen: h1, h2, p, italic, bullet,
  * table ({rows: [[string]], header: true → eerste rij vet}).
  */
-function buildOverviewBlocks(ov, now) {
-  var B = [];
+function buildOverviewBlocks(ov: Overzicht, now?: Date | string): Blok[] {
+  var B: Blok[] = [];
   B.push({ type: 'h1', text: 'Overzicht' });
   B.push({ type: 'italic', text: 'Automatisch bijgewerkt op ' + formatStamp(now) +
     ' uit tab Gegevens. Niet handmatig aanpassen: wijzigingen hier worden overschreven.' });
@@ -210,7 +210,7 @@ function buildOverviewBlocks(ov, now) {
 }
 
 /** Bytes (Apps Script: signed) → hex. */
-function bytesToHex_(bytes) {
+function bytesToHex_(bytes: number[]) {
   var out = '';
   for (var i = 0; i < bytes.length; i++) {
     var b = (bytes[i] + 256) % 256;

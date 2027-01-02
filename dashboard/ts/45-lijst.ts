@@ -1,7 +1,7 @@
 // Lijst van edities: geplande bovenaan (eerstvolgende eerst), daaronder wat geweest is, nieuwste eerst.
-let PLANNED = [];
+let PLANNED: Gepland[] = [];
 // Datum van een geplande editie: "n.t.b." als hij ontbreekt; "Jaarwisseling 2026/2027" past mobiel niet in de smalle kolom en wordt daar "31 dec 2026".
-const whenCell = (t) => {
+const whenCell = (t: string) => {
   if (!t)
     return el(
       'span',
@@ -15,11 +15,11 @@ const whenCell = (t) => {
     : el('span', { class: 'd' }, t);
 };
 // Is een geplande editie voorbij? Een datum telt vanaf de dag erna, "22-24 mei" na de laatste dag, alleen een maand na die maand.
-const extraDays = (p, d) => {
+const extraDays = (p: Gepland, d: Date) => {
   const m = p.when.match(/(?<!\d)(\d{1,2})\s*(?:-|–|t\/m|tot|en)\s*(\d{1,2})\s+[a-z]/i);
-  return m && +m[1] === d.getUTCDate() && +m[2] > +m[1] ? m[2] - m[1] : 0;
+  return m && +m[1] === d.getUTCDate() && +m[2] > +m[1] ? +m[2] - +m[1] : 0;
 };
-const isPast = (p) => {
+const isPast = (p: Gepland) => {
   const w = parseWhen(p.when),
     now = new Date();
   if (!w || !w.d) return false;
@@ -27,15 +27,15 @@ const isPast = (p) => {
     ? +w.d + extraDays(p, w.d) * 864e5 < Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
     : +w.d < Date.UTC(now.getFullYear(), now.getMonth(), 1);
 };
-const noThema = (t) => /^((thema\s+)?(nog\s+)?(niet bekend|onbekend)|n\.?t\.?b\.?|\?+|-)?$/i.test(t);
+const noThema = (t: string) => /^((thema\s+)?(nog\s+)?(niet bekend|onbekend)|n\.?t\.?b\.?|\?+|-)?$/i.test(t);
 // Datum van een geplande editie als die vast staat en niet voorbij is, anders null.
-const calDate = (p) => {
+const calDate = (p: Gepland) => {
   const w = parseWhen(p.when),
     now = new Date();
-  return w && w.d && w.exact && w.d >= Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) ? w.d : null;
+  return w && w.d && w.exact && +w.d >= Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) ? w.d : null;
 };
 // Soort-kolom bij een geplande editie: met een vaste datum een knop die hem in je agenda zet, anders alleen de status.
-const planTag = (p) => {
+const planTag = (p: Gepland) => {
   const d = calDate(p),
     st = p.status || 'Gepland';
   if (!d) return el('span', { class: 't', title: st }, typeIcon('Gepland'), el('span', { class: 'tx' }, st));
@@ -54,7 +54,7 @@ const planTag = (p) => {
     el('span', { class: 'tx' }, st),
   );
 };
-const jub = (n) => (n % 25 === 0 ? [el('span', { class: 'jub' }, 'jubileum')] : []);
+const jub = (n: number) => (n % 25 === 0 ? [el('span', { class: 'jub' }, 'jubileum')] : []);
 // Eén regel over de gekozen organisator. Zonder komende beurt blijft dat deel weg.
 function renderPerson() {
   const o = state.org,
@@ -70,17 +70,17 @@ function renderPerson() {
   );
 }
 // Inklappen per jaar (en "Gepland"). Bij het openen staat alles uit; een ander filter klapt ook alles weer uit, zodat er nooit treffers verborgen zijn.
-const closedGroups = new Set();
+const closedGroups = new Set<string>();
 let lastFilter = '|';
 function applyFolds() {
-  const li = [...$('list').children];
+  const li = [...$('list').children] as HTMLElement[];
   let open = true,
-    head = null,
+    head: HTMLElement | null = null,
     n = 0;
   const count = () => {
     if (!head) return;
-    const b = head.querySelector('button'),
-      c = b.querySelector('.cnt');
+    const b = head.querySelector('button')!,
+      c = b.querySelector('.cnt')!;
     b.setAttribute('aria-expanded', String(open));
     c.textContent = open ? '' : `${n} ${n === 1 ? 'editie' : 'edities'}`;
     head.classList.remove('last-closed');
@@ -90,26 +90,26 @@ function applyFolds() {
       count();
       head = x;
       n = 0;
-      open = !closedGroups.has(x.dataset.g);
+      open = !closedGroups.has(x.dataset.g!);
     } else if (head) {
       x.hidden = !open;
       if (x.querySelector('.ev')) n++;
     }
   });
   count();
-  if (head && !open) head.classList.add('last-closed');
+  if (!open) (head as HTMLElement | null)?.classList.add('last-closed');
   const b = $('foldall');
   b.hidden = !head;
   b.textContent = groups().every((g) => closedGroups.has(g)) ? 'Alles uitklappen' : 'Alles inklappen';
 }
-const groups = () => [...document.querySelectorAll('#list>.yr')].map((x) => x.dataset.g);
+const groups = () => [...document.querySelectorAll<HTMLElement>('#list>.yr')].map((x) => x.dataset.g!);
 $('foldall').addEventListener('click', () => {
   const g = groups();
   if (g.every((x) => closedGroups.has(x))) closedGroups.clear();
   else g.forEach((x) => closedGroups.add(x));
   applyFolds();
 });
-const groupHead = (g, cls) => {
+const groupHead = (g: string, cls: string) => {
   const h = el(
     'li',
     { class: cls },
@@ -143,9 +143,9 @@ function renderList() {
     planned = state.type ? [] : PLANNED.filter((p) => !state.org || p.orgs.includes(state.org)),
     plan = planned.filter((p) => !isPast(p));
   // Voorbij maar nog niet in "Alle evenementen": schuift vanzelf door naar de lijst eronder, tot de editie in het document is aangevuld.
-  const open = planned.filter(isPast).map((p) => ({ ...p, d: parseWhen(p.when).d, open: true }));
+  const open = planned.filter(isPast).map((p): Voorbij => ({ ...p, d: parseWhen(p.when)!.d!, open: true }));
   const done = EV.filter((e) => (!state.type || e.tk === state.type) && (!state.org || e.orgs.includes(state.org))),
-    rows = [...done, ...open].sort((a, b) => b.d - a.d || b.n - a.n);
+    rows = [...done, ...open].sort((a, b) => +b.d - +a.d || b.n - a.n);
   const items = [
     el(
       'li',
@@ -158,7 +158,7 @@ function renderList() {
       el('span', { class: 'h-t' }, 'Soort'),
     ),
   ];
-  const field = (label, t, x) =>
+  const field = (label: string, t: string, x?: string) =>
     el(
       'div',
       { class: 'f' + (t ? '' : ' empty') + (x ? ' ' + x : '') },
@@ -200,7 +200,7 @@ function renderList() {
             el(
               'span',
               { class: 'd', title: e.when },
-              `${parseWhen(e.when).exact ? e.d.getUTCDate() + ' ' : ''}${MND[e.d.getUTCMonth()]}`,
+              `${parseWhen(e.when)!.exact ? e.d.getUTCDate() + ' ' : ''}${MND[e.d.getUTCMonth()]}`,
               el('span', { class: 'y' }, ` ${e.d.getUTCFullYear()}`),
             ),
             el('div', { class: 'who' }, el('span', { class: 'l' }, 'Organisatoren: '), ...people(e.orgs, 'Niet bekend'), ...jub(e.n)),
@@ -254,9 +254,9 @@ function renderList() {
     (state.type ? ` · soort: ${state.type}` : '') +
     (open.length ? ` · editie ${lijst(open.map((e) => e.n).sort((a, b) => a - b))} nog aan te vullen` : '');
   document
-    .querySelectorAll('[data-type]')
+    .querySelectorAll<HTMLElement>('[data-type]')
     .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.type ? b.dataset.type === state.type : !state.type && !state.org)));
-  document.querySelectorAll('[data-org]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.org === state.org)));
+  document.querySelectorAll<HTMLElement>('[data-org]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.org === state.org)));
   $('clear-org').hidden = !state.org;
   renderPerson();
   return rows;

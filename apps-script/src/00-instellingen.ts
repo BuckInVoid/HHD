@@ -81,7 +81,7 @@ var VIDEOS_HEADERS = {
   'link': 'url'
 };
 
-var MONTHS = {
+var MONTHS: Record<string, number> = {
   jan: 1, januari: 1,
   feb: 2, februari: 2,
   mrt: 3, maart: 3, mar: 3,

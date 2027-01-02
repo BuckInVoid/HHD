@@ -1,5 +1,5 @@
 // Controle op slordigheden in de losse scripts. Uitvoeren: npm run lint
-// Van het dashboard wordt het script in index.html gecontroleerd: de losse bestanden in dashboard/js/ kennen elkaars functies niet.
+// Van het dashboard wordt het script in index.html gecontroleerd: de losse bestanden in dashboard/ts/ zijn TypeScript, die controleert npm run check:types.
 'use strict';
 const js = require('@eslint/js');
 const globals = require('globals');
@@ -20,9 +20,9 @@ const pageScript = {
 };
 
 module.exports = [
-  { ignores: ['dashboard/js/', 'node_modules/', '_worker_site/', '.wrangler/'] },
+  { ignores: ['node_modules/', '_worker_site/', '.wrangler/'] },
   {
-    files: ['tests/**/*.js', 'apps-script/test.js', 'apps-script/build.js', 'cloudflare/build.js', 'dashboard/build.js', 'cloudflare/check.js', 'cloudflare/oude-deuren.js', 'eslint.config.js'],
+    files: ['tests/**/*.js', 'apps-script/test.js', 'apps-script/build.js', 'cloudflare/build.js', 'dashboard/build.js', 'scripts/*.js', 'cloudflare/check.js', 'cloudflare/oude-deuren.js', 'eslint.config.js'],
     languageOptions: { ecmaVersion: 2024, sourceType: 'commonjs', globals: { ...globals.node } },
     rules
   },
@@ -45,7 +45,7 @@ module.exports = [
   },
   {
     // Apps Script: alle functies zijn globaal en worden door Google of vanuit de editor aangeroepen.
-    // Gecontroleerd wordt het samengevoegde Code.gs: de losse bestanden in src/ kennen elkaars functies niet.
+    // Gecontroleerd wordt het samengevoegde Code.gs: de losse bestanden in src/ zijn TypeScript.
     files: ['apps-script/Code.gs'],
     languageOptions: {
       ecmaVersion: 2020,

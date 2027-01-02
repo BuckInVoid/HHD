@@ -6,11 +6,11 @@
  * Alle tabellen uit alle tabs, BEHALVE de tab OVERVIEW_TAB_TITLE (en diens
  * subtabs): die wordt door updateOverview gevuld en is nooit bron.
  */
-function collectTableGrids_(doc) {
-  var bodies = [];
+function collectTableGrids_(doc: GDoc): Raster[] {
+  var bodies: GBody[] = [];
   var hasTabs = false;
   if (typeof doc.getTabs === 'function') {
-    var walk = function (tabs) {
+    var walk = function (tabs: GTab[]) {
       for (var i = 0; i < tabs.length; i++) {
         var tab = tabs[i];
         hasTabs = true;
@@ -27,7 +27,7 @@ function collectTableGrids_(doc) {
   // getBody() (= eerste tab) de overzichtstab kunnen zijn.
   if (!hasTabs) bodies.push(doc.getBody());
 
-  var grids = [];
+  var grids: Raster[] = [];
   for (var b = 0; b < bodies.length; b++) {
     var tables = bodies[b].getTables();
     for (var t = 0; t < tables.length; t++) grids.push(tableToGrid_(tables[t]));
@@ -35,11 +35,11 @@ function collectTableGrids_(doc) {
   return grids;
 }
 
-function tableToGrid_(table) {
-  var grid = [];
+function tableToGrid_(table: GTabel): Raster {
+  var grid: Raster = [];
   for (var r = 0; r < table.getNumRows(); r++) {
     var row = table.getRow(r);
-    var cells = [];
+    var cells: string[] = [];
     for (var c = 0; c < row.getNumCells(); c++) cells.push(row.getCell(c).getText());
     grid.push(cells);
   }

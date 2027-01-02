@@ -5,7 +5,7 @@ function renderAgo() {
     now = new Date(),
     e = EV.filter(
       (e) => e.d.getUTCMonth() === now.getMonth() && e.d.getUTCDate() === now.getDate() && e.d.getUTCFullYear() < now.getFullYear(),
-    ).sort((x, y) => x.d - y.d)[0];
+    ).sort((x, y) => +x.d - +y.d)[0];
   b.hidden = !e;
   if (!e) return;
   const wat = e.dag || e.avond;
@@ -50,12 +50,12 @@ $('hero').addEventListener('pointermove', (e) => {
 
 // Vuurwerk in de banner: een show bij openen rond de jaarwisseling, en altijd bij een tik op de lucht. Tekent alleen zolang er vonken zijn.
 const fwCalm = matchMedia('(prefers-reduced-motion:reduce)');
-let fwP = [],
+let fwP: (Pijl | Vonk)[] = [],
   fwRaf = 0,
   fwDone = false,
   fwT = 0;
 const FWC = ['#ffd28a', '#9be8d8', '#ffb3a1', '#c9b8ff', '#a9d8ff', '#ffffff'];
-function fwLaunch(x, y) {
+function fwLaunch(x: number, y: number) {
   if (fwCalm.matches || document.hidden) return;
   const h = $('hero').clientHeight,
     c = FWC[(Math.random() * FWC.length) | 0];
@@ -65,7 +65,7 @@ function fwLaunch(x, y) {
     fwRaf = requestAnimationFrame(fwStep);
   }
 }
-function fwBurst(p) {
+function fwBurst(p: Pijl) {
   const n = 64,
     R = 70 + Math.random() * 60,
     ring = Math.random() < 0.35;
@@ -84,9 +84,9 @@ function fwBurst(p) {
     });
   }
 }
-function fwStep(now) {
+function fwStep(now: number) {
   const cv = $('fw'),
-    g = cv.getContext('2d'),
+    g = cv.getContext('2d')!,
     r = Math.min(2, devicePixelRatio || 1),
     w = cv.clientWidth,
     h = cv.clientHeight,
@@ -99,7 +99,7 @@ function fwStep(now) {
   g.setTransform(r, 0, 0, r, 0, 0);
   g.clearRect(0, 0, w, h);
   g.lineCap = 'round';
-  const alive = [];
+  const alive: (Pijl | Vonk)[] = [];
   for (const p of fwP) {
     p.age += dt;
     const f = p.age / p.life;
@@ -161,7 +161,7 @@ function fwShow() {
     );
 }
 $('hero').addEventListener('click', (e) => {
-  if (e.target.closest('button')) return;
+  if ((e.target as Element).closest('button')) return;
   const b = $('hero').getBoundingClientRect();
   fwLaunch(e.clientX - b.left, Math.max(16, e.clientY - b.top));
 });
@@ -211,14 +211,14 @@ function drawCrew() {
 
 // Sfeer van de banner: het seizoen van de volgende editie (zonder datum: het seizoen van nu). Rond de jaarwisseling geen seizoen maar vuurwerk.
 const SEIZOENEN = ['winter', 'lente', 'zomer', 'herfst'],
-  DEELTJES = { winter: 38, lente: 20, zomer: 16, herfst: 20 };
-let sfeer = null;
-const seizoen = (d) => SEIZOENEN[Math.floor(((d.getUTCMonth() + 1) % 12) / 3)];
-function drawSfeer(z) {
+  DEELTJES: Record<string, number> = { winter: 38, lente: 20, zomer: 16, herfst: 20 };
+let sfeer: string | null = null;
+const seizoen = (d: Date) => SEIZOENEN[Math.floor(((d.getUTCMonth() + 1) % 12) / 3)];
+function drawSfeer(z: string) {
   if (z === sfeer) return;
   sfeer = z;
   SEIZOENEN.forEach((x) => $('hero').classList.toggle('s-' + x, x === z));
-  const u = (a, b) => a + Math.random() * (b - a),
+  const u = (a: number, b: number) => a + Math.random() * (b - a),
     kleur = ['#e2812f', '#c4491f', '#f0b34a'];
   $('deel').replaceChildren(
     ...Array.from({ length: DEELTJES[z] || 0 }, (_, i) => {

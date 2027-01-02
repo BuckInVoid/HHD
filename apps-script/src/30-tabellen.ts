@@ -3,7 +3,7 @@
 /* ------------------------------------------------------------------ */
 
 /** Kopcel normaliseren: trim, lowercase, ’ ‘ ` → ', meervoudige spaties → één. */
-function normalizeHeader(s) {
+function normalizeHeader(s: unknown) {
   return String(s == null ? '' : s)
     .replace(/[\u2018\u2019\u201B\u0060\u00B4]/g, "'")
     .replace(/\u00A0/g, ' ')
@@ -13,7 +13,7 @@ function normalizeHeader(s) {
 }
 
 /** Celwaarde opschonen; "–", "—", "-" (alleen) = leeg. */
-function cleanCell(s) {
+function cleanCell(s: unknown) {
   var v = String(s == null ? '' : s).replace(/\u00A0/g, ' ').replace(/\s+/g, ' ').trim();
   if (/^[-\u2013\u2014]$/.test(v)) return '';
   return v;
@@ -24,7 +24,7 @@ function cleanCell(s) {
  * Ondersteunt o.a. "10 nov 2018", "10 november 2018", "1 mrt. 2020",
  * "za 10 nov 2018", "21-4-2019", "21/4/2019", "2019-04-21".
  */
-function parseDate(s) {
+function parseDate(s: unknown) {
   var v = cleanCell(s).toLowerCase();
   if (!v) return null;
   var m, d, mo, y;
@@ -46,7 +46,7 @@ function parseDate(s) {
   return null;
 }
 
-function isoDate_(y, mo, d) {
+function isoDate_(y: number, mo: number, d: number) {
   if (y < 1900 || y > 2200 || mo < 1 || mo > 12 || d < 1) return null;
   var dim = [31, (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo - 1];
   if (d > dim) return null;
@@ -54,7 +54,7 @@ function isoDate_(y, mo, d) {
 }
 
 /** Organisatoren splitsen op komma, " en ", "&", "+"; trimmen; leeg weg. */
-function splitOrgs(s) {
+function splitOrgs(s: unknown) {
   var v = cleanCell(s);
   if (!v) return [];
   return v.split(/\s*,\s*|\s+en\s+|\s*&\s*|\s*\+\s*/i)
@@ -63,7 +63,7 @@ function splitOrgs(s) {
 }
 
 /** Volgnummer: "1", "1.", "#1", " 12 " → getal; anders null. */
-function parseNumber(s) {
+function parseNumber(s: unknown) {
   var v = cleanCell(s).replace(/^#\s*/, '').replace(/\.$/, '');
   if (!/^\d+$/.test(v)) return null;
   var n = parseInt(v, 10);
@@ -74,8 +74,8 @@ function parseNumber(s) {
  * Bepaal kolomindexen aan de hand van de koprij. Geeft {veld: index} terug
  * als ALLE verwachte koppen aanwezig zijn (volgorde vrij), anders null.
  */
-function mapHeaders(headerRow, spec) {
-  var idx = {};
+function mapHeaders<V extends string>(headerRow: string[], spec: Record<string, V>): Record<V, number> | null {
+  var idx = {} as Record<V, number>;
   var norm = (headerRow || []).map(normalizeHeader);
   for (var key in spec) {
     var pos = norm.indexOf(key);
@@ -89,18 +89,18 @@ function mapHeaders(headerRow, spec) {
  * 2D-array (eerste rij = kop) → records volgens spec.
  * kind: 'events' of 'planned'. Geeft {records, warnings} of null als de kop niet past.
  */
-function tableToRecords(grid, kind) {
-  var spec = kind === 'events' ? EVENTS_HEADERS : PLANNED_HEADERS;
+function tableToRecords<K extends 'events' | 'planned'>(grid: Raster, kind: K): Tabel<RijVan<K>> | null {
+  var spec: Record<string, string> = kind === 'events' ? EVENTS_HEADERS : PLANNED_HEADERS;
   var label = kind === 'events' ? 'Alle evenementen' : 'Geplande edities';
   if (!grid || !grid.length) return null;
   var idx = mapHeaders(grid[0], spec);
   if (!idx) return null;
 
-  var records = [];
-  var warnings = [];
-  var seen = {};
-  var get = function (row, field) {
-    var i = idx[field];
+  var records: (EventRij | PlanRij)[] = [];
+  var warnings: string[] = [];
+  var seen: Record<number, boolean> = {};
+  var get = function (row: string[], field: string) {
+    var i = idx![field];
     return i < row.length ? cleanCell(row[i]) : '';
   };
 
@@ -147,11 +147,11 @@ function tableToRecords(grid, kind) {
     records.push(rec);
   }
   records.sort(function (a, b) { return a.n - b.n; });
-  return { records: records, warnings: warnings };
+  return { records: records as RijVan<K>[], warnings: warnings };
 }
 
 /** Naam vergelijkbaar maken: kleine letters, zonder accenten en dubbele spaties. */
-function foldName(s) {
+function foldName(s: unknown) {
   return cleanCell(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .toLowerCase().replace(/\s+/g, ' ');
 }
@@ -161,12 +161,12 @@ function foldName(s) {
  * of null als de kop niet past. Schrijfwijzen in "Ook geschreven als" scheiden met komma's.
  * Varianten die alleen in accenten of hoofdletters verschillen, herkent het script zelf.
  */
-function membersFromGrid(grid) {
+function membersFromGrid(grid: Raster): Leden | null {
   if (!grid || !grid.length) return null;
-  var idx = mapHeaders(grid[0], MEMBERS_HEADERS);
+  var idx = mapHeaders<string>(grid[0], MEMBERS_HEADERS);
   if (!idx) return null;
-  var map = Object.create(null), warnings = [], rows = [];
-  var cell = function (row, i) { return i < row.length ? cleanCell(row[i]) : ''; };
+  var map = Object.create(null), warnings: string[] = [], rows: { name: string; aliases: string }[] = [];
+  var cell = function (row: string[], i: number) { return i < row.length ? cleanCell(row[i]) : ''; };
   for (var r = 1; r < grid.length; r++) {
     var row = grid[r] || [];
     var name = cell(row, idx.name);
@@ -192,12 +192,12 @@ function membersFromGrid(grid) {
  * Tabel Video's (Video | Link) → [{title, url}] of null als de kop niet past.
  * Rijen zonder link tellen niet mee; het dashboard controleert of het een Drive-link is.
  */
-function videosFromGrid(grid) {
+function videosFromGrid(grid: Raster): VideoRij[] | null {
   if (!grid || !grid.length) return null;
-  var idx = mapHeaders(grid[0], VIDEOS_HEADERS);
+  var idx = mapHeaders<string>(grid[0], VIDEOS_HEADERS);
   if (!idx) return null;
   return grid.slice(1).map(function (row) {
-    return { title: cleanCell(row[idx.title]), url: cleanCell(row[idx.url]) };
+    return { title: cleanCell(row[idx!.title]), url: cleanCell(row[idx!.url]) };
   }).filter(function (v) { return v.url !== ''; });
 }
 
@@ -205,9 +205,9 @@ function videosFromGrid(grid) {
 var NOT_A_NAME = /^(\?+|-+|nog niet bekend|onbekend|nnb|tbd|n\.?t\.?b\.?)$/i;
 
 /** Zet organisatoren om naar de officiële naam uit Leden; onbekende namen blijven staan met één melding per naam. */
-function applyMembers_(records, members, unknown) {
+function applyMembers_(records: (EventRij | PlanRij)[], members: Leden, unknown: Record<string, number[]>) {
   records.forEach(function (rec) {
-    var out = [];
+    var out: string[] = [];
     rec.orgs.forEach(function (o) {
       var name = members.map[foldName(o)];
       if (!name) {
@@ -227,9 +227,9 @@ function applyMembers_(records, members, unknown) {
  * Zoek in een lijst tabellen (2D-arrays) de juiste tabellen op koprij.
  * Geeft {ok:true, events, planned, videos, warnings} of {ok:false, error}.
  */
-function extractFromGrids(grids) {
+function extractFromGrids(grids: Raster[]): Uitkomst {
   var events = null, planned = null, members = null, videos = null;
-  var warnings = [];
+  var warnings: string[] = [];
   for (var i = 0; i < grids.length; i++) {
     var mb = membersFromGrid(grids[i]);
     if (mb) {
@@ -262,7 +262,7 @@ function extractFromGrids(grids) {
     warnings.push('Tabel "Geplande edities" niet gevonden (koprij gewijzigd?)');
     planned = { records: [], warnings: [] };
   }
-  var extra = [];
+  var extra: string[] = [];
   if (members && members.count) {
     extra = extra.concat(members.warnings);
     var unknown = Object.create(null);
