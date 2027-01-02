@@ -8,7 +8,7 @@ const REFRESH_MS=60000; // elke minuut opnieuw ophalen
 // Het overzichtsdocument is de bron; werk deze lijst alleen bij als je de fallback wilt verversen.
 const FALLBACK_STAND="1 jan 2027";
 const FALLBACK={
-events:[
+events:([
 [1,"2018-11-10",["Youp","Renée"],"Airsoften","Eten bij Nijssen","Sportief"],
 [2,"2019-02-16",["Dick","Rach"],"Wipe-out","Eten bij Rekko","Sportief"],
 [3,"2019-04-21",["Anne","Deann"],"Klimpark","Barbecue bij de ouders van Bradley","Sportief"],
@@ -31,7 +31,7 @@ events:[
 [20,"2026-04-04",["Bas","Bibi"],"Survival","Pubcrawl in Heer","Sportief"],
 [21,"2026-10-03",["Jno","Jazzy"],"Druiven plukken","Frikandellen","Uitje"],
 [22,"2026-12-31",["Dick","Bruno"],"Wandeling, café Dick, rondleiding, lunch, Bemelen","Borrel, eten bij Patricia","Feest"]
-].map(([n,date,orgs,dag,avond,type])=>({n,date,orgs,dag,avond,type})),
+] satisfies [number,string,string[],string,string,Soort][]).map(([n,date,orgs,dag,avond,type])=>({n,date,orgs,dag,avond,type})),
 planned:[
 {n:23,when:"22 mei 2027",orgs:["Rach","Bradley"],thema:"Nog niet bekend",status:"Gepland"},
 {n:24,when:"",orgs:["Thom","Stenzo"],thema:"",status:"Gepland"},
@@ -41,4 +41,4 @@ planned:[
 {n:28,when:"",orgs:["Renée","Bradley","Bruno"],thema:"",status:"Gepland"},
 {n:29,when:"",orgs:["Luc","Arne"],thema:"",status:"Gepland"},
 {n:30,when:"",orgs:["Novita","Dick"],thema:"",status:"Gepland"},
-{n:31,when:"",orgs:["Rach","Jno"],thema:"",status:"Gepland"}]};
+{n:31,when:"",orgs:["Rach","Jno"],thema:"",status:"Gepland"}] satisfies Gepland[]};

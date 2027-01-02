@@ -12,7 +12,7 @@ function collectTableGrids_(doc: GDoc): Raster[] {
   if (typeof doc.getTabs === 'function') {
     var walk = function (tabs: GTab[]) {
       for (var i = 0; i < tabs.length; i++) {
-        var tab = tabs[i];
+        var tab = tabs[i]!;
         hasTabs = true;
         if (isOverviewTab_(tab)) continue;
         try {
@@ -29,8 +29,8 @@ function collectTableGrids_(doc: GDoc): Raster[] {
 
   var grids: Raster[] = [];
   for (var b = 0; b < bodies.length; b++) {
-    var tables = bodies[b].getTables();
-    for (var t = 0; t < tables.length; t++) grids.push(tableToGrid_(tables[t]));
+    var tables = bodies[b]!.getTables();
+    for (var t = 0; t < tables.length; t++) grids.push(tableToGrid_(tables[t]!));
   }
   return grids;
 }

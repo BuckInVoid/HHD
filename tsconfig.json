@@ -6,6 +6,9 @@
     "lib": ["es2023", "dom", "dom.iterable"],
     "types": [],
     "strict": true,
+    // Een plek in een lijst kan leeg zijn: lijst[i] telt als "misschien undefined" tot dat is uitgesloten.
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noImplicitReturns": true,

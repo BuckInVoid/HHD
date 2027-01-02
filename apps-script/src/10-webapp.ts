@@ -31,7 +31,7 @@ function respond_() {
   try {
     body = getPayloadCached_();
   } catch (err) {
-    body = JSON.stringify({ ok: false, error: shortError_(err) });
+    body = JSON.stringify({ ok: false, error: shortError_(err as Error) });
   }
   return json_(body);
 }
@@ -105,7 +105,7 @@ function getDocModified_(docId: string) {
   }
 }
 
-function shortError_(err: any): string {
+function shortError_(err: Error | null): string {
   var msg = (err && err.message) ? err.message : String(err);
   return msg.length > 200 ? msg.slice(0, 200) : msg;
 }

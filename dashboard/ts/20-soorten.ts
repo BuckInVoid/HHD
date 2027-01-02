@@ -76,7 +76,7 @@ const avReset = () => {
     .flatMap((e) => e.orgs)
     .concat(PLANNED.flatMap((p) => p.orgs))
     .forEach((o) => {
-      if (!AVMAP.has(o)) AVMAP.set(o, AV[AVMAP.size % AV.length]);
+      if (!AVMAP.has(o)) AVMAP.set(o, AV[AVMAP.size % AV.length]!);
     });
 };
 const avColor = (n: string) => AVMAP.get(n) || AV[[...n].reduce((h, c) => (h * 31 + c.codePointAt(0)!) >>> 0, 0) % AV.length];

@@ -33,12 +33,14 @@ function drawMoon() {
     c = svg('clipPath', { id: 'mc' }),
     g = svg('g', { 'clip-path': 'url(#mc)' });
   c.append(svg('path', { d }));
-  [
-    [-4, -4, 3.2],
-    [3, -1, 2.2],
-    [-1, 5, 2.8],
-    [5, 5, 1.5],
-  ].forEach(([cx, cy, r]) => g.append(svg('circle', { cx, cy, r, class: 'sea' })));
+  (
+    [
+      [-4, -4, 3.2],
+      [3, -1, 2.2],
+      [-1, 5, 2.8],
+      [5, 5, 1.5],
+    ] satisfies [number, number, number][]
+  ).forEach(([cx, cy, r]) => g.append(svg('circle', { cx, cy, r, class: 'sea' })));
   $('moon').replaceChildren(c, svg('circle', { r: 12, class: 'dim' }), svg('path', { d, class: 'on' }), g);
 }
 $('hero').addEventListener('pointermove', (e) => {
@@ -58,7 +60,7 @@ const FWC = ['#ffd28a', '#9be8d8', '#ffb3a1', '#c9b8ff', '#a9d8ff', '#ffffff'];
 function fwLaunch(x: number, y: number) {
   if (fwCalm.matches || document.hidden) return;
   const h = $('hero').clientHeight,
-    c = FWC[(Math.random() * FWC.length) | 0];
+    c = FWC[(Math.random() * FWC.length) | 0]!;
   fwP.push({ x: x + (Math.random() - 0.5) * 40, y: h * 0.8, tx: x, ty: y, c, k: 0, life: 0.75, age: 0 });
   if (!fwRaf) {
     fwT = performance.now();
@@ -177,7 +179,7 @@ function drawCrew() {
         x = 660 + (k - 64) * 3.2 + k * (i % 2 ? 0.15 : 0.42),
         y = 170 + k * 0.72,
         z = k / 92,
-        h = [17, 15.5, 18, 16, 17.5, 15][(i * 7) % 6],
+        h = [17, 15.5, 18, 16, 17.5, 15][(i * 7) % 6]!,
         hip = -h * 0.45,
         sh = -h * 0.76,
         w = last ? 4.4 : 2.2;
@@ -213,7 +215,7 @@ function drawCrew() {
 const SEIZOENEN = ['winter', 'lente', 'zomer', 'herfst'],
   DEELTJES: Record<string, number> = { winter: 38, lente: 20, zomer: 16, herfst: 20 };
 let sfeer: string | null = null;
-const seizoen = (d: Date) => SEIZOENEN[Math.floor(((d.getUTCMonth() + 1) % 12) / 3)];
+const seizoen = (d: Date) => SEIZOENEN[Math.floor(((d.getUTCMonth() + 1) % 12) / 3)]!;
 function drawSfeer(z: string) {
   if (z === sfeer) return;
   sfeer = z;

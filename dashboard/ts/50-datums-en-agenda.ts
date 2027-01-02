@@ -7,15 +7,15 @@ function parseWhen(t: string): Wanneer | null {
     const x = new Date(Date.UTC(y, mo, d));
     return x.getUTCMonth() === mo && x.getUTCDate() === d ? x : null;
   };
-  if ((m = t.match(/(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)/))) return { d: mk(+m[1], +m[2] - 1, +m[3]), exact: true };
+  if ((m = t.match(/(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)/))) return { d: mk(+m[1]!, +m[2]! - 1, +m[3]!), exact: true };
   if ((m = t.match(/(?<!\d)(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})(?!\d)/)))
-    return { d: mk(m[3].length === 2 ? 2000 + +m[3] : +m[3], +m[2] - 1, +m[1]), exact: true };
+    return { d: mk(m[3]!.length === 2 ? 2000 + +m[3]! : +m[3]!, +m[2]! - 1, +m[1]!), exact: true };
   const mi = (s: string) => (s.startsWith('mrt') ? 2 : s.length < 3 ? -1 : MAAND.findIndex((x) => x.startsWith(s.slice(0, 3))));
-  if ((m = t.match(/(?<!\d)(\d{1,2})(?:\s*(?:-|–|t\/m|tot|en)\s*\d{1,2})?\s+([a-z]+)\.?\s+(\d{4})/)) && mi(m[2]) >= 0)
-    return { d: mk(+m[3], mi(m[2]), +m[1]), exact: true };
+  if ((m = t.match(/(?<!\d)(\d{1,2})(?:\s*(?:-|–|t\/m|tot|en)\s*\d{1,2})?\s+([a-z]+)\.?\s+(\d{4})/)) && mi(m[2]!) >= 0)
+    return { d: mk(+m[3]!, mi(m[2]!), +m[1]!), exact: true };
   if (/jaarwisseling|oud\s*(en|&)\s*nieuw|oudjaar/.test(t) && (m = t.match(/\d{4}/))) return { d: mk(+m[0], 11, 31), exact: true };
   if (/nieuwjaar/.test(t) && (m = t.match(/\d{4}/))) return { d: mk(+m[0] - 1, 11, 31), exact: true };
-  if ((m = t.match(/([a-z]+)\.?\s+(\d{4})/)) && mi(m[1]) >= 0) return { d: mk(+m[2], mi(m[1]), 1), exact: false };
+  if ((m = t.match(/([a-z]+)\.?\s+(\d{4})/)) && mi(m[1]!) >= 0) return { d: mk(+m[2]!, mi(m[1]!), 1), exact: false };
   return null;
 }
 // Agenda-bestand (.ics) voor een geplande editie: hele dag, bij "22-24 mei 2027" meerdere dagen.

@@ -15,11 +15,11 @@ function factAverage() {
 function factWeekday() {
   const facts: string[] = [];
   const wd = [...count(EV, (e) => e.d.getUTCDay())].sort((a, b) => b[1] - a[1]);
-  if (EV.length > 2 && wd[0][1] > 1 && (!wd[1] || wd[1][1] < wd[0][1]))
+  if (EV.length > 2 && wd[0]![1] > 1 && (!wd[1] || wd[1][1] < wd[0]![1]))
     facts.push(
-      wd[0][1] === EV.length
-        ? `Alle edities waren op ${DAG[wd[0][0]]}.`
-        : `${wd[0][1]} van de ${EV.length} edities waren op ${DAG[wd[0][0]]}.`,
+      wd[0]![1] === EV.length
+        ? `Alle edities waren op ${DAG[wd[0]![0]]}.`
+        : `${wd[0]![1]} van de ${EV.length} edities waren op ${DAG[wd[0]![0]]}.`,
     );
   return facts;
 }
@@ -39,7 +39,7 @@ function factHost() {
   const facts: string[] = [];
   const hosts = new Map<string, number[]>();
   EV.forEach((e) => {
-    const names = new Set([...(e.dag + ' ' + e.avond).matchAll(/(?:^|[^\p{L}])[Bb]ij\s+(\p{Lu}[\p{L}'’-]*)/gu)].map((m) => m[1]));
+    const names = new Set([...(e.dag + ' ' + e.avond).matchAll(/(?:^|[^\p{L}])[Bb]ij\s+(\p{Lu}[\p{L}'’-]*)/gu)].map((m) => m[1]!));
     names.forEach((h) => {
       if (!hosts.has(h)) hosts.set(h, []);
       hosts.get(h)!.push(e.n);

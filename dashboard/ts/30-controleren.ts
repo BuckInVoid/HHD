@@ -36,7 +36,7 @@ function cleanVideos(raw: unknown): Video[] {
     const m =
       isObj(r) &&
       /^https:\/\/drive\.google\.com\/(?:file\/d\/|(?:open|uc)\?(?:[^#]*&)?id=)([\w-]{10,})(?=[/?&#]|$)/.exec(str(r.url));
-    if (m && !out.some((v) => v.id === m[1])) out.push({ id: m[1], title: str(r.title) || 'Video' });
+    if (m && !out.some((v) => v.id === m[1]!)) out.push({ id: m[1]!, title: str(r.title) || 'Video' });
   });
   return out;
 }

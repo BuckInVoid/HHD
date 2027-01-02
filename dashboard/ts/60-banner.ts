@@ -62,7 +62,7 @@ function renderHero() {
     soon = (d: Date | null) => d && days(today, +d) < 365;
   const wanneer = (q: Gepland, d: Date | null) => {
     const m = soon(d) && q.when.match(/^(.*\D)(\s+\d{4})$/);
-    return q.when ? (m ? [' · ' + m[1], el('span', { class: 'yy' }, m[2])] : [' · ' + q.when]) : [];
+    return q.when ? (m ? [' · ' + m[1]!, el('span', { class: 'yy' }, m[2]!)] : [' · ' + q.when]) : [];
   };
   const cards = up.slice(1).map((q, i) => {
     const d = calDate(q),

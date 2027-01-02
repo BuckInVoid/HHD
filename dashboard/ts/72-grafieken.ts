@@ -27,7 +27,7 @@ function drawMonths(d0: Date, d1: Date) {
       if (!by.has(k)) by.set(k, []);
       by.get(k)!.push(x);
     };
-  MND.forEach((m) => kids.push(el('div', { class: 'mh', 'aria-hidden': 'true' }, m[0])));
+  MND.forEach((m) => kids.push(el('div', { class: 'mh', 'aria-hidden': 'true' }, m[0]!)));
   EV.forEach((e) => put(e.d, { n: e.n, c: TC[e.tk], t: `Editie ${e.n} · ${fmt(e.d)} · ${e.type} · ${e.orgs.join(' + ')}` }));
   let yMax = d1.getUTCFullYear();
   const lim = Math.max(yMax, new Date().getFullYear()) + 2;
@@ -69,13 +69,13 @@ function drawMonths(d0: Date, d1: Date) {
 /** Raster: rij per organisator (volgorde van eerste beurt, geen ranglijst), kolom per editie. */
 function drawOrgs() {
   const g = $('orgs'),
-    order = [...byOrg].sort((a, b) => a[1][0].n - b[1][0].n || a[0].localeCompare(b[0], 'nl')),
+    order = [...byOrg].sort((a, b) => a[1][0]!.n - b[1][0]!.n || a[0].localeCompare(b[0], 'nl')),
     cols = [...EV].sort((a, b) => a.n - b.n);
   g.style.setProperty('--n', String(cols.length));
   const kids = [el('div', { 'aria-hidden': 'true' })];
   cols.forEach((e, i) => {
     const y = e.d.getUTCFullYear(),
-      newY = i === 0 || cols[i - 1].d.getUTCFullYear() !== y;
+      newY = i === 0 || cols[i - 1]!.d.getUTCFullYear() !== y;
     kids.push(
       el(
         'div',
@@ -114,7 +114,7 @@ function drawOrgs() {
       ),
     );
     cols.forEach((e, i) => {
-      const yr = i > 0 && cols[i - 1].d.getUTCFullYear() !== e.d.getUTCFullYear(),
+      const yr = i > 0 && cols[i - 1]!.d.getUTCFullYear() !== e.d.getUTCFullYear(),
         on = set.has(e.n);
       kids.push(
         el(

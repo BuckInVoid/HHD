@@ -2,7 +2,7 @@
 let EV: Editie[] = [],
   byOrg = new Map<string, Editie[]>(),
   maxGap: Gat | null = null;
-const state: { type: string | null; org: string | null } = { type: null, org: null };
+const state: { type: Soort | null; org: string | null } = { type: null, org: null };
 
 function drawTimeline() {
   const s = $('timeline');
@@ -45,10 +45,10 @@ function drawTimeline() {
     lastX = [-1e9, -1e9, -1e9];
   EV.forEach((e) => {
     const px = x(e.d);
-    let L = lanes.findIndex((_, i) => px - lastX[i] >= 2 * r + 1);
+    let L = lanes.findIndex((_, i) => px - lastX[i]! >= 2 * r + 1);
     if (L < 0) L = 0;
     lastX[L] = px;
-    const cy = lanes[L];
+    const cy = lanes[L]!;
     if (L) s.append(svg('line', { x1: px, x2: px, y1: 70, y2: cy, stroke: 'var(--line)', 'stroke-width': 1.5 }));
     const g = svg('g', {}),
       c = svg('circle', { cx: px, cy, r, fill: TC[e.tk], stroke: 'var(--card)', 'stroke-width': 2 });

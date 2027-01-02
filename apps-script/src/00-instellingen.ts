@@ -55,7 +55,7 @@ var TRIGGER_MINUTES = 10;
 var USE_DRIVE_MODIFIED = false;
 
 /** Koprijen (genormaliseerd) en de veldnaam per kolom. */
-var EVENTS_HEADERS = {
+var EVENTS_HEADERS: Record<string, keyof EventRij> = {
   '#': 'n',
   'datum': 'date',
   'organisatoren': 'orgs',
@@ -63,7 +63,7 @@ var EVENTS_HEADERS = {
   "'s avonds": 'avond',
   'type': 'type'
 };
-var PLANNED_HEADERS = {
+var PLANNED_HEADERS: Record<string, keyof PlanRij> = {
   '#': 'n',
   'wanneer': 'when',
   'organisatoren': 'orgs',
@@ -71,12 +71,12 @@ var PLANNED_HEADERS = {
   'status': 'status'
 };
 
-var MEMBERS_HEADERS = {
+var MEMBERS_HEADERS: Record<string, 'name' | 'aliases'> = {
   'naam': 'name',
   'ook geschreven als': 'aliases'
 };
 
-var VIDEOS_HEADERS = {
+var VIDEOS_HEADERS: Record<string, keyof VideoRij> = {
   'video': 'title',
   'link': 'url'
 };

@@ -2270,7 +2270,7 @@ const REFRESH_MS=60000; // elke minuut opnieuw ophalen
 // Het overzichtsdocument is de bron; werk deze lijst alleen bij als je de fallback wilt verversen.
 const FALLBACK_STAND="1 jan 2027";
 const FALLBACK={
-events:[
+events:([
 [1,"2018-11-10",["Youp","Renée"],"Airsoften","Eten bij Nijssen","Sportief"],
 [2,"2019-02-16",["Dick","Rach"],"Wipe-out","Eten bij Rekko","Sportief"],
 [3,"2019-04-21",["Anne","Deann"],"Klimpark","Barbecue bij de ouders van Bradley","Sportief"],
@@ -2293,7 +2293,7 @@ events:[
 [20,"2026-04-04",["Bas","Bibi"],"Survival","Pubcrawl in Heer","Sportief"],
 [21,"2026-10-03",["Jno","Jazzy"],"Druiven plukken","Frikandellen","Uitje"],
 [22,"2026-12-31",["Dick","Bruno"],"Wandeling, café Dick, rondleiding, lunch, Bemelen","Borrel, eten bij Patricia","Feest"]
-].map(([n,date,orgs,dag,avond,type])=>({n,date,orgs,dag,avond,type})),
+]).map(([n,date,orgs,dag,avond,type])=>({n,date,orgs,dag,avond,type})),
 planned:[
 {n:23,when:"22 mei 2027",orgs:["Rach","Bradley"],thema:"Nog niet bekend",status:"Gepland"},
 {n:24,when:"",orgs:["Thom","Stenzo"],thema:"",status:"Gepland"},
@@ -3074,12 +3074,14 @@ function drawMoon() {
     c = svg('clipPath', { id: 'mc' }),
     g = svg('g', { 'clip-path': 'url(#mc)' });
   c.append(svg('path', { d }));
-  [
-    [-4, -4, 3.2],
-    [3, -1, 2.2],
-    [-1, 5, 2.8],
-    [5, 5, 1.5],
-  ].forEach(([cx, cy, r]) => g.append(svg('circle', { cx, cy, r, class: 'sea' })));
+  (
+    [
+      [-4, -4, 3.2],
+      [3, -1, 2.2],
+      [-1, 5, 2.8],
+      [5, 5, 1.5],
+    ]
+  ).forEach(([cx, cy, r]) => g.append(svg('circle', { cx, cy, r, class: 'sea' })));
   $('moon').replaceChildren(c, svg('circle', { r: 12, class: 'dim' }), svg('path', { d, class: 'on' }), g);
 }
 $('hero').addEventListener('pointermove', (e) => {
@@ -3818,7 +3820,7 @@ const FACTS = [factAverage, factWeekday, factGaps, factHost, factNewYear, factTr
 function drawFacts(period) {
   $('facts').replaceChildren(...FACTS.flatMap((f) => f(period)).map((t) => el('li', {}, t)));
 }
-/** Tekent de hele pagina opnieuw uit gecontroleerde gegevens. */
+/** Tekent de hele pagina opnieuw uit gecontroleerde gegevens. Verwacht minstens één editie; 80-verversen.ts let daarop. */
 function render(events, planned) {
   drawnDay = dayKey();
   EV = events;

@@ -9,21 +9,21 @@ var WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0]; // ma..zo, voor gelijke aantallen
 /** "YYYY-MM-DD" → dagnummer (UTC, dus geen zomertijdgedoe). */
 function isoToDayNumber_(iso: string) {
   var p = String(iso).split('-');
-  return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 86400000);
+  return Math.round(Date.UTC(+p[0]!, +p[1]! - 1, +p[2]!) / 86400000);
 }
 function isoWeekday_(iso: string) {
   var p = String(iso).split('-');
-  return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay();
+  return new Date(Date.UTC(+p[0]!, +p[1]! - 1, +p[2]!)).getUTCDay();
 }
 /** "2020-03-14" → "14 mrt 2020" */
 function formatDayMonthYear(iso: string) {
   var p = String(iso).split('-');
-  return (+p[2]) + ' ' + MONTH_ABBR[+p[1] - 1] + ' ' + p[0];
+  return (+p[2]!) + ' ' + MONTH_ABBR[+p[1]! - 1] + ' ' + p[0]!;
 }
 /** "2021-11-06" → "nov 2021" */
 function formatMonthYear(iso: string) {
   var p = String(iso).split('-');
-  return MONTH_ABBR[+p[1] - 1] + ' ' + p[0];
+  return MONTH_ABBR[+p[1]! - 1] + ' ' + p[0]!;
 }
 /** ["a"] → "a"; ["a","b"] → "a en b"; ["a","b","c"] → "a, b en c" */
 function joinNl(list: (string | number)[]) {
@@ -66,15 +66,15 @@ function computeOverview(events: EventRij[], planned: PlanRij[]): Overzicht {
   });
 
   // Kerncijfers
-  var firstDate = count ? byDate[0].date : null;
-  var lastDate = count ? byDate[count - 1].date : null;
+  var firstDate = count ? byDate[0]!.date : null;
+  var lastDate = count ? byDate[count - 1]!.date : null;
   var spanDays = count ? isoToDayNumber_(lastDate!) - isoToDayNumber_(firstDate!) : 0;
   var gaps: Pauze[] = [];
   for (var i = 1; i < byDate.length; i++) {
     gaps.push({
-      days: isoToDayNumber_(byDate[i].date) - isoToDayNumber_(byDate[i - 1].date),
-      from: byDate[i - 1].date, to: byDate[i].date,
-      fromN: byDate[i - 1].n, toN: byDate[i].n
+      days: isoToDayNumber_(byDate[i]!.date) - isoToDayNumber_(byDate[i - 1]!.date),
+      from: byDate[i - 1]!.date, to: byDate[i]!.date,
+      fromN: byDate[i - 1]!.n, toN: byDate[i]!.n
     });
   }
   var longest = null as Pauze | null, shortest = null as Pauze | null;
@@ -120,9 +120,9 @@ function computeOverview(events: EventRij[], planned: PlanRij[]): Overzicht {
   }
   if (count) {
     var wd = [0, 0, 0, 0, 0, 0, 0];
-    events.forEach(function (e) { wd[isoWeekday_(e.date)]++; });
-    var days = WEEKDAY_ORDER.filter(function (d) { return wd[d] > 0; })
-      .sort(function (a, b) { return (wd[b] - wd[a]) || (WEEKDAY_ORDER.indexOf(a) - WEEKDAY_ORDER.indexOf(b)); });
+    events.forEach(function (e) { wd[isoWeekday_(e.date)]!++; });
+    var days = WEEKDAY_ORDER.filter(function (d) { return wd[d]! > 0; })
+      .sort(function (a, b) { return (wd[b]! - wd[a]!) || (WEEKDAY_ORDER.indexOf(a) - WEEKDAY_ORDER.indexOf(b)); });
     facts.push('Dag van de week: ' + days.map(function (d) { return wd[d] + ' keer op ' + WEEKDAYS[d]; }).join(', ') + '.');
   }
   var nye = byN.filter(function (e) { return e.date.slice(5) === '12-31'; }).map(function (e) { return e.n; });
@@ -213,7 +213,7 @@ function buildOverviewBlocks(ov: Overzicht, now?: Date | string): Blok[] {
 function bytesToHex_(bytes: number[]) {
   var out = '';
   for (var i = 0; i < bytes.length; i++) {
-    var b = (bytes[i] + 256) % 256;
+    var b = (bytes[i]! + 256) % 256;
     out += (b < 16 ? '0' : '') + b.toString(16);
   }
   return out;

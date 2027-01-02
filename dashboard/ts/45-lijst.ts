@@ -17,7 +17,7 @@ const whenCell = (t: string) => {
 // Is een geplande editie voorbij? Een datum telt vanaf de dag erna, "22-24 mei" na de laatste dag, alleen een maand na die maand.
 const extraDays = (p: Gepland, d: Date) => {
   const m = p.when.match(/(?<!\d)(\d{1,2})\s*(?:-|–|t\/m|tot|en)\s*(\d{1,2})\s+[a-z]/i);
-  return m && +m[1] === d.getUTCDate() && +m[2] > +m[1] ? +m[2] - +m[1] : 0;
+  return m && +m[1]! === d.getUTCDate() && +m[2]! > +m[1]! ? +m[2]! - +m[1]! : 0;
 };
 const isPast = (p: Gepland) => {
   const w = parseWhen(p.when),

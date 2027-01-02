@@ -1,10 +1,10 @@
-/** Tekent de hele pagina opnieuw uit gecontroleerde gegevens. */
+/** Tekent de hele pagina opnieuw uit gecontroleerde gegevens. Verwacht minstens één editie; 80-verversen.ts let daarop. */
 function render(events: Editie[], planned: Gepland[]) {
   drawnDay = dayKey();
   EV = events;
   const N = EV.length,
-    first = EV[0],
-    last = EV[N - 1];
+    first = EV[0]!,
+    last = EV[N - 1]!;
   byOrg = new Map();
   EV.forEach((e) =>
     e.orgs.forEach((o) => {
@@ -13,12 +13,12 @@ function render(events: Editie[], planned: Gepland[]) {
     }),
   );
   const byDate = [...EV].sort((a, b) => +a.d - +b.d || a.n - b.n);
-  const gaps = byDate.slice(1).map((e, i) => ({ d: days(byDate[i].d, e.d), a: byDate[i], b: e }));
+  const gaps = byDate.slice(1).map((e, i) => ({ d: days(byDate[i]!.d, e.d), a: byDate[i]!, b: e }));
   maxGap = gaps.length ? gaps.reduce((a, b) => (b.d > a.d ? b : a)) : null;
   const minGap = gaps.length ? gaps.reduce((a, b) => (b.d < a.d ? b : a)) : null;
   const gs = gaps.map((g) => g.d).sort((a, b) => a - b),
     h = gs.length >> 1,
-    medGap = gs.length ? Math.round(gs.length % 2 ? gs[h] : (gs[h - 1] + gs[h]) / 2) : 0;
+    medGap = gs.length ? Math.round(gs.length % 2 ? gs[h]! : (gs[h - 1]! + gs[h]!) / 2) : 0;
   if (state.org && !byOrg.has(state.org)) state.org = null;
 
   // Kop en tegels

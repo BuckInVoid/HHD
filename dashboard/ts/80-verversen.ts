@@ -128,6 +128,6 @@ async function checkVersion() {
   }
 }
 // Onderaan is de paginakleur water, zodat doorveren op een telefoon geen lichte rand toont.
-new IntersectionObserver(([e]) => document.body.classList.toggle('onder', e.isIntersecting)).observe(document.querySelector('footer.end')!);
+new IntersectionObserver(([e]) => document.body.classList.toggle('onder', e!.isIntersecting)).observe(document.querySelector('footer.end')!);
 checkVersion();
 document.addEventListener('visibilitychange', checkVersion);

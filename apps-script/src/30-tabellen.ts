@@ -30,17 +30,17 @@ function parseDate(s: unknown) {
   var m, d, mo, y;
 
   m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-  if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; return isoDate_(y, mo, d); }
+  if (m) { y = +m[1]!; mo = +m[2]!; d = +m[3]!; return isoDate_(y, mo, d); }
 
   m = v.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/);
-  if (m) { d = +m[1]; mo = +m[2]; y = +m[3]; return isoDate_(y, mo, d); }
+  if (m) { d = +m[1]!; mo = +m[2]!; y = +m[3]!; return isoDate_(y, mo, d); }
 
   // Optionele weekdag vooraan, dan dag, maandnaam (evt. met punt), jaar.
   m = v.match(/^(?:[a-z]+\.?,?\s+)?(\d{1,2})\s+([a-z]+)\.?,?\s+(\d{4})$/);
   if (m) {
-    mo = MONTHS[m[2]];
+    mo = MONTHS[m[2]!];
     if (!mo) return null;
-    d = +m[1]; y = +m[3];
+    d = +m[1]!; y = +m[3]!;
     return isoDate_(y, mo, d);
   }
   return null;
@@ -48,7 +48,7 @@ function parseDate(s: unknown) {
 
 function isoDate_(y: number, mo: number, d: number) {
   if (y < 1900 || y > 2200 || mo < 1 || mo > 12 || d < 1) return null;
-  var dim = [31, (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo - 1];
+  var dim = [31, (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo - 1]!;
   if (d > dim) return null;
   return y + '-' + (mo < 10 ? '0' : '') + mo + '-' + (d < 10 ? '0' : '') + d;
 }
@@ -80,7 +80,7 @@ function mapHeaders<V extends string>(headerRow: string[], spec: Record<string, 
   for (var key in spec) {
     var pos = norm.indexOf(key);
     if (pos < 0) return null;
-    idx[spec[key]] = pos;
+    idx[spec[key]!] = pos;
   }
   return idx;
 }
@@ -90,16 +90,16 @@ function mapHeaders<V extends string>(headerRow: string[], spec: Record<string, 
  * kind: 'events' of 'planned'. Geeft {records, warnings} of null als de kop niet past.
  */
 function tableToRecords<K extends 'events' | 'planned'>(grid: Raster, kind: K): Tabel<RijVan<K>> | null {
-  var spec: Record<string, string> = kind === 'events' ? EVENTS_HEADERS : PLANNED_HEADERS;
+  var spec: Record<string, keyof EventRij | keyof PlanRij> = kind === 'events' ? EVENTS_HEADERS : PLANNED_HEADERS;
   var label = kind === 'events' ? 'Alle evenementen' : 'Geplande edities';
   if (!grid || !grid.length) return null;
-  var idx = mapHeaders(grid[0], spec);
+  var idx = mapHeaders(grid[0]!, spec);
   if (!idx) return null;
 
   var records: (EventRij | PlanRij)[] = [];
   var warnings: string[] = [];
   var seen: Record<number, boolean> = {};
-  var get = function (row: string[], field: string) {
+  var get = function (row: string[], field: keyof EventRij | keyof PlanRij) {
     var i = idx![field];
     return i < row.length ? cleanCell(row[i]) : '';
   };
@@ -163,7 +163,7 @@ function foldName(s: unknown) {
  */
 function membersFromGrid(grid: Raster): Leden | null {
   if (!grid || !grid.length) return null;
-  var idx = mapHeaders<string>(grid[0], MEMBERS_HEADERS);
+  var idx = mapHeaders(grid[0]!, MEMBERS_HEADERS);
   if (!idx) return null;
   var map = Object.create(null), warnings: string[] = [], rows: { name: string; aliases: string }[] = [];
   var cell = function (row: string[], i: number) { return i < row.length ? cleanCell(row[i]) : ''; };
@@ -194,7 +194,7 @@ function membersFromGrid(grid: Raster): Leden | null {
  */
 function videosFromGrid(grid: Raster): VideoRij[] | null {
   if (!grid || !grid.length) return null;
-  var idx = mapHeaders<string>(grid[0], VIDEOS_HEADERS);
+  var idx = mapHeaders(grid[0]!, VIDEOS_HEADERS);
   if (!idx) return null;
   return grid.slice(1).map(function (row) {
     return { title: cleanCell(row[idx!.title]), url: cleanCell(row[idx!.url]) };
@@ -231,25 +231,25 @@ function extractFromGrids(grids: Raster[]): Uitkomst {
   var events = null, planned = null, members = null, videos = null;
   var warnings: string[] = [];
   for (var i = 0; i < grids.length; i++) {
-    var mb = membersFromGrid(grids[i]);
+    var mb = membersFromGrid(grids[i]!);
     if (mb) {
       if (members) { warnings.push('Meer dan één tabel "Leden" gevonden; alleen de eerste gebruikt'); }
       else members = mb;
       continue;
     }
-    var vd = videosFromGrid(grids[i]);
+    var vd = videosFromGrid(grids[i]!);
     if (vd) {
       if (videos) { warnings.push('Meer dan één tabel "Video\'s" gevonden; alleen de eerste gebruikt'); }
       else videos = vd;
       continue;
     }
-    var ev = tableToRecords(grids[i], 'events');
+    var ev = tableToRecords(grids[i]!, 'events');
     if (ev) {
       if (events) { warnings.push('Meer dan één tabel "Alle evenementen" gevonden; alleen de eerste gebruikt'); }
       else events = ev;
       continue;
     }
-    var pl = tableToRecords(grids[i], 'planned');
+    var pl = tableToRecords(grids[i]!, 'planned');
     if (pl) {
       if (planned) { warnings.push('Meer dan één tabel "Geplande edities" gevonden; alleen de eerste gebruikt'); }
       else planned = pl;
