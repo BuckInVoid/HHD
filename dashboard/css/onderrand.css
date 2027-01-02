@@ -4,7 +4,8 @@
 }
 .end {
   position: relative;
-  height: clamp(235px, 22vw, 480px);
+  /* 40px extra: egaal water onder de tekening, waar het logo van de maker op staat */
+  height: calc(clamp(235px, 22vw, 480px) + 40px);
   margin-top: -36px;
   overflow: hidden;
   --sun: #ffae6b;
@@ -124,42 +125,41 @@
   position: absolute;
   inset: 0;
   width: 100%;
-  height: 100%;
+  height: calc(100% - 40px);
 }
 .end::after {
   content: '';
   position: absolute;
   inset: auto 0 0;
-  height: 30%;
-  background: linear-gradient(transparent, color-mix(in srgb, var(--diep) 55%, transparent) 45%, var(--diep) 92%);
+  height: calc(28% + 40px);
+  background: linear-gradient(transparent, color-mix(in srgb, var(--diep) 55%, transparent) 32%, var(--diep) calc(100% - 46px));
 }
 .end p {
   z-index: 1;
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 36px;
+  bottom: 58px;
   margin: 0;
   text-align: center;
   font: 700 16px/1.3 var(--display);
   color: #fff;
 }
-/* Maker: teken en naam van Bucks Software als tekening, zonder extra lettertype of bestand. */
+/* Maker: het logo van Bucks Software met de enen en nullen, zoals op de website (logo-donker.svg), als plaatje in de pagina zelf.
+   Niet kleiner maken: dan vallen de cijfers weg. */
 .end .maker {
-  bottom: 11px;
+  bottom: 6px;
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 7px;
-  font: 400 11px/1 var(--body);
+  gap: 2px;
+  font: 400 12px/1 var(--body);
   color: rgba(255, 255, 255, 0.72);
 }
-.end .maker svg {
-  position: static;
-  width: auto;
-  height: 17px;
-  -webkit-mask-image: none;
-  mask-image: none;
+.end .maker img {
+  display: block;
+  width: 221px;
+  height: 52px;
 }
 .boot {
   --b0: -140px;

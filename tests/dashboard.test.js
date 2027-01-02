@@ -118,15 +118,17 @@ async function open(browser, { width = 1440, height = 900, scheme = 'light', rep
         await page.close();
       }
     });
-    await test('onderaan: klein logo van de maker, onder de afsluiter en binnen beeld', async () => {
+    await test('onderaan: Powered by met het logo van de maker, onder de afsluiter en binnen beeld', async () => {
       const { page } = await open(browser, { width: 320, height: 700 });
       try {
         const m = await page.evaluate(() => {
-          const r = (s) => document.querySelector(s).getBoundingClientRect(), end = r('footer.end'), logo = r('.maker svg');
+          const r = (s) => document.querySelector(s).getBoundingClientRect(), end = r('footer.end'), logo = r('.maker img');
           return { gat: r('.maker').top - r('#end-t').bottom, onder: end.bottom - logo.bottom, links: logo.left, rechts: innerWidth - logo.right, hoog: logo.height };
         });
-        assert.strictEqual(await page.getAttribute('.maker svg', 'aria-label'), 'Bucks Software');
-        assert(m.gat >= 0 && m.onder >= 0 && m.links >= 0 && m.rechts >= 0 && m.hoog > 10 && m.hoog < 30, JSON.stringify(m));
+        assert.strictEqual((await page.textContent('.maker')).trim(), 'Powered by');
+        assert.strictEqual(await page.getAttribute('.maker img', 'alt'), 'Bucks Software');
+        assert(await page.evaluate(() => document.querySelector('.maker img').naturalWidth > 0), 'logo laadt niet');
+        assert(m.gat >= 0 && m.onder >= 0 && m.links >= 0 && m.rechts >= 0 && m.hoog > 40 && m.hoog < 60, JSON.stringify(m));
       } finally { await page.close(); }
     });
     await test('laatst bekende stand: laadt zonder fouten, alle edities, hero en tegels', async () => {
