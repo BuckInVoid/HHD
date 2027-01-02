@@ -1,4 +1,4 @@
-// Speler pas laden na openklappen en weghalen bij dichtklappen: zo stopt het geluid en haalt de pagina niets bij Google op zolang hij dicht is.
+// Speler weghalen bij dichtklappen: zo stopt het geluid. loading=lazy: pas iets bij Google ophalen als je naar beneden scrolt.
 let VIDEOS = [];
 function drawVideos() {
   const c = $('vcard');
@@ -10,7 +10,7 @@ function drawVideos() {
         'div',
         {},
         el('p', {}, v.title),
-        el('iframe', { src: u + 'preview', title: v.title, allow: 'autoplay; fullscreen', allowFullscreen: true }),
+        el('iframe', { loading: 'lazy', src: u + 'preview', title: v.title, allow: 'autoplay; fullscreen', allowFullscreen: true }),
         el('a', { href: u + 'view', target: '_blank', rel: 'noopener noreferrer' }, 'Speelt hij niet af? Open in Google Drive'),
       );
     }),
@@ -22,4 +22,6 @@ function setVideos(list) {
   VIDEOS = list;
   drawVideos();
 }
-$('vcard').addEventListener('toggle', drawVideos);
+$('vcard').addEventListener('toggle', () => {
+  if ($('vcard').open !== !!$('videos').firstChild) drawVideos();
+});
